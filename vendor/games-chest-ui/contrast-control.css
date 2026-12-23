@@ -1,0 +1,16 @@
+.gc-theme-header [data-gc-contrast] {
+  border-radius: var(--palette-control-radius);
+}
+
+.gc-theme-header [data-gc-contrast][aria-pressed="true"] {
+  border-radius: var(--palette-contrast-control-radius);
+}
+
+:root[data-gc-palette="classic"] .gc-theme-header [data-gc-contrast][aria-pressed="false"] {
+  background-color: var(--palette-preferences-bg);
+}
+
+:root:is([data-gc-palette="tangerine"], :not([data-gc-palette])[data-theme="tangerine"])
+  .gc-theme-header [data-gc-contrast] {
+  border-color: var(--palette-accent);
+}

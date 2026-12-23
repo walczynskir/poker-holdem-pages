@@ -1,0 +1,57 @@
+body.gc-credits-page {
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  margin: 0;
+  padding: clamp(16px, 4vw, 24px);
+  background: var(--palette-bg, #f7f6f1);
+  color: var(--palette-ink, #263d35);
+  font: 400 1rem/1.65 system-ui, sans-serif;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+body.gc-credits-page :is(.gc-credits-page__main, section) {
+  box-sizing: border-box;
+}
+
+body.gc-credits-page .gc-credits-page__main {
+  display: block;
+  max-inline-size: 712px;
+  min-inline-size: 0;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.gc-credits-page .gc-credits-page__main h1 {
+  margin: .7em 0;
+  font: 700 clamp(1.625em, 5vw, 2.25em)/1.2 system-ui, sans-serif;
+}
+
+.gc-credits-page .gc-credits-page__main h2 {
+  margin: 0 0 .4em;
+  font: 700 1.25em/1.35 system-ui, sans-serif;
+}
+
+.gc-credits-page .gc-credits-page__main section {
+  margin-block: 20px;
+  padding: clamp(14px, 4vw, 20px);
+  background: var(--palette-paper, #fff);
+  border: 1px solid var(--palette-line, #dce2d9);
+  border-radius: var(--palette-game-panel-radius, 12px);
+}
+
+.gc-credits-page .gc-credits-page__main section > :last-child { margin-block-end: 0; }
+.gc-credits-page [data-gc-credits-section] h3 {
+  margin-block: 1em .3em;
+  font: 700 1.0625em/1.35 system-ui, sans-serif;
+}
+.gc-credits-page [data-gc-credits-section] [data-gc-credits-lang][hidden] { display: none; }
+.gc-credits-page a:not([data-gc-back-link]) { color: inherit; }
+.gc-credits-page ul { padding-inline-start: 1.4em; }
+.gc-credits-page li { margin-block: .375em; }
+.gc-credits-page .gc-credits-page__return { margin-block: 16px 0; }
+.gc-credits-page .gc-credits-page__return:first-child { margin-block: 0 16px; }
+
+:root:is([data-large-text], [data-text-size="large"]) body.gc-credits-page {
+  font-size: 1.125rem;
+}

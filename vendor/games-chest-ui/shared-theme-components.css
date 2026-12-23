@@ -1,0 +1,257 @@
+/* Games Chest theme components. Load after the shared palette and the game's styles. */
+:root {
+  --gc-theme-header-bg: var(--palette-header-bg, var(--paper, #f4f4eb));
+  --gc-theme-header-ink: var(--palette-header-ink, var(--ink, #263b36));
+  --gc-theme-header-line: var(--palette-header-line, var(--line, #ccd4c8));
+  --gc-theme-header-border: 1px solid var(--gc-theme-header-line);
+  --gc-theme-header-radius: 0;
+  --gc-theme-header-padding: 12px;
+  --gc-theme-heading-font: system-ui, sans-serif;
+  --gc-theme-highlight: var(--palette-primary-bg, var(--palette-accent, var(--accent, #355e4c)));
+  --gc-theme-action-ink: var(--palette-primary-ink, #fff);
+  --gc-theme-action-line: var(--palette-primary-border, var(--gc-theme-highlight));
+}
+
+[data-gc-suit] {
+  color: var(--palette-suit-black);
+  font-variant-emoji: text;
+}
+[data-gc-suit="♥"], [data-gc-suit="♦"] { color: var(--palette-suit-red); }
+
+:root, .gc-theme-preview-scene {
+  --gc-theme-surface: var(--palette-wash, var(--wash, #e2ead9));
+  --gc-theme-panel: var(--palette-panel);
+  --gc-theme-panel-ink: #fff;
+  --gc-theme-panel-line: color-mix(in srgb, var(--gc-theme-panel) 45%, white);
+  --gc-theme-current: var(--gc-theme-panel-line);
+}
+
+.gc-theme-preview-scene {
+  /* Reset inherited scenery so each thumbnail only uses its own palette. */
+  --gc-scene-image: initial;
+  --gc-scene-portrait: initial;
+  --gc-preview-position: center;
+  --gc-preview-size: cover;
+}
+
+:root[data-theme="classic"], .gc-theme-preview-scene[data-gc-palette="classic"] {
+  --gc-theme-surface: var(--palette-felt);
+}
+:root[data-theme="ink"] { --gc-theme-heading-font: Georgia, "Times New Roman", serif; }
+:root:is([data-theme="studio"], [data-theme="forma"], [data-theme="energy"], [data-theme="tangerine"], [data-theme="porcelain"], [data-theme="ukraine"], [data-theme="aurora"], [data-theme="crown"], [data-theme="obsidian"]) {
+  --gc-theme-heading-font: Arial, Helvetica, sans-serif;
+}
+:root:is([data-theme="energy"], [data-theme="tangerine"], [data-theme="porcelain"], [data-theme="ukraine"], [data-theme="aurora"]) {
+  --gc-theme-header-radius: 0 0 26px 26px;
+  --gc-theme-header-padding: 20px;
+}
+:root[data-theme="energy"] {
+  --gc-theme-header-border: 0;
+}
+:root[data-theme="tangerine"] {
+  --gc-theme-header-border: 0;
+}
+/* Ukraine's header and main action follow the Eight Aces reference. */
+:root[data-theme="ukraine"] {
+  --gc-theme-header-border: 8px solid var(--gc-theme-highlight);
+  --gc-theme-current: var(--gc-theme-highlight);
+}
+:root[data-theme="ukraine"], .gc-theme-preview-scene[data-gc-palette="ukraine"] {
+  --gc-theme-panel: var(--palette-ink);
+  --gc-theme-panel-line: var(--palette-accent);
+}
+.gc-theme-preview-scene[data-gc-palette="ukraine"] { --gc-theme-current: var(--palette-primary-bg); }
+:root[data-theme="aurora"] {
+  --gc-theme-header-border: 0;
+}
+:root[data-theme="contrast"] {
+  --gc-theme-header-bg: #fff;
+  --gc-theme-header-ink: #111;
+  --gc-theme-header-line: #111;
+  --gc-theme-surface: #fff;
+  --gc-theme-panel: #111;
+  --gc-theme-panel-line: #fff;
+  --gc-theme-current: #111;
+  --gc-theme-highlight: #111;
+  --gc-theme-action-ink: #fff;
+}
+
+/* These aliases distinguish illustrated rewards from similarly named solid palettes. */
+:root:is([data-theme="garden"], [data-scenery="garden"], [data-scenic-reward="garden"]),
+.gc-theme-preview-scene[data-gc-palette="garden"] { --gc-scene-image: url("garden.webp"); }
+
+:root:is([data-scenery="tropics"], [data-scenic-reward="tropics"]),
+.gc-theme-preview-scene[data-gc-palette="tropics"] { --gc-scene-image: url("tropics.webp"); }
+:root:is([data-scenery="beach"], [data-scenic-reward="beach"]),
+.gc-theme-preview-scene[data-gc-palette="beach"] { --gc-scene-image: url("beach.webp"); }
+:root:is([data-scenery="orange-grove"], [data-scenic-reward="orange-grove"], [data-illustration="orange-grove"]),
+.gc-theme-preview-scene[data-gc-palette="orange-grove"] {
+  --gc-scene-image: url("orange-grove.webp");
+  --gc-theme-current: var(--palette-current, var(--gc-theme-panel-line));
+}
+:root:is([data-scenery="copper"], [data-scenic-reward="copper"], [data-illustration="copper"]),
+.gc-theme-preview-scene[data-gc-palette="copper"] {
+  --gc-scene-image: url("copper-table.webp");
+  --gc-scene-portrait: url("copper-portrait.webp");
+}
+:root:is([data-scenery="starry-sky"], [data-scenery="night-sky"][data-theme="night-sky"], [data-scenic-reward="starry-sky"], [data-illustration="night-sky"]),
+.gc-theme-preview-scene[data-gc-palette="starry-sky"] {
+  --gc-scene-image: url("starry-sky.webp");
+  --gc-scene-portrait: url("andromeda-portrait.webp");
+}
+:root[data-scenery="tropics"], .gc-theme-preview-scene[data-gc-palette="tropics"] {
+  --gc-preview-size: 145% auto;
+  --gc-preview-position: 28% 78%;
+}
+:root[data-scenery="copper"], .gc-theme-preview-scene[data-gc-palette="copper"] { --gc-preview-position: center top; }
+:root[data-scenery="starry-sky"], .gc-theme-preview-scene[data-gc-palette="starry-sky"] { --gc-preview-position: center 42%; }
+@media (orientation: portrait) {
+  :root { --gc-scene-display: var(--gc-scene-portrait, var(--gc-scene-image)); }
+}
+@media (orientation: landscape) {
+  :root { --gc-scene-display: var(--gc-scene-image); }
+}
+
+/* Keep the scenery continuous around the game and underneath its controls. */
+:root:is([data-scenery="garden"], [data-scenery="tropics"], [data-scenery="beach"], [data-scenery="orange-grove"], [data-scenery="copper"], [data-scenery="night-sky"], [data-scenic-reward]):not([data-theme="contrast"]) .gc-theme-scene-page {
+  min-block-size: 100dvh;
+  background: var(--gc-scene-display, none) center / cover no-repeat var(--palette-bg, var(--bg, #eeeee6));
+}
+:root:is([data-scenery="garden"], [data-scenery="tropics"], [data-scenery="beach"], [data-scenery="orange-grove"], [data-scenery="copper"], [data-scenery="night-sky"], [data-scenic-reward]):not([data-theme="contrast"]) .gc-theme-scene-shell {
+  background: color-mix(in srgb, var(--paper) 83%, transparent);
+}
+
+:root:is(.garden-theme, [data-theme="garden"], [data-scenery="garden"], [data-scenic-reward="garden"]):not([data-theme="contrast"]) .game-footer:not([data-gc-footer]) {
+  background: var(--palette-paper);
+  color: var(--palette-ink);
+}
+:root:is(.garden-theme, [data-theme="garden"], [data-scenery="garden"], [data-scenic-reward="garden"]):not([data-theme="contrast"]) .game-footer:not([data-gc-footer]) .support-note {
+  color: var(--palette-muted);
+}
+
+:root[data-theme] .gc-theme-header {
+  background: var(--gc-theme-header-bg);
+  color: var(--gc-theme-header-ink);
+  border-block-end: var(--gc-theme-header-border);
+  border-radius: var(--gc-theme-header-radius);
+  padding-block: var(--gc-theme-header-padding);
+  padding-inline: max(10px, .875rem);
+  font-family: var(--gc-theme-heading-font);
+}
+:root[data-theme] .gc-theme-header :is(h1, .brand, .accessibility-controls, .accessibility, .gc-theme-preferences) {
+  color: inherit;
+  font-family: inherit;
+}
+:root[data-theme] .gc-theme-preferences select {
+  background-color: var(--palette-preferences-bg, var(--palette-paper, var(--paper)));
+  color: var(--palette-ink, var(--ink));
+  border-color: var(--gc-theme-header-line);
+  border-radius: var(--palette-control-radius, 12px);
+  font-weight: 600;
+}
+:root[data-theme] #my-progress {
+  background-color: var(--palette-progress-bg, var(--paper));
+  color: var(--palette-progress-ink, var(--ink));
+  border: 1px solid var(--palette-progress-line, var(--muted));
+  border-radius: var(--palette-progress-radius, var(--palette-control-radius, 12px));
+  font-family: var(--palette-ui-font-family);
+  font-size: var(--palette-ui-control-size);
+  font-weight: 650;
+  box-shadow: none;
+}
+:root[data-theme] #my-progress:hover {
+  background-color: var(--palette-progress-hover-bg, var(--wash));
+}
+:root:is([data-theme="ukraine"], [data-theme="energy"], [data-theme="aurora"], [data-theme="obsidian"])
+  .gc-theme-header :is(#contrast, #contrast-toggle) {
+  color: var(--gc-theme-header-ink);
+  background: transparent;
+  border-color: #ffffff88;
+}
+:root[data-theme] .gc-theme-action {
+  background: var(--gc-theme-highlight);
+  border-color: var(--gc-theme-action-line);
+  color: var(--gc-theme-action-ink);
+}
+:root[data-theme] .gc-theme-action:hover:not(:disabled) {
+  background: var(--gc-theme-highlight);
+  color: var(--gc-theme-action-ink);
+}
+:root[data-theme] .gc-theme-table {
+  background: var(--gc-theme-surface);
+  border-color: var(--gc-theme-header-line);
+}
+:root[data-theme] .gc-theme-scene-table {
+  background: var(--gc-scene-display, var(--gc-theme-surface)) center / cover no-repeat;
+}
+.gc-theme-preview-scene, .gc-solitaire-preview > .solitaire.gc-theme-scene-table {
+  background: var(--gc-scene-portrait, var(--gc-scene-image, var(--gc-theme-surface)))
+    var(--gc-preview-position, center) / var(--gc-preview-size, cover) no-repeat;
+}
+:root[data-theme] .gc-theme-panel:where(:not(.finished, .pan-loser)) {
+  background: var(--gc-theme-panel);
+  color: var(--gc-theme-panel-ink);
+  border-color: var(--gc-theme-panel-line);
+}
+/* Player labels use the same scale as the seats in 3–5–8. */
+.gc-player-name {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+:is(html.larger, body.large) .gc-player-name { font-size: .92rem; }
+.gc-player-value {
+  font-size: .73rem;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The oval playing surface from Pan, layered over the shared panel palette. */
+.gc-theme-felt {
+  position: relative;
+  border: 1px solid var(--gc-theme-panel-line);
+  border-radius: 42% / 49%;
+}
+.gc-theme-felt::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--gc-theme-panel-line);
+  border-radius: inherit;
+  opacity: .62;
+  pointer-events: none;
+}
+:root[data-theme]:not([data-theme="contrast"]) .gc-theme-felt {
+  background-image: repeating-linear-gradient(45deg, #ffffff08 0 1px, transparent 1px 5px);
+  border-color: color-mix(in srgb, var(--gc-theme-panel-line) 65%, var(--gc-theme-panel));
+  box-shadow:
+    inset 0 1px 2px #ffffff45,
+    inset 0 0 0 6px color-mix(in srgb, var(--gc-theme-panel) 78%, black),
+    inset 0 0 9px 7px #0004,
+    0 2px 3px #0003;
+}
+:root[data-theme] :is(.gc-theme-panel.current, .current .gc-theme-panel) {
+  border-color: var(--gc-theme-current);
+}
+:root[data-theme="ukraine"] :is(.gc-theme-panel.current, .current .gc-theme-panel) {
+  color: var(--gc-theme-current);
+}
+:root[data-theme="ukraine"] .gc-theme-header :is(button, select, input):focus-visible {
+  outline: 2px solid var(--gc-theme-highlight);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  :root[data-theme] .gc-theme-header { padding-block: 12px; }
+}
+
+:root[data-theme="contrast"] .gc-theme-panel.current {
+  background: #fff;
+  color: #111;
+  border-color: #111;
+}

@@ -1,0 +1,108 @@
+:root dialog.gc-dialog-window {
+  box-sizing: border-box;
+  inline-size: min(var(--gc-dialog-window-width, 560px), calc(100% - 24px));
+  max-inline-size: none;
+  max-block-size: min(var(--gc-dialog-window-max-height, 820px), calc(100vh - 24px));
+  max-block-size: min(var(--gc-dialog-window-max-height, 820px),
+    calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom))));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--gc-dialog-button-line);
+  border-radius: var(--gc-dialog-window-radius, var(--palette-game-panel-radius, 12px));
+  background: var(--gc-dialog-button-paper);
+  box-shadow: 0 16px 48px rgb(15 23 32 / 22%);
+  color: var(--gc-dialog-button-ink);
+  text-align: start;
+  font-family: var(--palette-ui-font-family, system-ui, sans-serif);
+  font-size: var(--palette-ui-dialog-size, 16px);
+  line-height: 1.5;
+}
+:root dialog.gc-dialog-window:has(:is(.setting-description, .gc-level-slider__note):not([hidden])) {
+  block-size: var(--gc-dialog-info-height, auto);
+}
+dialog.gc-dialog-window::backdrop {
+  background: var(--palette-dialog-backdrop, rgb(15 23 32 / 56%));
+}
+dialog.gc-dialog-window[open] {
+  display: flex;
+  flex-direction: column;
+}
+/* Use the settings shell's content as its flex basis in auto-height dialogs in WebKit. */
+.shared-settings.gc-dialog-window > .settings-shell { flex: 0 1 auto; }
+.gc-dialog-window__header {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .75em;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  margin: 0;
+  padding: var(--gc-dialog-window-header-padding, clamp(4px, 2dvh, .5em)) var(--gc-dialog-window-inline-padding, 1em);
+  border: 0;
+  border-radius: 0;
+  border-block-end: 1px solid var(--gc-dialog-button-line);
+}
+.gc-dialog-window__header[data-gc-dialog-accent] {
+  background: var(--gc-dialog-button-primary);
+  color: var(--gc-dialog-button-primary-ink);
+}
+.gc-dialog-window__header h2 {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: 1.2em;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+dialog.gc-dialog-window .gc-dialog-window__header[data-gc-dialog-accent] > h2 { color: inherit; }
+.gc-dialog-window__header h2[hidden] { display: none; }
+.gc-dialog-window__header .gc-dialog-close { grid-column: 2; grid-row: 1; }
+dialog.gc-dialog-window .gc-dialog-window__header[data-gc-dialog-accent] .gc-dialog-close:focus-visible {
+  outline-color: var(--gc-dialog-button-primary-ink);
+}
+.gc-dialog-window__body {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: var(--gc-dialog-window-inline-padding, 1em);
+}
+.gc-dialog-window__body:focus-visible {
+  outline: 2px solid var(--gc-dialog-button-accent);
+  outline-offset: -2px;
+}
+.gc-dialog-window__footer {
+  flex: none;
+  margin: 0;
+  padding: var(--gc-dialog-window-footer-padding, .75em) var(--gc-dialog-window-inline-padding, 1em);
+  border-block-start: 1px solid color-mix(in srgb, var(--gc-dialog-button-line) 60%, var(--gc-dialog-button-paper));
+}
+dialog.gc-dialog-window > [data-gc-dialog-footer] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: .5em;
+}
+
+.gc-dialog-window__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: inherit;
+  inline-size: max-content;
+  max-inline-size: 100%;
+}
+
+dialog.gc-dialog-window[data-gc-confirmation] {
+  --gc-dialog-window-width: 440px;
+}
+[data-gc-confirmation] > .gc-dialog-window__body > p:first-child { margin-block-start: 0; }
+[data-gc-confirmation] > .gc-dialog-window__body > p:last-child { margin-block-end: 0; }

@@ -1,0 +1,124 @@
+/* Action buttons use the same palette in settings and confirmation dialogs. */
+:root {
+  --gc-dialog-button-paper: var(--palette-paper, var(--paper, #faf8f3));
+  --gc-dialog-button-line: var(--palette-control-line, var(--line, #bec8bf));
+  --gc-dialog-button-ink: var(--palette-ink, var(--ink, #262c27));
+  --gc-dialog-button-primary: var(--palette-primary-bg, var(--accent, #24573b));
+  --gc-dialog-button-primary-line: var(--palette-primary-border, var(--accent, #24573b));
+  --gc-dialog-button-primary-ink: var(--palette-primary-ink, #fff);
+  --gc-dialog-button-accent: var(--palette-accent, var(--ink));
+  --gc-dialog-button-wash: var(--palette-wash, var(--wash));
+}
+
+:root[data-high-contrast] {
+  --gc-dialog-button-paper: var(--paper, #fff);
+  --gc-dialog-button-line: var(--line, #111);
+  --gc-dialog-button-ink: var(--ink, #111);
+  --gc-dialog-button-primary: var(--primary-bg, var(--ink, #111));
+  --gc-dialog-button-primary-line: var(--ink, #111);
+  --gc-dialog-button-primary-ink: var(--primary-ink, #fff);
+  --gc-dialog-button-accent: var(--accent, #111);
+  --gc-dialog-button-wash: var(--wash, #eee);
+}
+
+:root:is([data-gc-palette="tangerine"], :not([data-gc-palette])[data-theme="tangerine"]):not([data-high-contrast], [data-theme="contrast"]) {
+  --gc-dialog-field-line: var(--gc-dialog-button-line);
+}
+
+:root:is([data-gc-palette="tangerine"], :not([data-gc-palette])[data-theme="tangerine"]):not([data-high-contrast], [data-theme="contrast"])
+  dialog :is(select, textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"]) {
+  border-color: var(--gc-dialog-field-line);
+}
+
+:root dialog :is(
+  .gc-dialog-button,
+  .gc-new-game-dialog__actions > button,
+  .gc-welcome-actions > button
+),
+dialog[aria-labelledby="reset-statistics-title"] button {
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: .35em .65em;
+  border: 1px solid var(--gc-dialog-button-line);
+  border-radius: var(--palette-control-radius, 12px);
+  background: var(--gc-dialog-button-paper);
+  color: var(--gc-dialog-button-ink);
+  box-shadow: none;
+  font-family: var(--palette-ui-font-family);
+  font-size: var(--palette-ui-control-size);
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+:root dialog :is(
+  .gc-dialog-button,
+  .gc-new-game-dialog__actions > button,
+  .gc-welcome-actions > button
+).primary,
+dialog[aria-labelledby="reset-statistics-title"] button.primary {
+  border-color: var(--gc-dialog-button-primary-line);
+  background: var(--gc-dialog-button-primary);
+  color: var(--gc-dialog-button-primary-ink);
+}
+
+:root dialog .gc-dialog-button:is(.setting-info, .gc-level-slider__info) {
+  padding: 0;
+  color: var(--gc-dialog-button-accent);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+:root dialog .gc-dialog-button:is(.setting-info, .gc-level-slider__info)[aria-expanded="true"] {
+  border-color: var(--gc-dialog-button-accent);
+  background: var(--gc-dialog-button-wash);
+}
+
+:root dialog :is(.gc-dialog-button.gc-dialog-close, button.gc-new-game-dialog__close) {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 44px;
+  min-inline-size: 44px;
+  block-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--gc-dialog-button-line);
+  border-radius: 50%;
+  background: var(--gc-dialog-button-paper);
+  color: var(--gc-dialog-button-ink);
+  font-size: 0;
+}
+
+dialog :is(.gc-dialog-close, .gc-new-game-dialog__close)::before,
+dialog :is(.gc-dialog-close, .gc-new-game-dialog__close)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: 18px;
+  block-size: 0;
+  border-block-start: 2px solid currentColor;
+  pointer-events: none;
+}
+
+dialog :is(.gc-dialog-close, .gc-new-game-dialog__close)::before { transform: rotate(45deg); }
+dialog :is(.gc-dialog-close, .gc-new-game-dialog__close)::after { transform: rotate(-45deg); }
+
+dialog :is(
+  .gc-dialog-button,
+  .gc-new-game-dialog__close,
+  .gc-new-game-dialog__actions > button,
+  .gc-welcome-actions > button
+):focus-visible,
+dialog[aria-labelledby="reset-statistics-title"] button:focus-visible {
+  outline: 2px solid var(--gc-dialog-button-ink);
+  outline-offset: 2px;
+}

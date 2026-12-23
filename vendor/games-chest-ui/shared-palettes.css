@@ -1,0 +1,336 @@
+/* Canonical Games Chest palettes. Apply data-gc-palette to the page and each preview. */
+:where(:root, [data-gc-palette]) {
+  /* Card faces stay light even when the surrounding UI switches to dark paper. */
+  --palette-card-red: #ae1530;
+  --palette-card-black: #172820;
+  --palette-suit-red: var(--palette-card-red);
+  --palette-suit-black: var(--palette-card-black);
+  --palette-primary-bg: var(--palette-accent);
+  --palette-primary-ink: #fff;
+  --palette-primary-border: var(--palette-primary-bg);
+  --palette-control-line: var(--palette-line);
+  --palette-ui-font-family: system-ui, sans-serif;
+  --palette-ui-text-size: max(1rem, 16px);
+  --palette-ui-control-size: 14px;
+  --palette-ui-dialog-size: 16px;
+  --palette-dialog-backdrop: rgb(15 23 32 / 56%);
+  --palette-control-radius: 12px;
+  --palette-toolbar-radius: initial;
+  --palette-progress-radius: var(--palette-control-radius);
+  --palette-game-panel-radius: min(var(--palette-control-radius), 16px);
+  --palette-contrast-control-radius: 2px;
+  --palette-header-bg: var(--palette-paper);
+  --palette-header-ink: var(--palette-ink);
+  --palette-header-line: var(--palette-line);
+  --palette-preferences-bg: var(--palette-paper);
+  --palette-progress-bg: var(--palette-paper);
+  --palette-progress-ink: var(--palette-ink);
+  --palette-progress-line: var(--palette-muted);
+  --palette-progress-hover-bg: var(--palette-wash);
+  --palette-panel: color-mix(in srgb, var(--palette-accent) 48%, #15191c);
+  --palette-felt: var(--palette-wash);
+  --palette-swatch-accent: var(--palette-primary-bg);
+  --palette-swatch-paper: var(--palette-panel);
+  --palette-gallery-frame: initial;
+  --palette-gallery-accent: initial;
+}
+
+:root:has(:is(.gc-game-header__text-size input, #large, #large-text):checked) {
+  --palette-ui-text-size: max(1rem, 18px);
+  --palette-ui-control-size: 16px;
+  --palette-ui-dialog-size: 18px;
+}
+
+:root:is([data-high-contrast], [data-theme="contrast"]) {
+  --palette-ui-font-family: Arial, sans-serif;
+}
+
+/* The root data-theme selectors support pages built with earlier releases. */
+
+:root:not([data-gc-palette])[data-theme="classic"],
+[data-gc-palette="classic"] {
+  --palette-control-radius: 0px;
+  --palette-toolbar-radius: var(--palette-control-radius);
+  --palette-bg: #e7eee5;
+  --palette-paper: #f7f5eb;
+  --palette-header-bg: #eff5ee;
+  --palette-preferences-bg: var(--palette-header-bg);
+  --palette-contrast-control-paper: var(--palette-preferences-bg);
+  --palette-progress-bg: var(--palette-header-bg);
+  --palette-ink: #182d20;
+  --palette-muted: #496151;
+  --palette-accent: #225e3b;
+  --palette-line: #acbeae;
+  --palette-control-line: #738778;
+  --palette-wash: #deebdd;
+  --palette-panel: #123328;
+  --palette-felt: radial-gradient(ellipse at 50% 38%, #287846, #125032 78%);
+}
+
+:root:not([data-gc-palette])[data-theme="porcelain"],
+[data-gc-palette="porcelain"] {
+  --palette-control-radius: 999px;
+  --palette-bg: #e9e9e3;
+  --palette-ink: #24364b;
+  --palette-muted: #556579;
+  --palette-accent: #365b80;
+  --palette-line: #c5cdd5;
+  --palette-wash: #dce4eb;
+  --palette-paper: #efeee8;
+  --palette-control-line: #8294a6;
+  --palette-primary-bg: #41688e;
+  --palette-primary-ink: #fff;
+}
+
+:root:not([data-gc-palette])[data-theme="ink"],
+[data-gc-palette="ink"] {
+  --palette-control-radius: 3px;
+  --palette-control-line: #938570;
+  --palette-bg: #ebe4d5;
+  --palette-ink: #242c35;
+  --palette-muted: #5f645e;
+  --palette-accent: #254b72;
+  --palette-line: #d5cdbd;
+  --palette-wash: #e0d5be;
+  --palette-paper: #eee5d2;
+  --palette-primary-bg: var(--palette-accent);
+  --palette-primary-ink: #fff;
+}
+
+:root:not([data-gc-palette])[data-theme="ukraine"],
+[data-gc-palette="ukraine"] {
+  --palette-control-radius: 999px;
+  --palette-bg: #e9eff5;
+  --palette-ink: #102c4a;
+  --palette-muted: #52677d;
+  --palette-accent: #0755a1;
+  --palette-line: #b8ccdf;
+  --palette-wash: #dce9f6;
+  --palette-paper: #f1f4f7;
+  --palette-primary-bg: #ffd43b;
+  --palette-primary-border: #e5b900;
+  --palette-primary-ink: var(--palette-ink);
+  --palette-header-bg: var(--palette-accent);
+  --palette-header-ink: #fff;
+  --palette-swatch-accent: var(--palette-header-bg);
+  --palette-swatch-paper: var(--palette-primary-bg);
+  --palette-gallery-frame: var(--palette-header-bg);
+  --palette-gallery-accent: var(--palette-primary-bg);
+  --palette-panel: var(--palette-ink);
+}
+
+:root:not([data-gc-palette])[data-theme="sage"],
+:root:not([data-gc-palette])[data-theme="herbal"],
+[data-gc-palette="sage"] {
+  --palette-control-radius: 8px;
+  --palette-bg: #dfe9dc;
+  --palette-paper: #eff5e9;
+  --palette-ink: #20372d;
+  --palette-muted: #4a665a;
+  --palette-accent: #2f5c46;
+  --palette-line: #a7baab;
+  --palette-wash: #c9dbc9;
+}
+
+:root:not([data-gc-palette])[data-theme="studio"],
+[data-gc-palette="studio"] {
+  --palette-control-radius: 2px;
+  --palette-bg: #e6e8eb;
+  --palette-ink: #20252b;
+  --palette-muted: #626b76;
+  --palette-accent: #2458cd;
+  --palette-line: #d7dce2;
+  --palette-wash: #dce2e9;
+  --palette-paper: #edf0f3;
+}
+
+:root:not([data-gc-palette])[data-theme="forma"],
+[data-gc-palette="forma"] {
+  --palette-control-radius: 999px;
+  --palette-bg: #f2e7db;
+  --palette-ink: #342837;
+  --palette-muted: #73626c;
+  --palette-accent: #b5442d;
+  --palette-line: #dfcec4;
+  --palette-wash: #ead8cb;
+  --palette-paper: #f5eadd;
+}
+
+:root:not([data-gc-palette])[data-theme="energy"],
+[data-gc-palette="energy"] {
+  --palette-control-radius: 999px;
+  --palette-bg: #eae4f5;
+  --palette-ink: #302441;
+  --palette-muted: #6a607a;
+  --palette-accent: #6235c3;
+  --palette-line: #e1d9ef;
+  --palette-wash: #e2d8f1;
+  --palette-paper: #f0e9f8;
+  --palette-header-bg: linear-gradient(110deg, #7134cf, #a42ba8 65%, #c7288b);
+  --palette-header-ink: #fff;
+}
+
+:root:not([data-gc-palette])[data-theme="tangerine"],
+:root:not([data-gc-palette])[data-theme="orange-grove"],
+[data-gc-palette="tangerine"],
+[data-gc-palette="orange-grove"] {
+  --palette-control-radius: 999px;
+  --palette-bg: #eee6d7;
+  --palette-ink: #30291f;
+  --palette-muted: #70695f;
+  --palette-accent: #9b4f00;
+  --palette-line: #eadfca;
+  --palette-wash: #f0e0b9;
+  --palette-paper: #f3ead9;
+  --palette-header-bg: #ffab00;
+}
+
+:root:not([data-gc-palette])[data-theme="tangerine"],
+[data-gc-palette="tangerine"] {
+  --palette-control-line: var(--palette-accent);
+}
+
+:root:not([data-gc-palette])[data-theme="night-sky"],
+:root:not([data-gc-palette])[data-theme="starry-sky"],
+:root:not([data-gc-palette])[data-theme="navy"],
+[data-gc-palette="navy"],
+[data-gc-palette="starry-sky"] {
+  --palette-bg: #161c2c;
+  --palette-suit-red: #ff889a;
+  --palette-suit-black: var(--palette-ink);
+  --palette-ink: #f0f2ff;
+  --palette-muted: #b5bfd8;
+  --palette-accent: #b4bfff;
+  --palette-line: #465172;
+  --palette-wash: #2f3a58;
+  --palette-paper: #222b42;
+  --palette-primary-bg: #aebaff;
+  --palette-primary-ink: #182139;
+  --palette-panel: #182945;
+  --palette-felt: radial-gradient(ellipse at 50% 48%, #284674, #142945 78%);
+}
+
+[data-gc-palette="orange-grove"],
+:root:not([data-gc-palette])[data-scenic-reward="orange-grove"] {
+  --palette-panel: #123328;
+  --palette-current: #f7db86;
+}
+
+:root:not([data-gc-palette])[data-theme="garden"],
+[data-gc-palette="garden"] {
+  --palette-control-radius: 8px;
+  --palette-bg: #e7eee5;
+  --palette-paper: #dee9d7;
+  --palette-ink: #263b36;
+  --palette-muted: #44564a;
+  --palette-accent: #355e4c;
+  --palette-line: #a7baab;
+  --palette-wash: #cfdfc5;
+  --palette-panel: #123328;
+  --palette-felt: #56704e;
+}
+
+:root:not([data-gc-palette])[data-theme="tropics"],
+[data-gc-palette="tropics"] {
+  --palette-bg: #e4edf0;
+  --palette-paper: #f3f4eb;
+  --palette-ink: #152f42;
+  --palette-muted: #38596b;
+  --palette-accent: #184e77;
+  --palette-line: #9eb6bf;
+  --palette-wash: #dcebef;
+  --palette-panel: #183650;
+}
+
+:root:not([data-gc-palette])[data-theme="beach"],
+[data-gc-palette="beach"] {
+  --palette-bg: #ebddc5;
+  --palette-paper: #f7f2e7;
+  --palette-ink: #12363f;
+  --palette-muted: #3e5b60;
+  --palette-accent: #07586a;
+  --palette-line: #9eaeb0;
+  --palette-wash: #e7eee8;
+  --palette-panel: #15424b;
+  --palette-swatch-accent: #127272;
+  --palette-swatch-paper: #e3bf91;
+}
+
+:root:not([data-gc-palette])[data-theme="copper"],
+[data-gc-palette="copper"] {
+  --palette-bg: #f0e1d5;
+  --palette-ink: #432d24;
+  --palette-muted: #705247;
+  --palette-accent: #934826;
+  --palette-line: #e1c7b6;
+  --palette-wash: #eed6c6;
+  --palette-paper: #f3e5da;
+  --palette-primary-bg: #934826;
+  --palette-primary-ink: #fff;
+}
+
+:root[data-high-contrast],
+:root:not([data-gc-palette])[data-theme="contrast"],
+[data-gc-palette="contrast"] {
+  --palette-control-radius: var(--palette-contrast-control-radius);
+}
+
+:root[data-high-contrast] {
+  --palette-progress-ink: var(--ink, var(--palette-ink));
+  --palette-progress-line: var(--muted, var(--palette-muted));
+}
+
+:root:not([data-gc-palette])[data-theme="contrast"],
+[data-gc-palette="contrast"] {
+  --palette-card-red: #920018;
+  --palette-card-black: #000;
+  --palette-bg: #fff;
+  --palette-ink: #111;
+  --palette-muted: #333;
+  --palette-accent: #111;
+  --palette-line: #555;
+  --palette-wash: #eee;
+  --palette-paper: #fff;
+  --palette-panel: #111;
+  --palette-header-line: #111;
+}
+
+:root:not([data-gc-palette])[data-theme="aurora"],
+[data-gc-palette="aurora"] {
+  --palette-bg: #f4f2fa;
+  --palette-paper: #fcf8ff;
+  --palette-ink: #342a52;
+  --palette-muted: #706582;
+  --palette-accent: #66509a;
+  --palette-line: #ded7ea;
+  --palette-wash: #eee6f7;
+  --palette-header-bg: var(--palette-accent);
+  --palette-header-ink: #fff;
+  --palette-header-line: transparent;
+}
+
+:root:not([data-gc-palette])[data-theme="obsidian"],
+[data-gc-palette="obsidian"] {
+  --palette-bg: #131d2b;
+  --palette-suit-red: #ff889a;
+  --palette-suit-black: var(--palette-ink);
+  --palette-paper: #21232d;
+  --palette-ink: #f0e9dc;
+  --palette-muted: #b5bdc8;
+  --palette-accent: #474159;
+  --palette-line: #405069;
+  --palette-wash: #263449;
+  --palette-primary-bg: #474159;
+  --palette-header-ink: #fff;
+}
+
+:root:not([data-gc-palette])[data-theme="crown"],
+[data-gc-palette="crown"] {
+  --palette-bg: #faf6e9;
+  --palette-paper: #f0e3ba;
+  --palette-ink: #342c24;
+  --palette-muted: #72634d;
+  --palette-accent: #705024;
+  --palette-line: #e1d4b5;
+  --palette-wash: #f4e9ce;
+}

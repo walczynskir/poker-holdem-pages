@@ -1,0 +1,36 @@
+dialog.gc-welcome {
+  --gc-dialog-window-width: 32rem;
+  --gc-dialog-window-inline-padding: clamp(14px, 4vw, 22px);
+}
+dialog#gc-welcome:not(.gc-welcome) {
+  --gc-welcome-padding: clamp(14px, 4vw, 22px);
+  --gc-welcome-paper: var(--gc-dialog-button-paper, var(--paper, var(--panel, Canvas)));
+  box-sizing: border-box;
+  inline-size: min(32rem, calc(100% - 24px));
+  max-block-size: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--gc-welcome-padding);
+  border: 1px solid var(--gc-dialog-button-line, var(--line, currentColor));
+  border-radius: var(--palette-game-panel-radius, 14px);
+  background: var(--gc-welcome-paper);
+  color: var(--gc-dialog-button-ink, var(--ink, var(--text, CanvasText)));
+  text-align: start;
+}
+#gc-welcome:not(.gc-welcome) > form { display: block; }
+#gc-welcome:not(.gc-welcome)::backdrop { background: rgb(6 26 22 / 63%); }
+#gc-welcome:not(.gc-welcome) h2 { margin: 0 0 .6em; }
+:is(.gc-welcome, #gc-welcome) p { margin: 0 0 .8em; line-height: 1.5; }
+:is(.gc-welcome, #gc-welcome) p:empty { display: none; }
+.gc-welcome-rules ul { margin-block: 8px 12px; padding-inline-start: 1.25em; }
+.gc-welcome-rules li + li { margin-block-start: 6px; }
+.gc-welcome-opt-out {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  margin-block: 4px;
+  cursor: pointer;
+}
+.gc-welcome-opt-out input { inline-size: 19px; block-size: 19px; margin: 0; accent-color: var(--accent); }
+.gc-welcome-entry button { min-block-size: 44px; }

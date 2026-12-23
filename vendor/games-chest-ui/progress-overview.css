@@ -1,0 +1,63 @@
+/* The game can provide extra rows below the overview button title. */
+button.gc-progress-overview__trigger {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: .5em .7em;
+  text-align: start;
+  white-space: normal;
+}
+.gc-progress-overview__row {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  inline-size: 100%;
+  gap: .25em .6em;
+  line-height: 1.25;
+}
+.gc-progress-overview__name {
+  flex: 1;
+  min-inline-size: min(100%, 7ch);
+  overflow-wrap: anywhere;
+}
+.gc-progress-overview__counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .22em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gc-progress-overview__reward-status[hidden],
+.gc-progress-overview__counter[hidden] { display: none; }
+.gc-progress-overview__chevron { font-size: 1.4em; line-height: 1; }
+
+.gc-progress-overview__reward-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2em .6em;
+  margin: 0 0 1em;
+  padding: .6em .75em;
+  overflow-wrap: anywhere;
+  border-radius: var(--palette-control-radius);
+  background: var(--palette-wash);
+  color: var(--palette-ink);
+}
+.gc-progress-overview__reward-status > strong { flex: 1; min-inline-size: 0; }
+.gc-progress-overview__reward-status > bdi {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gc-progress-overview__reward-status > span { flex-basis: 100%; }
+
+.gc-progress-overview__metrics { margin: 0; }
+.gc-progress-overview__metrics > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .6em;
+  padding-block: .45em;
+  border-block-start: 1px solid var(--palette-line);
+}
+.gc-progress-overview__metrics dt { min-inline-size: 0; overflow-wrap: anywhere; }
+.gc-progress-overview__metrics dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }

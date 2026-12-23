@@ -1,0 +1,281 @@
+:root dialog.gc-new-game-dialog {
+  --gc-new-dialog-pad: clamp(16px, 4.5vw, 22px);
+  --gc-new-dialog-bg: var(--palette-paper, var(--paper, #faf8f3));
+  --gc-new-dialog-ink: var(--palette-ink, var(--ink, #262c27));
+  --gc-new-dialog-line: var(--palette-control-line, var(--line, #bec8bf));
+  --gc-new-dialog-radius: var(--palette-control-radius, 12px);
+}
+:root dialog.gc-new-game-dialog.gc-dialog-window {
+  --gc-new-dialog-bg: var(--gc-dialog-button-paper);
+  --gc-new-dialog-ink: var(--gc-dialog-button-ink);
+  --gc-new-dialog-line: var(--gc-dialog-button-line);
+  --gc-dialog-window-width: 34rem;
+  --gc-dialog-window-max-height: 42rem;
+  --gc-dialog-window-inline-padding: var(--gc-new-dialog-pad);
+  --gc-dialog-window-footer-padding: 14px;
+}
+
+:root dialog.gc-new-game-dialog:not(.gc-dialog-window) {
+  box-sizing: border-box;
+  inline-size: min(34rem, calc(100% - 24px));
+  max-inline-size: none;
+  max-block-size: min(42rem, calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom))));
+  margin: auto;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--gc-new-dialog-line);
+  border-radius: min(var(--gc-new-dialog-radius), 26px);
+  background: var(--gc-new-dialog-bg);
+  color: var(--gc-new-dialog-ink);
+  box-shadow: 0 16px 48px rgb(15 23 32 / 22%);
+  text-align: start;
+}
+
+dialog.gc-new-game-dialog:not(.gc-dialog-window)::backdrop { background: rgb(15 23 32 / 56%); }
+dialog.gc-new-game-dialog:not(.gc-dialog-window)[open] { display: flex; }
+
+:root dialog.gc-new-game-dialog[data-gc-dialog-fixed-height] {
+  block-size: var(--gc-new-dialog-height, 42rem);
+}
+
+.gc-new-game-dialog > .gc-new-game-dialog__layout {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+}
+
+.gc-new-game-dialog:not(.gc-dialog-window) .gc-new-game-dialog__header {
+  --gc-new-dialog-header-ink: var(--gc-dialog-button-primary-ink, var(--palette-primary-ink, var(--gc-new-dialog-ink)));
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  margin: 0;
+  padding: clamp(6px, 2.5dvh, 16px) var(--gc-new-dialog-pad);
+  border: 0;
+  border-block-end: 1px solid var(--gc-new-dialog-line);
+  border-radius: 0;
+  background: var(--gc-dialog-button-primary, var(--palette-primary-bg, var(--gc-new-dialog-bg)));
+  color: var(--gc-new-dialog-header-ink);
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__header > :is(h2, p) {
+  margin: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.gc-new-game-dialog__header > p { grid-column: 1 / -1; }
+
+.gc-new-game-dialog .gc-new-game-dialog__close {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+:root dialog.gc-new-game-dialog:not(.gc-dialog-window) .gc-new-game-dialog__close:focus-visible {
+  outline-color: var(--gc-new-dialog-header-ink);
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__body {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 12px;
+  min-block-size: 0;
+}
+.gc-new-game-dialog:not(.gc-dialog-window) .gc-new-game-dialog__body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--gc-new-dialog-pad);
+}
+
+.gc-new-game-dialog.gc-dialog-window :is([role="tab"], label:has(> input[type="radio"]), select) {
+  border-color: var(--gc-new-dialog-line);
+  border-radius: var(--palette-control-radius, 12px);
+  background: var(--gc-new-dialog-bg);
+  color: var(--gc-new-dialog-ink);
+}
+.gc-new-game-dialog.gc-dialog-window [role="tab"] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--gc-dialog-button-wash);
+}
+.gc-new-game-dialog.gc-dialog-window [role="tab"][aria-selected="true"] {
+  border-color: var(--gc-dialog-button-primary-ink);
+  background: var(--gc-dialog-button-primary);
+  color: var(--gc-dialog-button-primary-ink);
+}
+.gc-new-game-dialog.gc-dialog-window label:has(> input[type="radio"]:checked) {
+  border-color: var(--gc-dialog-button-accent);
+  background: var(--gc-dialog-button-wash);
+}
+.gc-new-game-dialog.gc-dialog-window input[type="radio"] {
+  accent-color: var(--gc-dialog-button-primary);
+}
+
+@media (orientation: landscape) and (max-height: 360px) {
+  :root dialog.gc-new-game-dialog.gc-dialog-window[data-gc-dialog-fixed-height] {
+    --gc-dialog-window-header-padding: 4px;
+    --gc-dialog-window-footer-padding: 4px;
+    max-block-size: calc(100dvh - max(12px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  }
+  .gc-new-game-dialog.gc-dialog-window[data-gc-dialog-fixed-height] .gc-dialog-window__body {
+    padding-block: 4px;
+  }
+}
+
+/* Native radio options share the active dialog palette. */
+.gc-new-game-dialog input[type="radio"]:has(+ .gc-new-game-dialog__option) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__option {
+  border: 2px solid var(--gc-dialog-button-line);
+  border-radius: var(--palette-game-panel-radius, 12px);
+  background: var(--gc-dialog-button-wash, var(--gc-dialog-button-paper));
+  color: var(--gc-dialog-button-ink);
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__option-accent {
+  color: var(--palette-muted, currentColor);
+}
+
+.gc-new-game-dialog input[type="radio"]:checked + .gc-new-game-dialog__option {
+  border-color: var(--gc-dialog-button-primary-ink);
+  background: var(--gc-dialog-button-primary);
+  color: var(--gc-dialog-button-primary-ink);
+}
+
+.gc-new-game-dialog input[type="radio"]:checked + .gc-new-game-dialog__option .gc-new-game-dialog__option-accent {
+  color: inherit;
+}
+
+.gc-new-game-dialog input[type="radio"]:focus-visible + .gc-new-game-dialog__option {
+  outline: 3px solid var(--gc-dialog-button-ink);
+  outline-offset: 3px;
+}
+
+.gc-new-game-dialog input[type="radio"]:disabled + .gc-new-game-dialog__option {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .gc-new-game-dialog input[type="radio"]:checked + .gc-new-game-dialog__option {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+.gc-new-game-dialog__body > p { margin: 0; overflow-wrap: anywhere; }
+.gc-new-game-dialog .gc-new-game-dialog__body > [data-gc-dialog-warning] {
+  margin: 0;
+  padding: .6em .75em;
+  border-inline-start: 3px solid var(--palette-accent, var(--gc-new-dialog-line));
+  border-radius: var(--palette-game-panel-radius, min(var(--gc-new-dialog-radius), 12px));
+  background: var(--palette-wash, var(--gc-new-dialog-bg));
+  color: var(--gc-new-dialog-ink);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.gc-new-game-dialog .gc-new-game-dialog__body > [hidden] { display: none; }
+.gc-new-game-dialog .gc-new-game-dialog__body:not(:has(> :not([hidden]))) { padding-block: 0; }
+
+:is(.gc-new-game-dialog__body, .gc-new-game-dialog__body *):not(.gc-new-game-dialog__scroll-frame):has([data-gc-dialog-scroll]:not([hidden], [hidden] *)) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+
+  & > :not(:has([data-gc-dialog-scroll]:not([hidden], [hidden] *))) {
+    flex: none;
+  }
+}
+
+.gc-new-game-dialog__scroll-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 44px;
+}
+
+.gc-new-game-dialog__scroll-frame > [data-gc-dialog-scroll] {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block-end: 14px;
+}
+
+.gc-new-game-dialog__scroll-frame:has(> [hidden]) { display: none; }
+
+.gc-new-game-dialog__scroll-frame[data-gc-scroll-more]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 12px;
+  border-block-end: 1px solid var(--gc-new-dialog-line);
+  background: linear-gradient(transparent, var(--gc-new-dialog-bg));
+  pointer-events: none;
+}
+
+.gc-new-game-dialog__scroll-frame[data-gc-scroll-more]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 4px;
+  inset-inline-end: 9px;
+  inline-size: 7px;
+  block-size: 7px;
+  border: solid var(--gc-new-dialog-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__footer {
+  display: grid;
+  flex: none;
+  gap: 6px;
+}
+.gc-new-game-dialog:not(.gc-dialog-window) .gc-new-game-dialog__footer {
+  padding: 14px var(--gc-new-dialog-pad);
+  border-block-start: 1px solid color-mix(in srgb, var(--gc-new-dialog-line) 60%, var(--gc-new-dialog-bg));
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__actions {
+  display: flex;
+  justify-content: end;
+  min-inline-size: 0;
+  gap: 6px;
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__actions[data-gc-actions-stacked] {
+  flex-direction: column;
+  align-items: center;
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__actions > button {
+  flex: none;
+  inline-size: var(--gc-new-dialog-action-width, max-content);
+  max-inline-size: calc(100% - var(--gc-new-dialog-pad));
+}
+
+.gc-new-game-dialog .gc-new-game-dialog__actions > button[hidden] { display: none; }
+
+.gc-new-game-dialog__actions > button > [data-gc-action-compact],
+.gc-new-game-dialog__actions[data-gc-actions-compact] > button:has(> [data-gc-action-compact]) > [data-gc-action-label] {
+  display: none;
+}
+
+.gc-new-game-dialog__actions[data-gc-actions-compact] > button > [data-gc-action-compact] {
+  display: inline;
+}

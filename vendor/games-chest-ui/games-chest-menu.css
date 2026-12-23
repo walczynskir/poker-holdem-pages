@@ -1,0 +1,131 @@
+.games-chest-menu { margin-block: .75rem .25rem; }
+.games-chest-menu .recent-games-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-block: .25rem;
+}
+.games-chest-menu .recent-games-icons a {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid currentColor;
+  border-radius: .5em;
+  background: #fffaf0;
+  color: #244938;
+}
+.games-chest-menu .all-games { color: inherit; }
+
+.gc-game-picker {
+  --gc-dialog-window-width: 25rem;
+  --gc-dialog-window-footer-padding: 0;
+}
+#game-picker ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#game-picker li { margin: 0; }
+#game-picker ul:empty { display: none; }
+#game-picker li > .game-picker-link {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-block-size: max(100%, 44px);
+  padding: 6px 2px 8px;
+  border-radius: var(--palette-control-radius);
+  color: inherit;
+  font-size: .85em;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#game-picker li > .game-picker-link:is(:hover, :focus-visible) {
+  background: var(--gc-dialog-button-wash);
+}
+#game-picker img {
+  inline-size: clamp(44px, 16vw, 64px);
+  block-size: clamp(44px, 16vw, 64px);
+  flex: none;
+  border-radius: 13px;
+  background: var(--gc-dialog-button-wash);
+  box-shadow: 0 2px 6px #17291d26;
+  object-fit: contain;
+}
+#game-picker a[data-game="sudoku"] > img { padding: 8px; }
+#game-picker .all-games {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 44px;
+  color: inherit;
+  font-size: .88em;
+  font-weight: 650;
+  text-underline-offset: .2em;
+}
+#game-picker a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (orientation: landscape) and (min-width: 400px) {
+  .gc-game-picker { --gc-dialog-window-width: 38rem; }
+  #game-picker ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (min-width: 540px) {
+  #game-picker ul:has(> li:nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .gc-game-picker .gc-dialog-window__body { padding-block: 8px; }
+  #game-picker ul { gap: 4px 8px; }
+  #game-picker li > .game-picker-link {
+    gap: 4px;
+    padding-block: 2px 3px;
+  }
+  #game-picker .game-picker-link > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  #game-picker img {
+    inline-size: clamp(32px, 13svh, 52px);
+    block-size: clamp(32px, 13svh, 52px);
+  }
+  #game-picker a[data-game="sudoku"] > img { padding: 5px; }
+}
+@media (orientation: landscape) and (max-height: 270px) {
+  .gc-game-picker .gc-dialog-window__body { padding-block: 6px; }
+  #game-picker ul { row-gap: 2px; }
+  #game-picker li > .game-picker-link { gap: 3px; padding-block: 0; }
+}
+
+.games-chest-menu img { border-radius: 6px; object-fit: contain; }
+
+html[data-theme] #play-launch.toolbar-picker-icon #game-picker-button,
+body .solitaire .game-toolbar.toolbar-picker-icon #game-picker-button,
+body:is(.table-only, :not(.table-only)) .game-toolbar.toolbar-picker-icon #game-picker-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+html[data-theme] #play-launch.toolbar-picker-icon #game-picker-button .toolbar-label,
+body .solitaire .game-toolbar.toolbar-picker-icon #game-picker-button .toolbar-label,
+body:is(.table-only, :not(.table-only)) .game-toolbar.toolbar-picker-icon #game-picker-button .toolbar-label {
+  display: none;
+}
+html[data-theme] #play-launch.toolbar-overflow,
+body .solitaire .game-toolbar.toolbar-overflow,
+body:is(.table-only, :not(.table-only)) .game-toolbar.toolbar-overflow {
+  overflow-x: auto;
+}

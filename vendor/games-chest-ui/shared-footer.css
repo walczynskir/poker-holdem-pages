@@ -1,0 +1,235 @@
+html .game-footer {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  align-items: start;
+  gap: 0;
+  max-inline-size: 1200px;
+  margin: 20px auto 0;
+  padding: 16px clamp(12px, 3vw, 24px) 24px;
+  border-block-start: 1px solid var(--line, #b9c8bc);
+  color: var(--ink, #253b30);
+  font: 400 medium/1.6 system-ui, sans-serif;
+  --gc-footer-text-size: .85em;
+  text-align: start;
+}
+
+html .game-footer[data-gc-footer] {
+  --gc-footer-inset: clamp(12px, 3vw, 24px);
+  --gc-footer-line: var(--palette-line, var(--line, #b9c8bc));
+  inline-size: 100%;
+  max-inline-size: 1080px;
+  padding-left: max(var(--gc-footer-inset), env(safe-area-inset-left));
+  padding-right: max(var(--gc-footer-inset), env(safe-area-inset-right));
+  border-block-start-color: var(--gc-footer-line);
+  background: var(--palette-bg, var(--bg, #eeeee6));
+  color: var(--palette-ink, var(--ink, #253b30));
+}
+
+html:where(
+  .garden-theme, .tangerine-grove-theme,
+  [data-theme="garden"], [data-theme="tropics"], [data-theme="beach"],
+  [data-scenic-reward]:not([data-scenic-reward=""]),
+  [data-scenery="garden"], [data-scenery="tropics"], [data-scenery="beach"],
+  [data-scenery="orange-grove"], [data-scenery="copper"], [data-scenery="starry-sky"],
+  [data-scenery="night-sky"][data-theme="night-sky"],
+  [data-illustration="orange-grove"], [data-illustration="copper"], [data-illustration="night-sky"]
+):not([data-theme="contrast"], [data-gc-palette="contrast"]) .game-footer[data-gc-footer] {
+  background: var(--palette-paper, var(--paper, #fff));
+}
+
+html .game-footer .support-causes {
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0 0 12px;
+  border-block-end: 1px solid var(--gc-footer-line, var(--line, #b9c8bc));
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+html .game-footer .support-causes h2 {
+  margin: 0 0 6px;
+  font: 650 1em/1.4 system-ui, sans-serif;
+  letter-spacing: normal;
+}
+html .game-footer :where(.support-causes p, .support-links, .footer-details) {
+  font-size: var(--gc-footer-text-size);
+}
+
+html .game-footer .support-causes p { margin: 6px 0; max-inline-size: 75ch; }
+html .game-footer .support-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: left;
+  gap: 0 24px;
+  margin: 6px 0;
+  text-align: left;
+}
+html .game-footer[data-gc-footer] .support-links {
+  justify-content: flex-start;
+  text-align: start;
+}
+html .game-footer :is(.support-links a, .footer-details a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html .game-footer .support-links a span { display: inline; overflow-wrap: anywhere; }
+html .game-footer .support-links b { flex: none; font-weight: 400; }
+html .game-footer .support-causes .support-note {
+  color: var(--muted, var(--palette-muted, #4a5b53));
+  font-size: .8em;
+}
+html .game-footer[data-gc-footer] .support-note {
+  color: var(--palette-muted, var(--muted, #4a5b53));
+}
+.game-footer .footer-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  direction: ltr;
+  align-items: center;
+  gap: 0 14px;
+  margin-block-start: 4px;
+}
+.game-footer[data-gc-footer] .footer-details { direction: inherit; }
+.game-footer[data-gc-footer] [id$="-version"] { direction: ltr; unicode-bidi: isolate; }
+.game-footer .footer-details > a { justify-self: start; }
+.game-footer .footer-details > [id$="-version"] { justify-self: end; }
+.game-footer .footer-details > #save-note { grid-column: 1 / -1; }
+html[dir="rtl"] .game-footer .footer-details > :is(a, #save-note) { direction: rtl; }
+.game-footer #save-note:empty { display: none; }
+html:is(.large, .larger, [data-text-size="large"], [data-large-text]) .game-footer, html .large .game-footer { --gc-footer-text-size: 1em; }
+html:is(.large, .larger, [data-text-size="large"], [data-large-text]) .game-footer .support-causes h2, html .large .game-footer .support-causes h2 { font-size: 1.15em; }
+html:is(.large, .larger, [data-text-size="large"], [data-large-text]) .game-footer .support-causes .support-note, html .large .game-footer .support-causes .support-note { font-size: .9em; }
+
+@media (max-width: 540px) {
+  html .game-footer .support-links { gap: 8px 16px; }
+}
+
+@media (max-width: 540px) {
+  html .game-footer .footer-details {
+    column-gap: 8px;
+    font-size: .75em;
+  }
+  .game-footer .footer-details > :is(a, [id$="-version"]) {
+    white-space: nowrap;
+  }
+  html:is(.large, .larger, [data-text-size="large"], [data-large-text]) .game-footer .footer-details, html .large .game-footer .footer-details {
+    font-size: min(.82em, 3.75vw);
+  }
+}
+
+.game-update:not([hidden]) {
+  --update-background: var(--ink, #182e25);
+  --update-text: var(--paper, #fff);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  inline-size: min(720px, calc(100% - 24px));
+  margin: 6px auto;
+  padding: 6px 10px;
+  border: 2px solid var(--update-background);
+  border-radius: 10px;
+  background: var(--update-background);
+  color: var(--update-text);
+  font-size: .95em;
+  font-weight: 750;
+}
+.game-update button {
+  min-block-size: 44px;
+  padding: 4px 10px;
+  border: 2px solid var(--update-text);
+  border-radius: 7px;
+  background: var(--update-text);
+  color: var(--update-background);
+  font: inherit;
+}
+.game-update button:focus-visible {
+  outline: 2px solid var(--update-text);
+  outline-offset: 2px;
+}
+
+.game-install:not([hidden]) {
+  box-sizing: border-box;
+  inline-size: min(720px, calc(100% - 24px));
+  margin: 4px auto;
+  text-align: end;
+}
+.game-install button {
+  min-block-size: 44px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  background: var(--paper, Canvas);
+  color: var(--ink, CanvasText);
+  font: inherit;
+}
+.game-install p:not([hidden]) {
+  margin-block: 4px;
+  padding: 6px 10px;
+  background: var(--paper, Canvas);
+  color: var(--ink, CanvasText);
+  text-align: start;
+}
+
+.install-guide {
+  margin-block: 8px;
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  background: var(--paper, Canvas);
+  color: var(--ink, CanvasText);
+  text-align: start;
+}
+.install-devices:not([hidden]) { display: flex; gap: 6px; margin-block-end: 10px; }
+.install-devices button[aria-pressed="true"] {
+  color: var(--paper, Canvas);
+  background: var(--ink, CanvasText);
+  border-color: transparent;
+}
+.install-steps {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 1.6rem;
+  margin-block: 0 10px;
+}
+.install-steps li { padding-inline-start: 2px; }
+.install-symbol {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  min-inline-size: 1.8em;
+  min-block-size: 1.8em;
+  margin-inline-end: .45em;
+  vertical-align: middle;
+}
+.install-share-step .install-symbol::after {
+  content: "";
+  position: absolute;
+  inline-size: .76em;
+  block-size: .73em;
+  inset-block-start: .64em;
+  border: 1.5px solid currentColor;
+  border-block-start-color: transparent;
+  border-radius: 2px;
+}
+.game-install .install-guide p { padding-inline: 0; }
+.install-finish {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-block-start: 1px solid currentColor;
+  padding-block-start: 8px;
+}
+.install-finish img { border-radius: 7px; }

@@ -1,0 +1,188 @@
+:root { --gc-card-radius: 10% / 7%; }
+.gc-playing-card {
+  position: relative;
+  display: block;
+  width: var(--gc-card-size, 100%);
+  aspect-ratio: 100 / 148;
+  direction: ltr;
+  color: var(--palette-card-black);
+  background: linear-gradient(155deg, #fffefa, #faf7ee);
+  border-radius: var(--gc-card-radius);
+  box-shadow: inset 0 0 0 1px #23201a33, 0 1px 2px #07191140, 0 3px 6px #07191124;
+  font: 800 1rem/1 Arial, sans-serif;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gc-pc-red { color: var(--palette-card-red) }
+.gc-playing-card svg { display: block; width: 100%; pointer-events: none; }
+.gc-pc-back {
+  background: var(--card-back-pattern), var(--card-back-color);
+  box-shadow: inset 0 0 0 1px #0002, inset 0 0 0 4px #fffdf6, inset 0 0 0 5px var(--card-back-edge), 0 3px 6px #07191144;
+}
+.gc-pc-back::after {
+  content: ""; position: absolute; inset: 7% 10%;
+  border: 1px solid var(--card-back-edge); border-radius: 45%;
+}
+/* Centre the suit below the index, or the taller court portrait beside it. */
+.gc-pc-hand > svg {
+  position: absolute;
+  left: 29%;
+  top: 72%;
+  width: 42%;
+  transform: translateY(-50%);
+}
+.gc-pc-hand > svg:has(image) {
+  left: 46%;
+  top: 50%;
+  width: 48%;
+}
+.gc-pc-index {
+  position: absolute;
+  left: 1px; top: 4%; width: var(--gc-index-size);
+  font-size: var(--gc-index-size);
+  display: grid; justify-items: center;
+}
+.gc-pc-index b { letter-spacing: -.065em; padding-right: .065em; }
+
+.gc-pc-mini {
+  width: auto; aspect-ratio: auto;
+  display: inline-flex; align-items: center;
+  font-size: 1em; padding: .2em .35em;
+  gap: .12em; border-radius: .24em;
+}
+.gc-pc-mini svg { width: .92em }
+.gc-playing-card[data-state="off"] { filter: grayscale(.55) brightness(.83); }
+.gc-playing-card[data-state="available"] { outline: 2px solid #228966; outline-offset: -2px; }
+.gc-playing-card[data-state="winner"], .gc-playing-card[data-state="selected"] { outline: 3px solid #ecbb51; outline-offset: -2px; }
+.gc-playing-card[data-state="selected"] { transform: translateY(-8px); }
+.gc-playing-card[data-state="winner"]::after {
+  content: "✓"; position: absolute; bottom: -3%; right: -6%; background: #ffda7c;
+  color: #14271e; border: 2px solid; border-radius: 50%; width: 34%; aspect-ratio: 1;
+  display: grid; place-items: center; font-size: var(--gc-mark-size, .9rem);
+}
+[data-theme="contrast"] .gc-playing-card:not(.gc-pc-back) { background: white; box-shadow: inset 0 0 0 1px black; }
+
+.gc-pc-mini[data-state="winner"] { padding-inline-end: 1.5em; }
+.gc-pc-mini[data-state="winner"]::after {
+  right: .12em; bottom: .1em; width: 1em; font-size: .9em; border-width: 1px;
+}
+
+/* A partially covered face keeps one upright horizontal index. The host
+   chooses the exposed edge and owns the order and offsets of the stack. */
+.gc-playing-card[data-gc-band] {
+  container-type: inline-size;
+  box-shadow: inset 0 0 0 .45px #355345;
+}
+.gc-pc-band {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 21%;
+  display: grid;
+  place-items: center;
+  font-size: 35cqw;
+  line-height: 1;
+  letter-spacing: -.035em;
+}
+[data-gc-band="bottom"] .gc-pc-band { top: auto; bottom: 0; }
+[data-gc-band="center"] .gc-pc-band { top: 39.5%; }
+
+/* The visible strip has physical edges, independent of the page language.
+   Size both marks from the actual free space, including on a ten. */
+.gc-pc-solitaire {
+  --gc-pc-scale: 1;
+  background: var(--palette-paper);
+  color: var(--palette-suit-black);
+}
+.gc-pc-solitaire.gc-pc-red { color: var(--palette-suit-red); }
+/* Query the card itself, not the board. Covered marks still resolve their
+   overlap from the pile container, even after a change of orientation. */
+.gc-pc-solitaire[data-gc-edge="center"] { container: gc-solitaire-card / size; }
+.gc-pc-solitaire > svg { display: none; }
+@container gc-solitaire-card (min-width: 80px) and (min-height: 112px) {
+  .gc-pc-solitaire[data-gc-edge="center"] > .gc-pc-mark:has(+ svg) { visibility: hidden; }
+  .gc-pc-solitaire[data-gc-edge="center"] > svg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+}
+:is(html.large, body.large, [data-large-text]) .gc-pc-solitaire { --gc-pc-scale: 1.12; }
+.gc-pc-mark {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.gc-pc-solitaire[data-gc-edge="left"] .gc-pc-mark { right: auto; width: min(100%, var(--gc-card-exposed, 50%)); }
+.gc-pc-solitaire[data-gc-edge="right"] .gc-pc-mark { left: auto; width: min(100%, var(--gc-card-exposed, 50%)); }
+.gc-pc-solitaire[data-gc-edge="top"] .gc-pc-mark {
+  bottom: auto;
+  height: min(100%, var(--gc-card-exposed, 25%));
+  flex-direction: row;
+}
+.gc-pc-mark b {
+  font-weight: 800;
+  font-size: min(88cqw, 43cqh * var(--gc-pc-scale), 30px * var(--gc-pc-scale));
+  letter-spacing: -.05em;
+  padding-right: .05em;
+}
+.gc-pc-mark svg { width: min(89cqw, 43cqh * var(--gc-pc-scale), 32px * var(--gc-pc-scale)); }
+.gc-pc-solitaire[data-gc-edge="top"] b { font-size: min(42cqw, 90cqh, 26px * var(--gc-pc-scale)); }
+.gc-pc-solitaire[data-gc-edge="top"] svg { width: min(41cqw, 90cqh, 26px * var(--gc-pc-scale)); }
+
+/* Collapsed solitaire piles. Paint outside the face without changing the
+   card rectangle used for interaction, motion and previews. */
+[data-gc-pile-depth] {
+  --gc-pile-layer: 1px 1px #fffdf6, 1px 2px #383933;
+}
+[data-gc-pile-depth="1"] { --gc-pile-shadow: var(--gc-pile-layer); }
+[data-gc-pile-depth="2"] {
+  --gc-pile-shadow: var(--gc-pile-layer), 2px 3px #fffdf6, 2px 4px #383933;
+}
+[data-gc-pile-depth]:not([data-gc-pile-depth="0"], .stock-pile),
+.stock-pile.revealed-on-stock::before {
+  box-shadow: var(--gc-pile-shadow, none);
+}
+.gc-stack-under[data-gc-pile-depth].gc-pc-back {
+  box-shadow: inset 0 0 0 1px #0003, inset 0 0 0 3px #fffdf6, var(--gc-pile-shadow, 0 0 transparent);
+}
+.gc-pile-count, .gc-solitaire-slot[data-gc-count]::after {
+  box-sizing: border-box;
+  min-inline-size: 1.5em;
+  padding: .12em .26em;
+  font: 750 .78em/1.15 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: var(--palette-paper, #fffdf6);
+  color: var(--palette-ink, #15251c);
+  border-radius: .32em;
+  box-shadow: 0 0 0 1px #0005, 0 1px 3px #0004;
+  pointer-events: none;
+}
+.gc-solitaire-slot.gc-solitaire-empty,
+:is(button, span).playing-card:is(.empty, .stock-card:not(.has-stock)) {
+  color: var(--gc-slot-ink, var(--gc-theme-panel-ink, white));
+  border: 1px dashed color-mix(in srgb, currentColor 74%, transparent);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: var(--gc-card-radius);
+}
+/* Keep resting shadows below selection, hints and keyboard focus. */
+:where(.gc-solitaire-empty, .playing-card.empty) {
+  box-shadow: var(--gc-slot-empty-shadow, none);
+}
+:root:is([data-high-contrast], [data-theme="contrast"], [data-gc-palette="contrast"]) {
+  :is(.gc-solitaire-empty, .playing-card.empty, .stock-card:not(.has-stock)) {
+    background: transparent;
+    border-color: currentColor;
+  }
+  .gc-pile-count, .gc-solitaire-slot[data-gc-count]::after {
+    box-shadow: 0 0 0 1px currentColor;
+  }
+}

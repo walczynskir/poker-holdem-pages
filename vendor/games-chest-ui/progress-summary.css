@@ -1,0 +1,80 @@
+/* Progress dialog layout follows the metric rows in Domino and Garibaldka. */
+dialog.progress-summary {
+  box-sizing: border-box;
+  inline-size: min(var(--progress-summary-width, 460px), calc(100% - 24px));
+  max-block-size: min(85vh, calc(100dvh - 24px));
+  padding: clamp(16px, 5vw, 25px);
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+.progress-summary .progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: .7em;
+}
+.progress-summary .progress-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.4em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.progress-summary .progress-heading form { margin: 0; }
+.progress-summary .progress-summary-close {
+  display: grid;
+  place-items: center;
+  position: static;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 1.35em;
+  line-height: 1;
+}
+.progress-summary #progress-metrics { margin-block: 0; }
+.progress-summary #progress-metrics .stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5em;
+  padding-block: .45em;
+  border-block-start: 1px solid var(--line);
+  font-size: inherit;
+}
+.progress-summary #progress-metrics dd { margin: 0; font-weight: 700; }
+
+#points-title { margin-block: 1em .55em; font-size: 1em; }
+#points-groups:not([hidden]) { display: grid; gap: .65em; }
+.points-variant {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.points-variant h4 {
+  margin: 0;
+  padding: .5em .8em;
+  background: var(--wash);
+  font-size: .92em;
+}
+.points-levels {
+  table-layout: fixed;
+  margin-block: 0;
+  text-align: end;
+  font-size: .85em;
+}
+.points-levels :is(th, td) {
+  padding: .5em .35em;
+  overflow-wrap: break-word;
+}
+.points-levels th:first-child {
+  width: 32%;
+  text-align: start;
+}
+.points-levels thead {
+  color: var(--muted);
+  line-height: 1.2;
+}
+.points-levels tbody td { font-weight: 650; }
+.points-levels tbody tr:last-child > * { border-block-end: 0; }

@@ -1,0 +1,940 @@
+import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.15.0-85c30b876e3b';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.15.0-85c30b876e3b';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.15.0-85c30b876e3b';
+import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.15.0-85c30b876e3b';
+import { copy, languageNames, rules } from './strings.js';
+import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.15.0-85c30b876e3b';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.15.0-85c30b876e3b';
+import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
+import { chooseMove } from './bot.js';
+import { advise, openingHand } from './advisor.js?v=0.5.0';
+
+const $ = id => document.getElementById(id);
+const key = 'games-chest-texas-holdem-preview-v1';
+const profileKey = key + '.profile';
+const analyticsDomain = document.querySelector('meta[name="gc-analytics-domain"]')?.content;
+const analyticsTest = document.querySelector('meta[name="gc-analytics-lan-test"]')?.content === 'true';
+const analytics = createGameAnalytics({
+  storageKey: key + (analyticsTest ? '.analytics-test-v1' : '.analytics-v1'),
+  lanTest: analyticsTest,
+  websiteId: 'a4d24ffd-fa55-44e7-8c3b-dc5a5e42a2f2',
+  game: 'texas-holdem',
+  domains: analyticsDomain ? [analyticsDomain] : []
+});
+const analyticsRound = () => ({ variant: game.players.length + '-players' });
+
+let storedProfile;
+try { storedProfile = JSON.parse(localStorage.getItem(profileKey)); } catch {}
+let language = Object.hasOwn(copy, storedProfile?.language) ? storedProfile.language : 'pl';
+let contrast = storedProfile?.contrast === true;
+let fullscreen = false;
+const t = key => copy[language][key];
+const page = $('game-page');
+const toolbar = $('toolbar');
+const languageControl = $('language');
+for (const [locale, label] of Object.entries(languageNames)) {
+  const option = new Option(label, locale);
+  option.lang = locale;
+  languageControl.add(option);
+}
+mountGamePage(page, {
+  header: $('game-header'), progress: $('my-progress'), toolbar, board: $('play-area'),
+  main: page.querySelector('main'), footer: page.querySelector('footer'),
+});
+const refreshHeader = mountGameHeader($('game-header'), {
+  brand: $('brand'), language: languageControl, theme: $('open-themes'),
+  contrast: $('contrast'), textSize: $('text-size'),
+});
+const refreshProgress = GamesChestProgressOverview.mount({
+  trigger: $('my-progress'), dialog: $('progress'), metricsList: $('progress-metrics'),
+  beforeOpen: () => clearTimeout(timer), onClose: () => render(),
+});
+
+const strategies = ['off', 'gto', 'exploit', 'small'];
+const streetHelp = {
+  preflop: 'Preflop — decyzje przed odsłonięciem kart wspólnych.',
+  flop: 'Flop — na stole są pierwsze trzy karty wspólne.',
+  turn: 'Turn — na stole pojawiła się czwarta karta wspólna.',
+  river: 'River — na stole jest piąta i ostatnia karta wspólna.',
+  done: 'Rozdanie się skończyło. W następnym znacznik rozdającego przesunie się o jedno miejsce przy tym samym stole.'
+};
+function positionHelp(game) {
+  const roles = [];
+  if (game.dealer === 0) roles.push('masz znacznik rozdającego (button, D)');
+  if (game.small === 0) roles.push('wpłacasz mały zakład w ciemno (SB)');
+  if (game.big === 0) roles.push('wpłacasz duży zakład w ciemno (BB)');
+  const role = roles.length ? 'W tym rozdaniu ' + roles.join(' i ') + '. ' : '';
+  return role + (game.street === 'preflop'
+    ? 'Pierwszy zagrywa gracz siedzący tuż za osobą, która wpłaciła duży zakład w ciemno.'
+    : 'Rundę zaczyna pierwszy aktywny gracz za buttonem. Jeśli gracz na buttonie nadal może zagrać, podejmuje pierwszą decyzję po pozostałych.');
+}
+const handNames = ['wysoka karta', 'para', 'dwie pary', 'trójka', 'strit', 'kolor', 'ful', 'kareta', 'poker'];
+// Seat numbers advance clockwise from the human at the bottom.
+const tableSeats = [
+  ['north'],
+  ['west', 'east'],
+  ['west', 'north', 'east'],
+  ['west', 'northwest', 'northeast', 'east'],
+  ['west', 'northwest', 'north', 'northeast', 'east'],
+  ['southwest', 'west', 'northwest', 'northeast', 'east', 'southeast'],
+  ['southwest', 'west', 'northwest', 'north', 'northeast', 'east', 'southeast'],
+  ['southwest', 'west', 'northwest', 'north-west', 'north-east', 'northeast', 'east', 'southeast']
+];
+const defaultName = seat => seat === 0 ? t('you') : 'Bot ' + seat;
+const namesKey = key + '.names';
+let names = [];
+try { names = storedProfile?.names ?? JSON.parse(localStorage.getItem(namesKey)) ?? []; } catch {}
+const name = seat => names[seat] || defaultName(seat);
+const editingKey = key + '.avatar-editing-locked';
+let editingLocked = false;
+try { editingLocked = storedProfile?.editingLocked ?? (localStorage.getItem(editingKey) === 'true'); } catch {}
+const avatarEditor = createAvatarEditor({
+  storageKey: key + '.avatars', playerName: name, defaultName,
+  getName: seat => names[seat] ?? '', onOpen: () => clearTimeout(timer), onSave: render, onClose: render,
+  editing: {
+    isLocked: () => editingLocked,
+    save(seat, { name, locked }) {
+      const next = names.slice();
+      next[seat] = Array.from(name.trim()).slice(0, 16).join('');
+      if (!saveProfile({ names: next, editingLocked: locked })) return false;
+      names = next;
+      editingLocked = locked;
+      return true;
+    },
+    focusWhenLocked: '#open-settings'
+  }
+});
+
+function saveEditingLock(locked) {
+  if (editingLocked === locked) return true;
+  if (!saveProfile({ editingLocked: locked })) return false;
+  editingLocked = locked;
+  return true;
+}
+const number = value => value.toLocaleString(language);
+let game = deal(6);
+let timer;
+let handTransition;
+const { catalogue } = GamesChestThemeGallery;
+const rewards = { garden: 10, tropics: 15, beach: 20, 'orange-grove': 25, copper: 35, 'starry-sky': 50 };
+const skins = Object.fromEntries([...(catalogue.selectableIds ?? catalogue.standardIds), ...catalogue.scenicIds].map(id => [id, {
+  label: catalogue.name(id),
+  palette: catalogue.palette(id),
+  image: catalogue.pictures[id],
+  goal: rewards[id]
+}]));
+const appearanceKey = key + '.appearance';
+let appearance = { theme: 'classic', hands: 0 };
+try { appearance = { ...appearance, ...JSON.parse(localStorage.getItem(appearanceKey)) }; } catch {}
+if (Object.hasOwn(skins, storedProfile?.theme)) appearance.theme = storedProfile.theme;
+let largeText = storedProfile?.large === true;
+const textSizeControl = $('large-text');
+function applyTextSize() {
+  document.documentElement.toggleAttribute('data-large-text', largeText);
+  textSizeControl.checked = largeText;
+}
+textSizeControl.addEventListener('change', () => {
+  largeText = textSizeControl.checked;
+  applyTextSize();
+  $('save-note').textContent = saveProfile() ? '' : 'Nie udało się zapisać ustawienia rozmiaru tekstu.';
+});
+function availableTheme(id) {
+  return Object.hasOwn(skins, id) && (!skins[id].goal || appearance.hands >= skins[id].goal);
+}
+function applyAppearance() {
+  const root = document.documentElement;
+  const id = availableTheme(appearance.theme) ? appearance.theme : 'classic';
+  const skin = skins[id];
+  updateThemeTrigger(GamesChestThemeGallery.catalogue.name(id, language), t('theme'));
+  root.dataset.pokerTheme = id;
+  root.dataset.theme = contrast ? 'contrast' : skin.palette;
+  root.dataset.gcPalette = contrast ? 'contrast' : id;
+  $('contrast').setAttribute('aria-pressed', String(contrast));
+  if (skin.image && !contrast) root.dataset.scenicReward = id;
+  else delete root.dataset.scenicReward;
+  document.querySelector('.table').classList.toggle('gc-theme-scene-table', Boolean(skin.image && !contrast));
+}
+const updateThemeTrigger = GamesChestThemeGallery.mountTrigger($('open-themes'), { dialog: $('theme-gallery'), open: openGallery });
+function openGallery() {
+  clearTimeout(timer);
+  GamesChestThemeGallery.open($('theme-gallery'), {
+    language, entries: Object.entries(skins).map(([id, skin]) => ({
+      id, label: GamesChestThemeGallery.catalogue.name(id, language), available: availableTheme(id),
+      reward: skin.goal ? { goal: skin.goal, count: appearance.hands, description: t('completed') } : undefined
+    })),
+    current: document.documentElement.dataset.pokerTheme, trigger: $('open-themes'),
+    preview: ({ id }) => GamesChestThemeGallery.scene({ theme: id, ...skins[id], layout: 'cards', items: ['A♠', 'Q♥', '10♦'] }),
+    choose(id) {
+      if (!availableTheme(id)) return;
+      appearance.theme = id;
+      applyAppearance();
+      saveProfile();
+    },
+    onClose: render
+  });
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(key));
+  if (saved?.players?.length >= 2 && saved.players.length <= 9 && ['preflop', 'flop', 'turn', 'river', 'done'].includes(saved.street)
+    && Array.isArray(saved.payouts) && Array.isArray(saved.board)) {
+    game = saved;
+    if (Number.isSafeInteger(saved.galleryHands) && saved.galleryHands >= 0) appearance.hands = saved.galleryHands;
+  }
+} catch {}
+if (Number.isSafeInteger(storedProfile?.hands)) appearance.hands = Math.max(appearance.hands, storedProfile.hands);
+applyAppearance();
+applyTextSize();
+
+const strategyKey = key + '-coach';
+let adviceCache;
+try {
+  const strategy = storedProfile?.strategy ?? localStorage.getItem(strategyKey);
+  if (strategies.includes(strategy)) $('coach-strategy').value = strategy;
+} catch {}
+
+
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function colorDescriptionSuits(element) {
+  const parts = element.textContent.split(/([♦♥◇♡])/u);
+  if (parts.length === 1) return;
+  element.replaceChildren(...parts.map((part, index) =>
+    index % 2 ? make('span', 'description-red-suit', part) : part));
+}
+
+function cardData(value) {
+  const rank = ranks[value % 13].replace('T', '10');
+  const suit = suits[Math.floor(value / 13)];
+  return { id: value, rank, suit, label: rank + suit };
+}
+
+function card(value, covered = false) {
+  if (value === undefined && !covered) {
+    const empty = make('span', 'card empty');
+    empty.setAttribute('aria-hidden', 'true');
+    return empty;
+  }
+  return covered
+    ? GamesChestPlayingCard.face({}, 'back')
+    : GamesChestPlayingCard.face(cardData(value), 'full', { band: 'center' });
+}
+
+function actionLabel(player) {
+  if (player.folded) return t('fold');
+  if (player.stack === 0) return 'All-in';
+  switch (player.action?.type) {
+    case 'check': return t('check');
+    case 'call': return t('call') + ' ' + number(player.action.amount);
+    case 'raise': return t('bet') + ' ' + number(player.action.amount);
+    default: return player.bet ? t('bet') + ' ' + number(player.bet) : '';
+  }
+}
+
+function seatPanel(seat) {
+  const player = game.players[seat];
+  const node = make('div', seat ? 'seat' : 'hero');
+  if (seat) node.dataset.position = tableSeats[game.players.length - 2][seat - 1];
+  node.classList.toggle('folded', player.folded);
+  const won = game.street === 'done' && game.payouts.some(payout => payout.seat === seat && !payout.returned);
+  node.classList.toggle('winner', won);
+  const badges = make('span', 'poker-badges');
+  for (const [role, label] of [['dealer', 'D'], ['small', 'SB'], ['big', 'BB']]) {
+    if (seat === game[role]) badges.append(make('span', 'badge', label));
+  }
+  const playerSeat = createPlayerSeat({
+    avatar: avatarEditor.avatar(seat), name: name(seat), value: number(player.stack),
+    status: won ? (language === 'pl' ? 'Wygrana' : '✓') : actionLabel(player),
+    active: game.turn === seat, layout: 'grid', winner: won,
+    badge: badges.childElementCount ? badges : undefined,
+  });
+  const cards = make('div', 'cards');
+  const visible = seat === 0 || (game.showdown && !player.folded);
+  if (seat === 0) GamesChestCardHand.render(cards, player.cards.map(cardData));
+  else cards.append(...player.cards.map(value => card(player.folded ? undefined : value, !player.folded && !visible)));
+  node.append(playerSeat, cards);
+  return node;
+}
+
+function summary() {
+  if (game.street !== 'done') return game.turn === 0 ? t('yourTurn') : name(game.turn) + ' ' + t('thinking');
+  const totals = new Map();
+  for (const { seat, amount, score, returned } of game.payouts) {
+    if (returned) continue;
+    const previous = totals.get(seat);
+    totals.set(seat, { amount: (previous?.amount ?? 0) + amount, score });
+  }
+  const winners = [...totals].map(([seat, { amount, score }]) =>
+    name(seat) + ' · +' + number(amount) + (score ? ' · ' + handNames[score[0]] : ''));
+  if (!winners.length) return 'Koniec rozdania';
+  if (winners.length === 1 && totals.has(0)) return 'Wygrywasz' + winners[0].slice(name(0).length);
+  return (winners.length === 1 ? 'Wygrywa ' : 'Wygrywają ') + winners.join(' | ');
+}
+
+const lessonMuteKey = key + '-muted-lessons';
+let mutedLessons = new Set();
+let currentLesson;
+let chartView;
+try { mutedLessons = new Set(storedProfile?.mutedLessons ?? JSON.parse(localStorage.getItem(lessonMuteKey)) ?? []); } catch {}
+
+function nextCardQuestion(board) {
+  const suitCounts = Array(4).fill(0);
+  for (const value of board) suitCounts[Math.floor(value / 13)]++;
+  const likelySuit = suitCounts.indexOf(Math.max(...suitCounts));
+  if (suitCounts[likelySuit] === 2) {
+    return 'Co zmienisz, jeśli następna karta będzie trzecią kartą w kolorze ' + suits[likelySuit] + '?';
+  }
+  if (suitCounts[likelySuit] >= 3) {
+    return 'Co zrobisz, jeśli następna karta dołoży kolejny ' + suits[likelySuit] + ' albo rywal wykona duży zakład?';
+  }
+  const high = Math.max(...board.map(value => value % 13));
+  return 'Co zrobisz, jeśli następna karta sparuje najwyższą kartę na stole (' + ranks[high].replace('T', '10') + ')?';
+}
+
+function renderTableLesson(view) {
+  const preflop = view.board.length === 0;
+  currentLesson = preflop ? (view.unopened ? 'opening' : 'preflop-price') : game.street;
+  const muted = mutedLessons.has(currentLesson);
+  $('table-lesson').hidden = muted;
+  $('lesson-mute').hidden = muted;
+  $('lesson-mute').textContent = 'To już umiem. Pomiń tę lekcję';
+  $('opening-chart-entry').hidden = muted || !preflop || !view.unopened || view.legal.check;
+  const plan = $('table-lesson-plan');
+  plan.hidden = muted || preflop || view.board.length === 5 || !view.canBetLater;
+  if (muted) return;
+  if (!plan.hidden) plan.textContent = nextCardQuestion(view.board);
+
+  const legal = view.legal;
+  const place = view.dealer ? 'Przy Twoim miejscu jest D (od angielskiego dealer, czyli rozdający). To pozycja zwana buttonem. Od flopa, czyli odsłonięcia pierwszych trzech kart wspólnych, jeśli nadal grasz, pierwszą decyzję w każdej rundzie podejmiesz jako ostatni. Najpierw zobaczysz, co zrobią rywale.' : view.inPosition
+    ? 'Od flopa, czyli odsłonięcia pierwszych trzech kart wspólnych, zagrasz po aktywnych rywalach.' : 'Na flopie, gdy pojawią się pierwsze trzy karty wspólne, co najmniej jeden rywal będzie podejmował decyzję po Tobie.';
+  $('table-lesson-title').textContent = preflop ? (legal.check ? 'Pierwsza runda · Czekać czy podbić?' : 'Pierwsza runda · Grać te karty czy spasować?')
+    : t(game.street) + (legal.call ? ' · Czy warto dopłacić?' : ' · Czekać czy obstawić?');
+  if (preflop && view.unopened && !legal.check) {
+    const [first, second] = view.cards;
+    const formatCard = value => ranks[value % 13].replace('T', '10') + suits[Math.floor(value / 13)];
+    const shape = first % 13 === second % 13 ? ' Masz parę już na starcie.'
+      : Math.floor(first / 13) === Math.floor(second / 13) ? ' Obie karty są w tym samym kolorze, co daje szansę na ułożenie koloru.'
+      : '';
+    $('table-lesson-context').textContent = 'Twoje karty: ' + formatCard(first) + ' ' + formatCard(second)
+      + '.' + shape + ' ' + place + ' W puli są tylko obowiązkowe zakłady w ciemno. '
+      + (view.playersBehind === 1 ? 'Przed flopem (czyli podczas preflop) po Tobie decyzję podejmie jeszcze jeden rywal.'
+        : view.playersBehind === 2 ? 'Przed flopem (czyli podczas preflop) po Tobie decyzję podejmą jeszcze dwaj rywale'
+          + (view.bothBlindsBehind ? ' (stawiający w ciemno).' : '.')
+        : 'Przed flopem (czyli podczas preflop) po Tobie decyzję podejmie jeszcze ' + view.playersBehind + ' rywali.');
+    $('table-lesson-options').textContent = '';
+  } else if (legal.call) {
+    const odds = Math.round(100 * legal.call / (view.pot + legal.call));
+    $('table-lesson-context').textContent = 'Zacznij od ceny. Dopłata ' + legal.call
+      + ' do puli ' + view.pot + ' to około ' + odds + '% puli po sprawdzeniu.';
+    $('table-lesson-options').textContent = preflop
+      ? (view.ranges.some(range => range.preflop === 'raise')
+        ? 'Rywal podbił. Pomyśl, z jakimi rękami podbijałby z tej pozycji i czy po flopie zagrasz przed nim, czy po nim.'
+        : 'Ktoś już sprawdził. Jeśli dołożysz żetony, pomyśl, czy Twoja ręka dobrze zniesie grę z kilkoma rywalami.')
+      : game.street === 'river' ? 'Wskaż rękę, którą rywal mógł tak zagrać i którą pokonujesz. Czy obstawia w ten sposób dość często ze słabszym układem?'
+      : 'Jeśli potrzebujesz poprawy, policz karty dające Ci prawdopodobnie wygrywający układ. Każdy taki out to około 2% szans na następnej karcie.';
+  } else {
+    $('table-lesson-context').textContent = 'Możesz czekać za darmo. Aktywni rywale: ' + view.opponents + '.';
+    $('table-lesson-options').textContent = legal.raise
+      ? 'Jeśli chcesz obstawić, wskaż słabszą rękę, która może sprawdzić, lub lepszą rękę, która może spasować.'
+      : '';
+  }
+  $('table-lesson-options').hidden = !$('table-lesson-options').textContent;
+  for (const id of ['table-lesson-context', 'table-lesson-options', 'table-lesson-plan']) {
+    colorDescriptionSuits($(id));
+  }
+}
+
+function saveMutedLessons() {
+  saveProfile();
+  renderCoach();
+}
+
+$('lesson-mute').onclick = () => {
+  mutedLessons.add(currentLesson);
+  saveMutedLessons();
+  $('lesson-restore').focus();
+};
+$('lesson-restore').onclick = () => {
+  mutedLessons.clear();
+  saveMutedLessons();
+  $('coach-strategy').focus();
+};
+
+function chartCode(first, second) {
+  const high = Math.max(first % 13, second % 13);
+  const low = Math.min(first % 13, second % 13);
+  return ranks[high] + ranks[low] + (high === low ? '' : Math.floor(first / 13) === Math.floor(second / 13) ? 's' : 'o');
+}
+
+function renderOpeningGrid() {
+  const behind = Number($('opening-position').value);
+  const heroCode = chartCode(...chartView.cards);
+  const current = $('opening-chart-current');
+  current.hidden = !chartView.unopened || !chartView.legal.call || chartView.legal.call >= chartView.target;
+  if (!current.hidden) current.textContent = 'W bieżącym rozdaniu dopłata wynosi ' + number(chartView.legal.call)
+    + '. Tutor proponuje: ' + adviceCache.result.action + '.';
+  const grid = $('opening-grid');
+  const values = Array.from({length:13}, (_, index) => 12 - index);
+  const head = document.createElement('thead');
+  const labels = head.insertRow();
+  labels.append(make('th', '', ''));
+  for (const col of values) {
+    const label = make('th', '', ranks[col]);
+    label.scope = 'col';
+    labels.append(label);
+  }
+  const body = document.createElement('tbody');
+  for (const row of values) {
+    const line = body.insertRow();
+    const label = make('th', '', ranks[row]);
+    label.scope = 'row';
+    line.append(label);
+    for (const col of values) {
+      const sample = [row, row > col ? col : col + 13];
+      const code = chartCode(...sample);
+      const raise = openingHand(sample, behind);
+      const cell = line.insertCell();
+      cell.textContent = raise ? '✓' : '—';
+      cell.classList.toggle('opening-raise', raise);
+      cell.classList.toggle('opening-hero', code === heroCode);
+      cell.setAttribute('aria-label', code + (raise ? ', podbij' : ', zwykle pas') + (code === heroCode ? ', Twoja ręka' : ''));
+    }
+  }
+  grid.replaceChildren(head, body);
+  $('opening-chart-key').textContent = '✓ podbij · — zwykle pas · obrys: Twoja ręka (' + heroCode
+    + '). Nad przekątną: ten sam kolor. Pod przekątną: różne kolory.';
+}
+
+const chart = $('opening-chart');
+chart.querySelector('form').remove();
+const chartWindow = GamesChestDialogWindow.mount(chart, { accentHeader: true,
+  restoreFocus: () => $('opening-chart-button').focus() });
+chartWindow.render({ heading: 'Tabela otwarć przed flopem', closeLabel: copy.pl.close });
+$('opening-chart-button').onclick = () => {
+  $('opening-position').value = chartView.playersBehind <= 2 ? 2 : chartView.playersBehind <= 4 ? 4 : 8;
+  renderOpeningGrid();
+  chartWindow.open();
+};
+$('opening-position').onchange = renderOpeningGrid;
+$('opening-chart').onclose = () => $('opening-chart-button').focus();
+
+function renderCoach() {
+  const strategy = $('coach-strategy').value;
+  const visible = !handTransition && game.turn === 0 && strategy !== 'off';
+  $('coach-result').hidden = !visible;
+  $('lesson-restore').hidden = !mutedLessons.size;
+  if (!visible) return;
+  const hero = game.players[0];
+  const rivals = game.players.slice(1).filter(player => !player.folded);
+  const hasAction = player => !player.folded && player.stack > 0 &&
+    (player.actedAt === null || player.bet < game.target);
+  const playersBehind = rivals.filter(hasAction).length;
+  const bothBlindsBehind = playersBehind === 2 && game.small !== 0 && game.big !== 0 &&
+    hasAction(game.players[game.small]) && hasAction(game.players[game.big]);
+  const position = seat => (seat - game.dealer - 1 + game.players.length) % game.players.length;
+  const inPosition = game.players.every((player, seat) =>
+    seat === 0 || player.folded || !player.stack || position(seat) < position(0));
+  const legal = actions(game);
+  const unopened = game.street === 'preflop' && game.target === bigBlind &&
+    game.players.every(player => !player.enteredPot && !player.lastRaiseStreet &&
+      player.action?.type !== 'call' && player.action?.type !== 'raise');
+  const potCap = hero.total + hero.stack;
+  const eligiblePot = game.players.reduce((sum, player) => sum + Math.min(player.total, potCap), 0);
+  const preflop = preflopContext(game);
+  const pendingRaise = game.players.some((player, seat) => seat !== 0 &&
+    hasAction(player) && canRaise(game, seat));
+  const history = game.preflopActions ?? [];
+  const ranges = rivals.map(player => {
+    const seat = game.players.indexOf(player);
+    const lastRaise = history.findLast(action => action.seat === seat && action.type === 'raise');
+    const raiseLevel = lastRaise ? history.slice(0, history.indexOf(lastRaise) + 1)
+      .filter(action => action.fullRaise).length : 0;
+    const aggression = player.lastRaiseStreet ?? (player.action?.type === 'raise' ? game.street : null);
+    const called = player.action?.type === 'call';
+    return {
+      preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
+      current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
+      raiseLevel,
+      early: preflopPosition(game, seat) < game.players.length - 4,
+      profile: player.profile ?? null
+    };
+  });
+  const view = {
+    cards: hero.cards.slice(), board: game.board.slice(), opponents: rivals.length, playersBehind, bothBlindsBehind,
+    legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
+    preflopStage: preflop.stage, dealer: game.dealer === 0,
+    effectiveStack: Math.min(hero.stack, Math.max(...rivals.map(player => player.stack))),
+    canBetLater: legal.call < hero.stack && rivals.some(player => player.stack > 0)
+  };
+  chartView = view;
+  renderTableLesson(view);
+  const cacheKey = JSON.stringify([strategy, view]);
+  if (adviceCache?.key !== cacheKey) {
+    $('coach-numbers').open = false;
+    adviceCache = { key: cacheKey, result: advise(view, strategy) };
+  }
+  const { action, metrics, metricsTitle, reason } = adviceCache.result;
+  $('coach-action').textContent = action;
+  $('coach-numbers-title').textContent = metricsTitle;
+  $('coach-numbers-note').hidden = unopened && legal.call >= game.target && legal.raise;
+  $('coach-metrics').textContent = metrics;
+  $('coach-reason').textContent = reason;
+  colorDescriptionSuits($('coach-reason'));
+  colorDescriptionSuits($('coach-metrics'));
+}
+
+$('coach-strategy').onchange = () => {
+  saveProfile();
+  renderCoach();
+};
+
+function renderHandTransition() {
+  const { counts, status } = handTransition;
+  const count = counts[0];
+  const street = count === 0 ? 'preflop' : count === 3 ? 'flop' : count === 4 ? 'turn' : 'river';
+  $('street').textContent = t(street);
+  $('street-help').textContent = streetHelp[street];
+  $('board').replaceChildren(...Array.from({ length:5 }, (_, index) => card(index < count ? game.board[index] : undefined)));
+  $('status').textContent = status;
+  $('status').classList.remove('result');
+  $('raise-panel').hidden = true;
+  $('raise-open').setAttribute('aria-expanded', 'false');
+  for (const id of ['fold', 'call', 'raise-open']) $(id).disabled = true;
+  renderCoach();
+  if (!privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+    timer = setTimeout(() => {
+      counts.shift();
+      if (!counts.length) handTransition = null;
+      render();
+    }, 850);
+  }
+}
+
+function render() {
+  clearTimeout(timer);
+  refreshProgressView();
+  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: currentTableStarted() });
+  if (handTransition) {
+    renderHandTransition();
+    return;
+  }
+  $('opponents').closest('.table').classList.toggle('four-across', game.players.length === 9);
+  const focusedAvatar = document.activeElement?.closest('.table .player-avatar-button');
+  $('opponents').replaceChildren(...game.players.slice(1).map((_, index) => seatPanel(index + 1)));
+  $('hero').replaceChildren(seatPanel(0));
+  if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
+  $('street').textContent = t(game.street);
+  $('street-help').textContent = streetHelp[game.street];
+  $('position-help').textContent = positionHelp(game);
+  $('pot').textContent = t('pot') + ' ' + number(pot(game));
+  $('board').replaceChildren(...Array.from({length:5}, (_, index) => card(game.board[index])));
+  $('status').textContent = summary();
+  $('status').classList.toggle('result', game.street === 'done');
+  renderCoach();
+  $('raise-panel').hidden = true;
+  $('raise-open').setAttribute('aria-expanded', 'false');
+  const legal = game.turn === 0 ? actions(game) : null;
+  $('moves').hidden = game.street === 'done';
+  $('next-panel').hidden = game.street !== 'done';
+  $('fold').disabled = !legal;
+  $('call').disabled = !legal;
+  $('raise-open').disabled = !legal?.raise;
+  $('call').textContent = legal?.check ? t('check') : legal ? t('call') + ' ' + number(legal.call) : t('call');
+  $('raise-open').textContent = legal?.check ? t('bet') : t('raise');
+  if (game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+    const botActions = actions(game);
+    const delay = botActions.call ? 800 + Math.random() * 650 : 650 + Math.random() * 450;
+    timer = setTimeout(() => {
+      const move = chooseMove({ cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
+        target: game.target, legal: botActions, pot: pot(game), preflopStage: preflopContext(game).stage,
+        early: preflopPosition(game, game.turn) < game.players.length - 4 });
+      submit(...move);
+    }, delay);
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify({ ...game, galleryHands: appearance.hands }));
+    $('storage-warning').hidden = true;
+  } catch {
+    $('storage-warning').hidden = false;
+  }
+}
+
+function submit(type, amount) {
+  if (handTransition) return;
+  const seat = game.turn;
+  const previousStreet = game.street;
+  const previousCount = game.board.length;
+  const legal = actions(game);
+  if (!act(game, type, amount)) return;
+  if (seat === 0) game.analyticsMarker = analytics.move(game.analyticsMarker, analyticsRound());
+  if (previousStreet !== 'done' && game.street === 'done') appearance.hands++;
+  if (seat > 0 && (legal.raise || legal.check)) {
+    const player = game.players[seat];
+    player.profile ??= { decisions: 0, raises: 0 };
+    player.profile.decisions++;
+    if (type === 'raise') player.profile.raises++;
+  }
+  if (game.street !== previousStreet) {
+    const counts = [previousCount];
+    if (game.showdown) counts.push(...[3, 4, 5].filter(count => count > previousCount));
+    const actor = seat === 0 ? 'Twój ruch' : name(seat);
+    const move = type === 'fold' ? 'pas' : type === 'raise' ? 'podbicie do ' + number(amount)
+      : legal.check ? 'czekanie' : 'sprawdzenie za ' + number(legal.call);
+    handTransition = { counts, status: actor + ' · ' + move };
+  }
+  save();
+  if (game.street === 'done') analytics.finish(game.analyticsMarker, analyticsRound());
+  render();
+}
+
+$('fold').onclick = () => submit('fold');
+$('call').onclick = () => submit('call');
+const amount = $('amount');
+const betSlider = $('bet-slider');
+
+function syncBetControls() {
+  const value = Math.max(Number(amount.min), Math.min(Number(amount.max), amount.valueAsNumber || Number(amount.min)));
+  betSlider.value = value;
+  $('bet-less').disabled = value <= Number(amount.min);
+  $('bet-more').disabled = value >= Number(amount.max);
+}
+
+function setBet(value) {
+  amount.value = Math.max(Number(amount.min), Math.min(Number(amount.max), value));
+  syncBetControls();
+}
+
+$('raise-open').onclick = () => {
+  const legal = actions(game);
+  $('raise-panel').hidden = !$('raise-panel').hidden;
+  $('raise-open').setAttribute('aria-expanded', String(!$('raise-panel').hidden));
+  if ($('raise-panel').hidden) return;
+  for (const input of [amount, betSlider]) {
+    input.min = legal.min;
+    input.max = legal.max;
+  }
+  $('bet-range').textContent = legal.min === legal.max ? 'All-in · ' + number(legal.max)
+    : number(legal.min) + '–' + number(legal.max) + ' żet.';
+  betSlider.disabled = legal.min === legal.max;
+  setBet($('coach-result').hidden ? legal.min : adviceCache?.result.amount ?? legal.min);
+  if (!betSlider.disabled) betSlider.focus();
+  else $('raise-panel').querySelector('button[type="submit"]').focus();
+};
+betSlider.oninput = () => setBet(betSlider.valueAsNumber);
+amount.oninput = syncBetControls;
+$('bet-less').onclick = () => setBet(Number(betSlider.value) - 1);
+$('bet-more').onclick = () => setBet(Number(betSlider.value) + 1);
+$('raise-panel').onsubmit = event => {
+  event.preventDefault();
+  submit('raise', $('amount').valueAsNumber);
+};
+$('next').onclick = () => {
+  analytics.abandon();
+  game = deal(game.players.length, game);
+  save();
+  render();
+};
+const guide = $('strategy-guide');
+page.append(guide);
+guide.querySelector('.guide-heading').remove();
+const guideWindow = GamesChestDialogWindow.mount(guide, { accentHeader: true,
+  restoreFocus: () => $('guide-button').focus() });
+guideWindow.render({ heading: copy.pl.guide, closeLabel: copy.pl.close });
+const lastLesson = guide.querySelectorAll('[data-lesson]').length - 1;
+let lesson = 0;
+
+function showLesson(index, focusHeading = false) {
+  lesson = index;
+  for (const button of guide.querySelectorAll('[data-guide]')) {
+    if (Number(button.dataset.guide) === lesson) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+  }
+  for (const section of guide.querySelectorAll('[data-lesson]')) {
+    section.hidden = Number(section.dataset.lesson) !== lesson;
+    if (!section.hidden && focusHeading) section.querySelector('h3').focus();
+  }
+  $('guide-prev').disabled = lesson === 0;
+  $('guide-next').textContent = lesson === lastLesson ? 'Wróć do stołu' : 'Dalej';
+}
+
+function openGuide() {
+  clearTimeout(timer);
+  showLesson(0);
+  guideWindow.open();
+  guide.querySelector('article:not([hidden]) h3').focus();
+}
+
+$('guide-button').onclick = () => openGuide();
+guide.onclose = () => {
+  $('guide-button').focus();
+  render();
+};
+guide.querySelector('.guide-nav').onclick = event => {
+  const button = event.target.closest('[data-guide]');
+  if (button) showLesson(Number(button.dataset.guide), true);
+};
+$('guide-prev').onclick = () => showLesson(lesson - 1, true);
+$('guide-next').onclick = () => lesson === lastLesson ? guide.close() : showLesson(lesson + 1, true);
+const refreshHelp = GamesChestHelpDialog.mount($('help'), {
+  opener: $('help-button'), beforeOpen: () => clearTimeout(timer),
+  restoreFocus: () => GamesChestToolbar.focus($('help-button')),
+});
+$('help').addEventListener('close', render);
+$('game-picker').addEventListener('close', render);
+$('game-picker-button').addEventListener('click', () => clearTimeout(timer));
+const settings = $('avatar-settings');
+const settingsButton = $('open-settings');
+const lockAvatarEditing = $('lock-avatar-editing');
+const settingsUI = mountSettingsDialog(settings, {
+  sharedWindow: true,
+  opener: settingsButton,
+  restoreFocus: () => GamesChestToolbar.focus(settingsButton),
+  onOpen() {
+    clearTimeout(timer);
+    lockAvatarEditing.checked = editingLocked;
+  },
+  backupScope: () => 'Kopia ustawień, nazw graczy i ukończonych rozdań. Bieżące rozdanie pozostaje na tym urządzeniu.'
+});
+settingsUI.render(language);
+$('lock-avatar-editing-label').textContent = avatarEditingText('label', 'pl');
+$('lock-avatar-editing-note').textContent = avatarEditingText('detail', 'pl');
+lockAvatarEditing.onchange = () => {
+  settingsUI.showSaveResult(saveEditingLock(lockAvatarEditing.checked));
+  lockAvatarEditing.checked = editingLocked;
+  render();
+};
+
+function profile() {
+  return {
+    theme: appearance.theme, large: largeText, language, contrast, hands: appearance.hands, editingLocked,
+    names: Array.from(names, value => value ?? ''),
+    strategy: $('coach-strategy').value, mutedLessons: [...mutedLessons]
+  };
+}
+
+function saveProfile(changes = {}) {
+  try {
+    localStorage.setItem(profileKey, JSON.stringify({ ...profile(), ...changes }));
+    return true;
+  } catch { return false; }
+}
+
+const backup = settingsUI.backup;
+const schema = {
+  game: 'texas-holdem', languages: Object.keys(copy),
+  options: {
+    editingLocked: value => typeof value === 'boolean',
+    names: value => Array.isArray(value) && value.length <= 9 &&
+      value.every(name => typeof name === 'string' && Array.from(name).length <= 16),
+    strategy: value => strategies.includes(value),
+    mutedLessons: value => Array.isArray(value) && value.length <= 20 &&
+      value.every(lesson => typeof lesson === 'string' && lesson.length <= 60)
+  },
+  validProgress: value => value && Object.keys(value).length === 1 &&
+    Number.isSafeInteger(value.hands) && value.hands >= 0
+};
+backup.exportButton.onclick = () => {
+  try {
+    const current = profile();
+    const text = GamesChestBackup.stringify(current,
+      { hands: current.hands }, schema);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    link.download = 'texas-holdem-backup.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    backup.status.textContent = '';
+  } catch { backup.status.textContent = 'Nie udało się wyeksportować kopii.'; }
+};
+const confirmSettingsImport = $('confirm-settings-import');
+const openImportConfirmation = GamesChestDialogWindow.mountConfirmation(confirmSettingsImport);
+
+let pendingImport;
+let importGeneration = 0;
+backup.importButton.onclick = () => backup.file.click();
+backup.file.onchange = async () => {
+  const [file] = backup.file.files;
+  backup.file.value = '';
+  if (!file) return;
+  const generation = ++importGeneration;
+  try {
+    if (file.size > GamesChestBackup.maxBytes) throw Error('size');
+    const text = await file.text();
+    if (generation !== importGeneration || !settings.open) return;
+    pendingImport = GamesChestBackup.parse(text, schema);
+    openImportConfirmation({ opener: backup.importButton, heading: 'Przywrócić kopię?', closeLabel: t('close') });
+  } catch {
+    if (generation === importGeneration && settings.open) {
+      backup.status.textContent = 'Plik nie zawiera poprawnej kopii Texas Hold’em.';
+    }
+  }
+};
+confirmSettingsImport.addEventListener('close', () => {
+  if (confirmSettingsImport.returnValue === 'confirm' && pendingImport) {
+    const { preferences, progress } = pendingImport;
+    const hands = Math.max(progress.hands, appearance.hands);
+    const canUseTheme = Object.hasOwn(skins, preferences.theme) &&
+      hands >= (skins[preferences.theme].goal ?? 0);
+    const next = {
+      theme: canUseTheme ? preferences.theme : appearance.theme, large: preferences.large,
+      language: preferences.language ?? language, contrast: preferences.contrast === true, hands,
+      editingLocked: preferences.editingLocked, names: preferences.names,
+      strategy: preferences.strategy, mutedLessons: preferences.mutedLessons
+    };
+    if (saveProfile(next)) {
+      appearance = { theme: next.theme, hands };
+      largeText = next.large;
+      language = next.language;
+      contrast = next.contrast;
+      editingLocked = next.editingLocked;
+      names = next.names;
+      mutedLessons = new Set(next.mutedLessons);
+      $('coach-strategy').value = next.strategy;
+      lockAvatarEditing.checked = editingLocked;
+      refreshInterface();
+      applyTextSize();
+      render();
+      backup.status.textContent = canUseTheme ? 'Kopia została przywrócona.' :
+        'Kopia została przywrócona. Zachowano bieżący motyw.';
+    } else backup.status.textContent = 'Nie udało się zapisać kopii.';
+  }
+  pendingImport = undefined;
+  if (settings.open) backup.importButton.focus();
+});
+settings.addEventListener('close', () => { importGeneration++; });
+settings.addEventListener('close', render);
+document.addEventListener('gc-welcome-open', () => clearTimeout(timer));
+const privacyChoice = mountAnalyticsDialog(analytics, {
+  openers: [$('analytics-settings')],
+  privacyUrl: 'privacy.html',
+  onOpen: () => clearTimeout(timer),
+  onClose: render,
+  labels: {
+    title: 'Statystyki gry',
+    description: 'Chcemy sprawdzić, które gry i warianty cieszą się zainteresowaniem, czy gracze kończą rozdania i gdzie warto uprościć zasady lub podpowiedzi. Za Twoją zgodą zliczamy graczy, rozpoczęte i ukończone rozdania oraz aktywny czas gry. Swój wybór możesz zmienić w Ustawieniach.' +
+      (analyticsTest && analytics.enabledHost ? ' To test w sieci lokalnej. Po Twojej zgodzie zdarzenia trafią do Umami jako dane testowe.' :
+        analytics.enabledHost ? '' : ' Ten podgląd pokazuje wybór i nie wysyła statystyk.'),
+    privacy: 'Prywatność',
+    decline: 'Graj bez statystyk',
+    accept: 'Włącz statystyki',
+    close: 'Zamknij',
+    enabled: 'Statystyki są włączone.',
+    disabled: 'Statystyki są wyłączone.',
+    saveError: 'Nie udało się zapisać wyboru na tym urządzeniu.'
+  }
+});
+function promptForAnalytics() {
+  if (analytics.decision() === undefined && !document.querySelector('dialog[open]')) privacyChoice.open();
+}
+document.addEventListener('gc-welcome-close', () => {
+  render();
+  promptForAnalytics();
+});
+
+const newTableDialog = $('new-game-dialog');
+const openNewTable = GamesChestNewGameDialog.mount(newTableDialog, { sharedWindow: true });
+const seatSlider = GamesChestLevelSlider.mount($('seat-count'), { id: 'seat-slider', min: 2 });
+const currentTableStarted = () => game.street !== 'done' &&
+  (game.street !== 'preflop' || (game.preflopActions?.length ?? 0) > 0 ||
+    game.players.some(player => player.action || player.actedAt != null));
+function replaceTable(count) {
+  clearTimeout(timer);
+  analytics.abandon();
+  handTransition = null;
+  game = deal(count);
+  save();
+  render();
+}
+function showNewTable(opener) {
+  clearTimeout(timer);
+  $('reset-warning').hidden = !currentTableStarted();
+  seatSlider.set({
+    value: game.players.length, label: t('players'), help: t('playerHelp'), helpLabel: t('playerHelp'),
+    levels: Array.from({ length: 8 }, (_, index) => {
+      const value = index + 2;
+      return { value, label: new Intl.NumberFormat(language).format(value) };
+    }),
+  });
+  openNewTable({ opener });
+}
+const refreshNewTable = GamesChestNewGame.mount($('new-game-controls'), {
+  startId: 'new-game', optionsId: 'new-options', dialog: newTableDialog,
+  onStart: opener => currentTableStarted() ? showNewTable(opener) : replaceTable(game.players.length),
+  onOptions: showNewTable,
+});
+const refreshToolbar = GamesChestToolbar.mount(toolbar);
+newTableDialog.addEventListener('close', () => {
+  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value);
+  else render();
+});
+bindGamePageFullscreen(page, {
+  button: $('fullscreen'),
+  onChange(active) {
+    fullscreen = active;
+    refreshInterface();
+  },
+});
+
+function refreshProgressView() {
+  const entries = Object.entries(rewards);
+  const next = entries.find(([, goal]) => appearance.hands < goal);
+  refreshProgress({
+    language, primary: { kind: 'completed', count: appearance.hands },
+    metrics: () => [[t('completed'), appearance.hands]],
+    rewards: { total: entries.length, unlocked: entries.filter(([, goal]) => appearance.hands >= goal).length,
+      next: next && { name: GamesChestThemeGallery.catalogue.name(next[0], language), count: appearance.hands, goal: next[1] } },
+  });
+}
+function refreshInterface() {
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+  languageControl.value = language;
+  languageControl.setAttribute('aria-label', t('language'));
+  toolbar.setAttribute('aria-label', t('toolbar'));
+  $('board').setAttribute('aria-label', t('board'));
+  for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t(node.dataset.copy);
+  $('fullscreen-label').textContent = t(fullscreen ? 'leave' : 'fullscreen');
+  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: currentTableStarted() });
+  refreshHelp({ heading: t('help'), closeLabel: t('close') });
+  $('help-rules').replaceChildren(...rules[language].map(text => make('p', '', text)));
+  settingsUI.render(language);
+  $('lock-avatar-editing-label').textContent = avatarEditingText('label', language);
+  $('lock-avatar-editing-note').textContent = avatarEditingText('detail', language);
+  applyAppearance();
+  refreshHeader();
+  refreshToolbar();
+}
+languageControl.addEventListener('change', () => {
+  language = languageControl.value;
+  saveProfile();
+  refreshInterface();
+  render();
+});
+$('contrast').addEventListener('click', () => {
+  contrast = !contrast;
+  saveProfile();
+  applyAppearance();
+});
+refreshInterface();
+save();
+render();
+import('./welcome-content.js').then(promptForAnalytics);
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Pamięć offline jest niedostępna.', error));
+}
+
+for (const [kind, url] of Object.entries($('game-entry').dataset)) {
+  if (kind !== 'pwaInstall' && kind !== 'pwaUpdate') continue;
+  const script = document.createElement('script');
+  script.src = url;
+  if (kind === 'pwaUpdate') script.dataset.versionUrl = 'version.json';
+  document.head.append(script);
+}

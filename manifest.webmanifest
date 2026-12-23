@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Texas Hold’em · Games Chest",
+  "short_name": "Hold’em",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#103c35",
+  "theme_color": "#103c35",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

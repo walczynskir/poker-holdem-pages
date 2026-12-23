@@ -1,0 +1,38 @@
+/* Compact progress entry adapted from Garibaldka. */
+#my-progress {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin-block-end: 8px;
+  padding: .35em .7em;
+  text-align: start;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+}
+#my-progress:hover { background: var(--wash); }
+#progress-name { flex: 1; min-inline-size: 0; }
+.progress-count { white-space: nowrap; }
+.progress-chevron { font-size: 1.4em; line-height: 1; }
+[dir="rtl"] .progress-chevron { transform: scaleX(-1); }
+:is(.table-only, .game-fullscreen) #my-progress { display: none; }
+
+.game-toolbar { margin-block-start: 0; }
+
+.theme-thumbnail-page #my-progress { display: none; }
+
+/* Gaps between the header, progress, toolbar and main panel in card games. */
+.gc-card-game-layout #my-progress { border-radius: 10px; }
+body:not(.focus-game) .gc-card-game-layout:not(.game-fullscreen, .expanded) {
+  --gc-card-section-gap: 12px;
+  padding-block-start: var(--gc-card-section-gap);
+}
+body:not(.focus-game) .gc-card-game-layout:not(.game-fullscreen, .expanded) #my-progress {
+  margin-block: 0 var(--gc-card-section-gap);
+}
+body:not(.focus-game) .gc-card-game-layout:not(.game-fullscreen, .expanded) .game-toolbar {
+  margin-block: 0 var(--gc-card-section-gap);
+}

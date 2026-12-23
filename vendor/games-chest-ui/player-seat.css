@@ -1,0 +1,139 @@
+/* The surrounding game supplies the width and the position of this slot. */
+.gc-player-seat:not([data-layout="grid"]) {
+  container: gc-seat / inline-size;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.gc-player-seat {
+  --gc-seat-paper: var(--palette-paper);
+  --gc-seat-ink: var(--palette-ink);
+  --gc-seat-corner: min(8px, var(--palette-control-radius, 8px));
+}
+.gc-player-seat, .gc-player-seat * { box-sizing: border-box; }
+.gc-player-seat__player {
+  display: grid;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline: auto;
+  align-items: center;
+  justify-items: center;
+  grid-template-columns: max(44px, var(--gc-player-avatar-size, 48px)) minmax(0, auto);
+  grid-template-rows: minmax(max(44px, var(--gc-player-avatar-size, 48px)), auto);
+  gap: 8px;
+  --paper: var(--gc-seat-paper);
+  --ink: var(--gc-seat-ink);
+  --line: var(--palette-control-line);
+  --gc-player-avatar-paper: var(--gc-theme-panel);
+  --gc-player-avatar-ink: var(--gc-theme-panel-ink);
+}
+.gc-player-seat__player .player-avatar-pencil { inset-inline-end: -2px; inset-block-end: -2px; }
+.gc-player-seat__player .player-avatar-button:focus-visible {
+  outline: 2px solid var(--gc-theme-panel-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--gc-theme-panel);
+  border-radius: 50%;
+}
+.gc-player-seat__caption {
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 2px;
+  font-family: var(--palette-ui-font-family, system-ui);
+}
+.gc-player-seat__caption > * {
+  padding: 1px 5px;
+  border-radius: var(--gc-seat-corner);
+  color: var(--gc-theme-panel-ink);
+  background: var(--gc-theme-panel);
+}
+.gc-player-seat__caption .gc-player-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+  padding: 0;
+  background: transparent;
+}
+.gc-player-seat__caption .gc-player-name bdi {
+  grid-area: 1 / 1;
+  padding: 1px 5px;
+  background: var(--gc-theme-panel);
+  border-radius: inherit;
+  justify-self: center;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gc-player-seat__caption :is(.gc-player-name:not([data-short]) bdi + bdi, .gc-player-name[data-short] bdi:first-child) {
+  visibility: hidden;
+}
+.gc-player-seat__caption .gc-player-value {
+  min-inline-size: var(--gc-seat-value-width, auto);
+  text-align: center;
+  color: var(--gc-seat-ink);
+  background: var(--gc-seat-paper);
+  white-space: nowrap;
+}
+.gc-player-seat__status {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  font-size: .73rem;
+  line-height: 1.2;
+  font-weight: 500;
+}
+:is(html.larger, body.large) .gc-player-seat__caption :is(.gc-player-value, .gc-player-seat__status) {
+  font-size: .84rem;
+}
+.gc-player-seat[data-layout="column"] .gc-player-seat__player {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.gc-player-seat[data-layout="column"] .gc-player-seat__caption { justify-items: center; text-align: center; }
+@container gc-seat (width < 124px) {
+  .gc-player-seat[data-layout="auto"] .gc-player-seat__player {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .gc-player-seat[data-layout="auto"] .gc-player-seat__caption { justify-items: center; text-align: center; }
+}
+
+/* Use the host grid for positioning without changing its tracks or hit areas. */
+.gc-player-seat[data-layout="grid"],
+.gc-player-seat[data-layout="grid"] .gc-player-seat__player,
+.gc-player-seat__caption[data-caption="split"] { display: contents; }
+.gc-player-seat .player-avatar-button { pointer-events: auto; }
+.gc-player-seat__caption[data-caption="inline"] {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.gc-player-seat__caption .gc-player-value { flex: none; }
+.gc-player-seat__caption[data-winner] .gc-player-name bdi {
+  background: var(--gc-seat-paper);
+  color: var(--gc-seat-ink);
+  box-shadow: inset 0 0 0 1px var(--gc-theme-current);
+}
+.gc-player-seat__player .gc-player-turn-avatar:has(> .gc-player-seat__badge) .player-avatar-pencil {
+  inset-inline: -2px auto;
+}
+/* Reserve the two start corners for the badge and pencil, leaving the turn
+   diamond at the end. The badge never intercepts an avatar tap. */
+.gc-player-seat__player .gc-player-seat__badge {
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-end: calc(100% - 24px);
+  z-index: 9;
+  pointer-events: none;
+  padding: 1px 1px;
+  border: 1px solid var(--palette-control-line);
+  border-radius: var(--gc-seat-corner);
+  background: var(--gc-seat-paper);
+  color: var(--gc-seat-ink);
+  white-space: nowrap;
+  font: 750 .7rem/1.1 var(--palette-ui-font-family, system-ui);
+  font-variant-numeric: tabular-nums;
+}
+:is(html.larger, body.large) .gc-player-seat__badge { font-size: .79rem; }

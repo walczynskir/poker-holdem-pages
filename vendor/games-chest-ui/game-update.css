@@ -1,0 +1,41 @@
+.game-update[hidden] {
+  display: none;
+}
+
+:root .game-update:not([hidden]) {
+  --update-background: var(--palette-ink, #182e25);
+  --update-text: var(--palette-paper, #fff);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  inline-size: min(720px, calc(100% - 24px));
+  margin: 6px auto;
+  padding: 6px 10px;
+  border: 2px solid var(--update-background);
+  border-radius: var(--palette-game-panel-radius, 10px);
+  background: var(--update-background);
+  color: var(--update-text);
+  font-size: .95em;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+:root .game-update:not([hidden]) > button {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding: 4px 10px;
+  border: 2px solid var(--update-text);
+  border-radius: var(--palette-control-radius, 7px);
+  background: var(--update-text);
+  color: var(--update-background);
+  font: inherit;
+}
+
+:root .game-update:not([hidden]) > button:focus-visible {
+  outline: 2px solid var(--update-text);
+  outline-offset: 2px;
+}

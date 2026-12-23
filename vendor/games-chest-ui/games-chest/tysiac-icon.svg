@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#237d70"/>
+      <stop offset="1" stop-color="#0d4645"/>
+    </linearGradient>
+    <linearGradient id="card" x2="1" y2="1">
+      <stop stop-color="#fffaf0"/>
+      <stop offset="1" stop-color="#f6e8cd"/>
+    </linearGradient>
+    <pattern id="felt" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 4 4 0" stroke="#fff" stroke-opacity=".09" stroke-width=".55"/>
+    </pattern>
+  </defs>
+  <rect width="96" height="96" rx="21" fill="url(#background)"/>
+  <rect width="96" height="96" rx="21" fill="url(#felt)"/>
+  <rect id="rim" x="3.5" y="3.5" width="89" height="89" rx="18" fill="none" stroke="#9cd8c7" stroke-opacity=".44"/>
+  <g id="artwork">
+    <g transform="rotate(-16 38 42)" fill="#193b3c">
+      <rect x="22" y="19" width="36" height="51" rx="6" fill="#072d2c" opacity=".45"/>
+      <rect x="21" y="16" width="36" height="51" rx="6" fill="#e7d6b3" stroke="#fff1d2" stroke-width="1.25"/>
+      <path transform="translate(27 23)" d="M1 13 6 1l5 12M3 9h6" fill="none" stroke="#193b3c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path transform="translate(28 43) scale(.8)" d="M8 0a4 4 0 0 1 4 4l-.3 1.6A4.3 4.3 0 1 1 9 12l1.5 4h-5L7 12a4.3 4.3 0 1 1-2.7-6.4L4 4a4 4 0 0 1 4-4Z"/>
+    </g>
+    <g transform="rotate(12 57 42)" fill="#9b2144">
+      <rect x="40" y="19" width="36" height="51" rx="6" fill="#072d2c" opacity=".55"/>
+      <rect x="39" y="16" width="36" height="51" rx="6" fill="url(#card)" stroke="#fff4dd" stroke-width="1.25"/>
+      <path transform="translate(45.5 22.5)" d="M1 3.5 4.5 1v12M1.5 13h6M10 6q0-5 3.5-5T17 6v2q0 5-3.5 5T10 8Z" fill="none" stroke="#9b2144" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path transform="translate(47.5 42.5) scale(1.05)" d="M0 5C0-.4 6-1.6 8.5 2.5 11-1.6 17-.4 17 5c0 3.8-4.9 7.7-8.5 11C4.9 12.7 0 8.8 0 5Z"/>
+    </g>
+    <rect x="14" y="64" width="68" height="23" rx="11.5" fill="#082f31" stroke="#51a396"/>
+    <g fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m26 72 3.5-2.5v13m-4 0h8"/>
+      <rect x="38.5" y="69.5" width="7.5" height="13" rx="3.75"/>
+      <rect x="51" y="69.5" width="7.5" height="13" rx="3.75"/>
+      <rect x="63.5" y="69.5" width="7.5" height="13" rx="3.75"/>
+    </g>
+  </g>
+</svg>

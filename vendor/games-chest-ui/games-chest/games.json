@@ -1,0 +1,90 @@
+[
+  {
+    "id": "sudoku",
+    "url": "https://rsudoku.pl/",
+    "pl": "Sudoku (krok po kroku)",
+    "en": "Sudoku (step by step)",
+    "icon": "sudoku-logo.svg"
+  },
+  {
+    "id": "domino",
+    "url": "https://domino.games-chest.com/",
+    "pl": "Domino",
+    "en": "Domino",
+    "icon": "domino-icon.png"
+  },
+  {
+    "id": "eight-aces",
+    "url": "https://eightaces.games-chest.com/",
+    "pl": "Osiem Asów",
+    "en": "Eight Aces",
+    "icon": "eightaces-icon.png"
+  },
+  {
+    "id": "garibaldka",
+    "url": "https://garibaldka.games-chest.com/",
+    "pl": "Garibaldka",
+    "en": "Russian Bank",
+    "icon": "garibaldka-icon.png"
+  },
+  {
+    "id": "piec-w-rzedzie",
+    "url": "https://gomoku.games-chest.com/",
+    "pl": "Pięć w rzędzie",
+    "en": "Five in a Row",
+    "es": "Cinco en raya",
+    "de": "Fünf in einer Reihe",
+    "zh-Hans": "五子棋",
+    "hi": "पाँच एक पंक्ति में",
+    "fr": "Cinq en ligne",
+    "ar": "خمسة على التوالي",
+    "it": "Cinque in fila",
+    "uk": "П’ять у ряд",
+    "icon": "gomoku-icon.png"
+  },
+  {
+    "id": "kierki",
+    "url": "https://barbu.games-chest.com/",
+    "pl": "Kierki",
+    "en": "Barbu-King",
+    "es": "Barbu",
+    "de": "Barbu",
+    "zh-Hans": "凯尔基",
+    "hi": "क्येर्की",
+    "fr": "Barbu",
+    "ar": "باربو كينغ",
+    "it": "Barbu",
+    "uk": "Кєркі",
+    "icon": "kierki-icon.png"
+  },
+  {
+    "id": "pan",
+    "url": "https://pan.games-chest.com/",
+    "pl": "Pan",
+    "en": "Pan — Polish Card Game",
+    "es": "Pan — Juego de cartas polaco",
+    "de": "Pan — Polnisches Kartenspiel",
+    "fr": "Pan — Jeu de cartes polonais",
+    "it": "Pan — Gioco di carte polacco",
+    "uk": "Пан — польська карткова гра",
+    "ar": "بان — لعبة ورق بولندية",
+    "hi": "पान — पोलिश ताश का खेल",
+    "zh-Hans": "潘 — 波兰纸牌游戏",
+    "icon": "pan-icon.png"
+  },
+  {
+    "id": "tysiac",
+    "url": "https://thousand.games-chest.com/",
+    "pl": "Tysiąc",
+    "en": "Thousand",
+    "es": "Mil",
+    "de": "Tausend",
+    "fr": "Mille",
+    "it": "Mille",
+    "uk": "Тисяча",
+    "ar": "الألف",
+    "hi": "हज़ार",
+    "zh-Hans": "一千分",
+    "icon": "tysiac-icon.svg"
+  }
+]

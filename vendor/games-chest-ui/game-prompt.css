@@ -1,0 +1,46 @@
+/* Last row of the game panel, outside the playing surface. The active
+   portrait paints 4px beyond its box. Leave 8px clear beyond that ring. */
+.gc-game-prompt {
+  box-sizing: border-box;
+  justify-self: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 12px 0 0;
+  padding: 2px 8px;
+  min-block-size: calc(1lh + 4px);
+  border-radius: var(--palette-control-radius);
+  background: var(--gc-theme-panel);
+  color: var(--gc-theme-panel-ink);
+  font: 700 .8rem/1.2 var(--palette-ui-font-family, system-ui, sans-serif);
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+:is(html.larger, body.large) .gc-game-prompt { font-size: .92rem; }
+.gc-game-prompt:empty { background: transparent; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .gc-game-prompt { margin-block-start: 10px; }
+}
+
+/* A recipient can be shortened while the instruction remains readable. */
+.gc-game-prompt > bdi {
+  display: inline-block;
+  vertical-align: bottom;
+  max-inline-size: min(14ch, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* For games with absolutely positioned seats, anchor their containing
+   block above the actual prompt height, including wrapped translations. */
+[data-gc-prompt-layout] {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+[data-gc-prompt-layout] > [data-gc-prompt-seats] { grid-area: 1 / 1 / 2 / 2; }
+[data-gc-prompt-layout] > .gc-game-prompt {
+  grid-area: 2 / 1;
+  max-inline-size: calc(100% - 10px);
+  margin-block-end: 6px;
+}

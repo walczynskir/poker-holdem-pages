@@ -1,0 +1,18 @@
+:root[data-gc-palette="classic"]:not([data-high-contrast], [data-theme="contrast"]) :is(
+  .gc-theme-preferences .gc-theme-trigger,
+  .gc-theme-preferences select,
+  .gc-game-toolbar > .game-tools > button,
+  [data-gc-button-frames] > button,
+  [data-gc-button-frames] > details > summary,
+  button[data-gc-button-frame]
+):where(:not(.primary, .gc-theme-action, .toolbar-save)),
+:root[data-gc-palette="classic"]:not([data-high-contrast], [data-theme="contrast"])
+  :is(#contrast, #contrast-toggle)[data-gc-contrast][aria-pressed="false"] {
+  border: 1px solid var(--palette-control-line);
+}
+
+:root[data-gc-palette="classic"]:not([data-high-contrast], [data-theme="contrast"])
+  .gc-new-game > button.gc-new-game__options {
+  border: 1px solid var(--palette-control-line);
+  border-inline-start-width: 0;
+}

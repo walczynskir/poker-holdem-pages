@@ -1,0 +1,52 @@
+.gc-player-turn-avatar {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+:is(:where([aria-current="true"], [data-winner]) > .gc-player-turn-avatar, [data-gc-player-turn-indicator]:where([aria-current="true"], [data-winner])) {
+  --gc-player-turn-accent: var(--palette-primary-bg, CanvasText);
+  --gc-player-turn-ink: var(--palette-primary-ink, Canvas);
+}
+
+:where([aria-current="true"], [data-winner]) > .gc-player-turn-avatar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -2px;
+  border: 2px solid var(--gc-player-turn-ink);
+  border-radius: 50%;
+  outline: 2px solid var(--gc-player-turn-accent);
+  pointer-events: none;
+}
+
+:is(:where([aria-current="true"], [data-winner]) > .gc-player-turn-avatar, [data-gc-player-turn-indicator]:where([aria-current="true"], [data-winner]))::after {
+  content: '';
+  position: absolute;
+  z-index: 9;
+  box-sizing: border-box;
+  inset-block-start: 1px;
+  inset-inline-end: 1px;
+  inline-size: 11px;
+  block-size: 11px;
+  border: 2px solid var(--gc-player-turn-ink);
+  border-radius: 1px;
+  outline: 1px solid var(--gc-player-turn-accent);
+  background: var(--gc-player-turn-accent);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  :is(:where([aria-current="true"], [data-winner]) > .gc-player-turn-avatar, [data-gc-player-turn-indicator]:where([aria-current="true"], [data-winner])) {
+    --gc-player-turn-accent: Highlight;
+    --gc-player-turn-ink: HighlightText;
+  }
+
+  :where([aria-current="true"], [data-winner]) > .gc-player-turn-avatar::before,
+  :is(:where([aria-current="true"], [data-winner]) > .gc-player-turn-avatar, [data-gc-player-turn-indicator]:where([aria-current="true"], [data-winner]))::after {
+    forced-color-adjust: none;
+  }
+}

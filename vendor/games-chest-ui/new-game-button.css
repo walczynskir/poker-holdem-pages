@@ -1,0 +1,87 @@
+.gc-new-game {
+  display: inline-flex;
+  flex: none;
+}
+
+:root[data-theme] .gc-new-game > button {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 44px;
+  margin: 0;
+  border-radius: var(--palette-control-radius, var(--control-radius, 12px));
+  box-shadow: none;
+  font-family: var(--palette-ui-font-family);
+  font-size: var(--palette-ui-control-size);
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme] .gc-new-game > button.gc-new-game__start {
+  min-inline-size: 44px;
+  border: 1px solid var(--palette-primary-border, var(--accent));
+  background: var(--palette-primary-bg, var(--accent));
+  color: var(--palette-primary-ink, #fff);
+}
+
+.gc-new-game[data-compact] > button.gc-new-game__start {
+  inline-size: 44px;
+  padding-inline: 0;
+}
+
+:root[data-theme] .gc-new-game:has(> .gc-new-game__options) > .gc-new-game__start {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+:root[data-theme] .gc-new-game > button.gc-new-game__options {
+  position: relative;
+  inline-size: 32px;
+  min-inline-size: 32px;
+  padding-inline: 0;
+  border: 1px solid var(--gc-toolbar-line, var(--palette-control-line, var(--line)));
+  border-inline-start: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: var(--gc-toolbar-wash, var(--palette-wash, var(--wash)));
+  color: var(--gc-toolbar-ink, var(--palette-ink, var(--ink)));
+}
+
+:root:is([data-high-contrast], [data-theme="contrast"]) .gc-new-game > button.gc-new-game__start {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
+
+.gc-new-game__options::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: 10px;
+  block-size: 10px;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  /* The visible chevron occupies the lower half of the rotated square. */
+  transform: translateY(-3.5px) rotate(45deg);
+}
+
+.gc-new-game > button:focus-visible {
+  z-index: 1;
+}
+
+.gc-new-game > button:active:not(:disabled) {
+  filter: brightness(.92);
+}
+
+.gc-new-game__plus,
+.gc-new-game[data-compact] .gc-new-game__label {
+  display: none;
+}
+
+.gc-new-game[data-compact] .gc-new-game__plus {
+  display: inline;
+  font-size: 1.375rem;
+  line-height: 1;
+}

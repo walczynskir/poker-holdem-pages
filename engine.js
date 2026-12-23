@@ -1,0 +1,218 @@
+export const ranks = '23456789TJQKA';
+export const suits = ['♣', '♦', '♥', '♠'];
+const rank = card => card % 13 + 2;
+const suit = card => Math.floor(card / 13);
+const streets = ['preflop', 'flop', 'turn', 'river'];
+export const bigBlind = 20;
+export const buyIn = 2000;
+
+export function compare(a, b) {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
+function evaluateFive(cards) {
+  const values = cards.map(rank).sort((a, b) => b - a);
+  const counts = new Map();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  const groups = [...counts].sort(([a, ac], [b, bc]) => bc - ac || b - a);
+  const [first, second] = groups;
+  const flush = cards.every(card => suit(card) === suit(cards[0]));
+  const straight = counts.size === 5
+    ? values[0] - values[4] === 4 ? values[0] : values.join() === '14,5,4,3,2' ? 5 : 0
+    : 0;
+  if (flush && straight) return [8, straight];
+  if (first[1] === 4) return [7, first[0], second[0]];
+  if (first[1] === 3 && second[1] === 2) return [6, first[0], second[0]];
+  if (flush) return [5, ...values];
+  if (straight) return [4, straight];
+  if (first[1] === 3) return [3, ...groups.map(([value]) => value)];
+  if (first[1] === 2) return [second[1] === 2 ? 2 : 1, ...groups.map(([value]) => value)];
+  return [0, ...values];
+}
+
+export function bestHand(cards) {
+  let best;
+  function visit(start, hand) {
+    if (hand.length === 5) {
+      const score = evaluateFive(hand);
+      if (!best || compare(score, best) > 0) best = score;
+      return;
+    }
+    for (let i = start; i <= cards.length - (5 - hand.length); i++) visit(i + 1, [...hand, cards[i]]);
+  }
+  visit(0, []);
+  return best;
+}
+
+const next = (game, seat, predicate = () => true) => {
+  for (let offset = 1; offset <= game.players.length; offset++) {
+    const index = (seat + offset) % game.players.length;
+    if (predicate(game.players[index])) return index;
+  }
+  return null;
+};
+
+const inHand = player => !player.folded;
+const canAct = player => inHand(player) && player.stack > 0;
+export const pot = game => game.players.reduce((sum, player) => sum + player.total, 0);
+
+function post(player, amount) {
+  const paid = Math.min(amount, player.stack);
+  player.stack -= paid;
+  player.bet += paid;
+  player.total += paid;
+}
+
+export function deal(seats, previous, random = Math.random) {
+  if (!Number.isInteger(seats) || seats < 2 || seats > 9) throw new RangeError('Expected 2–9 seats');
+  const sameTable = previous?.players.length === seats;
+  const game = {
+    dealer: sameTable ? (previous.dealer + 1) % seats : 0,
+    hand: sameTable ? previous.hand + 1 : 1, players: [],
+    deck: Array.from({ length: 52 }, (_, index) => index), board: [], preflopActions: [],
+    street: 'preflop', turn: null, minRaise: bigBlind, target: bigBlind, payouts: [], showdown: false
+  };
+  for (let i = 51; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [game.deck[i], game.deck[j]] = [game.deck[j], game.deck[i]];
+  }
+  game.players = Array.from({ length: seats }, (_, seat) => ({
+    stack: (sameTable && previous.players[seat].stack) || buyIn,
+    cards: [], bet: 0, total: 0, folded: false, actedAt: null, action: null,
+    profile: sameTable && previous.players[seat].profile ? { ...previous.players[seat].profile } : null
+  }));
+  for (let round = 0; round < 2; round++) {
+    for (let offset = 1; offset <= seats; offset++) {
+      game.players[(game.dealer + offset) % seats].cards.push(game.deck.pop());
+    }
+  }
+  const small = seats === 2 ? game.dealer : next(game, game.dealer);
+  const big = next(game, small);
+  game.small = small;
+  game.big = big;
+  post(game.players[small], bigBlind / 2);
+  post(game.players[big], bigBlind);
+  continueFrom(game, big);
+  return game;
+}
+
+export function canRaise(game, seat) {
+  const player = game.players[seat];
+  return canAct(player) && player.bet + player.stack > game.target &&
+    (player.actedAt === null || game.target - player.actedAt >= game.minRaise) &&
+    game.players.some(other => other !== player && canAct(other));
+}
+
+export function preflopPosition(game, seat) {
+  return (seat - game.big - 1 + game.players.length) % game.players.length;
+}
+
+export function preflopContext(game) {
+  const history = game.preflopActions ?? [];
+  const raises = history.filter(action => action.type === 'raise');
+  const fullRaises = raises.filter(action => action.fullRaise).length;
+  const legacyRaises = game.preflopActions ? 0 : game.players.filter(player => player.raisedPreflop).length;
+  const level = Math.max(fullRaises, legacyRaises);
+  const aggressor = raises.at(-1);
+  const stage = aggressor && !aggressor.fullRaise ? 'short-all-in'
+    : level >= 2 ? 'reraise' : level === 1 ? 'open'
+    : game.players.some(player => player.enteredPot) ? 'limp' : 'unopened';
+  return { stage, aggressor, fullRaises: level };
+}
+
+export function actions(game) {
+  if (game.turn === null || game.street === 'done') return null;
+  const player = game.players[game.turn];
+  const call = Math.max(0, game.target - player.bet);
+  const max = player.bet + player.stack;
+  const minimum = game.target + game.minRaise;
+  return {
+    call: Math.min(call, player.stack), check: call === 0,
+    raise: canRaise(game, game.turn),
+    min: Math.min(max, minimum), max
+  };
+}
+
+export function act(game, type, amount) {
+  const legal = actions(game);
+  if (!legal) return false;
+  const seat = game.turn;
+  const fullRaise = type === 'raise' && amount - game.target >= game.minRaise;
+  const player = game.players[seat];
+  if (type === 'fold') player.folded = true;
+  else if (type === 'call') post(player, legal.call);
+  else if (type === 'raise' && legal.raise && Number.isInteger(amount) && amount >= legal.min && amount <= legal.max) {
+    const increase = amount - game.target;
+    if (increase >= game.minRaise) game.minRaise = increase;
+    game.target = amount;
+    post(player, amount - player.bet);
+  } else return false;
+  if (type === 'raise') {
+    player.lastRaiseStreet = game.street;
+    if (game.street === 'preflop') player.raisedPreflop = true;
+  }
+  if (game.street === 'preflop' && type === 'call' && !legal.check) player.enteredPot = true;
+  player.actedAt = game.target;
+  player.action = { type: type === 'call' && legal.check ? 'check' : type, amount: type === 'raise' ? amount : legal.call };
+  if (game.street === 'preflop' && game.preflopActions) {
+    game.preflopActions.push({ seat, ...player.action, fullRaise });
+  }
+  continueFrom(game, seat);
+  return true;
+}
+
+function continueFrom(game, seat) {
+  for (;;) {
+    const active = game.players.filter(inHand);
+    if (active.length === 1) return settle(game, false);
+    const able = active.filter(canAct);
+    // A lone player with chips only has a decision if another player has put in more.
+    const target = able.length <= 1 ? Math.max(...active.map(player => player.bet)) : game.target;
+    game.target = target;
+    const waiting = player => canAct(player) &&
+      (player.bet < target || (able.length > 1 && player.actedAt === null));
+    game.turn = next(game, seat, waiting);
+    if (game.turn !== null) return;
+    if (game.street === 'river') return settle(game, true);
+    game.street = streets[streets.indexOf(game.street) + 1];
+    game.deck.pop();
+    for (let i = 0; i < (game.street === 'flop' ? 3 : 1); i++) game.board.push(game.deck.pop());
+    game.target = 0;
+    game.minRaise = bigBlind;
+    for (const player of game.players) {
+      player.bet = 0;
+      player.actedAt = null;
+      player.action = null;
+    }
+    seat = game.dealer;
+  }
+}
+
+function settle(game, showdown) {
+  game.showdown = showdown;
+  const active = game.players.flatMap((player, seat) => inHand(player) ? [seat] : []);
+  const score = game.players.map(player => showdown && inHand(player) ? bestHand([...player.cards, ...game.board]) : null);
+  const levels = [...new Set(game.players.map(player => player.total))].filter(Boolean).sort((a, b) => a - b);
+  let previous = 0;
+  for (const level of levels) {
+    const contributors = game.players.flatMap((player, seat) => player.total >= level ? [seat] : []);
+    const chips = (level - previous) * contributors.length;
+    previous = level;
+    const eligible = contributors.filter(seat => active.includes(seat));
+    const ranked = eligible.length ? eligible : contributors;
+    const best = showdown && eligible.length ? ranked.reduce((a, b) => compare(score[a], score[b]) >= 0 ? a : b) : ranked[0];
+    const winners = (showdown && eligible.length ? ranked.filter(seat => compare(score[seat], score[best]) === 0) : [best])
+      .sort((a, b) => (a - game.dealer - 1 + game.players.length) % game.players.length -
+        (b - game.dealer - 1 + game.players.length) % game.players.length);
+    winners.forEach((seat, index) => {
+      const amount = Math.floor(chips / winners.length) + Number(index < chips % winners.length);
+      game.players[seat].stack += amount;
+      game.payouts.push({ seat, amount, score: score[seat], returned: contributors.length === 1 });
+    });
+  }
+  game.turn = null;
+  game.street = 'done';
+}
