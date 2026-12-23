@@ -28,6 +28,7 @@ try { storedProfile = JSON.parse(localStorage.getItem(profileKey)); } catch {}
 let language = Object.hasOwn(copy, storedProfile?.language) ? storedProfile.language : 'pl';
 let contrast = storedProfile?.contrast === true;
 let fullscreen = false;
+const portrait = matchMedia('(orientation: portrait)');
 const t = key => copy[language][key];
 const page = $('game-page');
 const toolbar = $('toolbar');
@@ -221,7 +222,7 @@ function card(value, covered = false) {
   }
   return covered
     ? GamesChestPlayingCard.face({}, 'back')
-    : GamesChestPlayingCard.face(cardData(value), 'full', { band: 'center' });
+    : GamesChestPlayingCard.face(cardData(value), 'hand', { exposed: true });
 }
 
 function actionLabel(player) {
@@ -246,17 +247,24 @@ function seatPanel(seat) {
   for (const [role, label] of [['dealer', 'D'], ['small', 'SB'], ['big', 'BB']]) {
     if (seat === game[role]) badges.append(make('span', 'badge', label));
   }
+  const status = won ? (language === 'pl' ? 'Wygrana' : '✓') : actionLabel(player);
   const playerSeat = createPlayerSeat({
     avatar: avatarEditor.avatar(seat), name: name(seat), value: number(player.stack),
-    status: won ? (language === 'pl' ? 'Wygrana' : '✓') : actionLabel(player),
+    shortName: seat && !names[seat] ? 'B' + seat : undefined,
+    valueLabel: [number(player.stack), status].filter(Boolean).join(' · '),
     active: game.turn === seat, layout: 'grid', winner: won,
-    badge: badges.childElementCount ? badges : undefined,
   });
   const cards = make('div', 'cards');
   const visible = seat === 0 || (game.showdown && !player.folded);
-  if (seat === 0) GamesChestCardHand.render(cards, player.cards.map(cardData));
-  else cards.append(...player.cards.map(value => card(player.folded ? undefined : value, !player.folded && !visible)));
+  if (seat === 0) {
+    cards.style.setProperty('--gc-hand-size', 'var(--hand-size)');
+    GamesChestCardHand.render(cards, player.cards.map(cardData));
+  } else {
+    cards.append(...player.cards.map(value => card(player.folded ? undefined : value, !player.folded && !visible)));
+  }
   node.append(playerSeat, cards);
+  if (badges.childElementCount) node.append(badges);
+  if (status) node.append(make('span', 'stake', status));
   return node;
 }
 
@@ -425,7 +433,7 @@ $('opening-chart').onclose = () => $('opening-chart-button').focus();
 function renderCoach() {
   const strategy = $('coach-strategy').value;
   const visible = !handTransition && game.turn === 0 && strategy !== 'off';
-  $('coach-result').hidden = !visible;
+  $('proposal').hidden = $('coach-result').hidden = !visible;
   $('lesson-restore').hidden = !mutedLessons.size;
   if (!visible) return;
   const hero = game.players[0];
@@ -505,7 +513,7 @@ function renderHandTransition() {
   $('raise-open').setAttribute('aria-expanded', 'false');
   for (const id of ['fold', 'call', 'raise-open']) $(id).disabled = true;
   renderCoach();
-  if (!privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+  if (!portrait.matches && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     timer = setTimeout(() => {
       counts.shift();
       if (!counts.length) handTransition = null;
@@ -545,7 +553,7 @@ function render() {
   $('raise-open').disabled = !legal?.raise;
   $('call').textContent = legal?.check ? t('check') : legal ? t('call') + ' ' + number(legal.call) : t('call');
   $('raise-open').textContent = legal?.check ? t('bet') : t('raise');
-  if (game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+  if (!portrait.matches && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     const botActions = actions(game);
     const delay = botActions.call ? 800 + Math.random() * 650 : 650 + Math.random() * 450;
     timer = setTimeout(() => {
@@ -938,3 +946,8 @@ for (const [kind, url] of Object.entries($('game-entry').dataset)) {
   if (kind === 'pwaUpdate') script.dataset.versionUrl = 'version.json';
   document.head.append(script);
 }
+
+portrait.addEventListener('change', () => {
+  if (portrait.matches) clearTimeout(timer);
+  else if (handTransition || game.turn > 0) render();
+});

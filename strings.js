@@ -25,6 +25,15 @@ const rows = {
 export const copy = Object.fromEntries(Object.entries(rows).map(([locale, row]) =>
   [locale, Object.fromEntries(keys.map((key, index) => [key, row[index]]))]));
 
+const rotate = {
+  pl: 'Obróć ekran poziomo, żeby zagrać.', en: 'Rotate to landscape to play.',
+  de: 'Zum Spielen ins Querformat drehen.', es: 'Gira la pantalla en horizontal para jugar.',
+  fr: 'Tournez l’écran en mode paysage pour jouer.', it: 'Ruota lo schermo in orizzontale per giocare.',
+  uk: 'Поверніть екран горизонтально, щоб грати.', ar: 'أدر الشاشة أفقيًا للعب.',
+  hi: 'खेलने के लिए स्क्रीन को क्षैतिज घुमाएँ।', 'zh-Hans': '请横屏游玩。'
+};
+for (const locale of Object.keys(copy)) copy[locale].rotate = rotate[locale];
+
 export const rules = {
   pl: ['Każdy dostaje dwie zakryte karty. Z kart własnych i wspólnych wybierasz najlepszy układ pięciu kart.', 'Gdy nikt nie postawił, możesz czekać lub obstawić. Przy zakładzie możesz spasować, sprawdzić albo podbić, jeśli pozwalają na to zasady. Przy all-in możesz wygrać tylko z pul, do których wniosłeś wkład.', 'Nowy stół pozwala wybrać obsadę. Następne rozdanie zachowuje graczy i ich żetony. Gracz, który stracił wszystkie żetony, zaczyna następne rozdanie z 2000.'],
   en: ['You start with two hole cards. Make your best five-card hand from your hole cards and the community cards.', 'Check or bet when no wager is outstanding. Facing a bet, fold, call or raise when permitted. When all-in you can win only the pots you contributed to.', 'Choose the players at a new table. The next hand keeps the players and their chips. A player with no chips starts it with 2,000.'],
