@@ -57,7 +57,7 @@
 <script defer src="vendor/games-chest-ui/card-hand.js?v=1.18.0-3e01e762e8a9"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.18.0-3e01e762e8a9" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.18.0-3e01e762e8a9">
-<script id="game-entry" type="module" src="app.js?v=0.10.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.18.0-3e01e762e8a9" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.18.0-3e01e762e8a9"></script>
+<script id="game-entry" type="module" src="app.js?v=0.10.1" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.18.0-3e01e762e8a9" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.18.0-3e01e762e8a9"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="document">
@@ -127,10 +127,10 @@
   </div>
   <section class="coach" data-gc-game-panel data-gc-page-copy aria-labelledby="coach-title">
    <div class="coach-heading">
-    <label id="coach-title" for="coach-strategy">Podpowiedzi</label>
+    <label id="coach-title" for="coach-strategy" data-copy="coach">Podpowiedzi</label>
     <select id="coach-strategy">
-     <option value="off">Wyłączone</option>
-     <option value="gto" selected>GTO · przybliżenie</option>
+     <option value="off" data-copy="off">Wyłączone</option>
+     <option value="gto" selected data-copy="approx">GTO · przybliżenie</option>
      <option value="exploit">Exploitative</option>
      <option value="small">Small Ball</option>
     </select>
@@ -178,7 +178,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.10.0</span>
+    <span id="footer-version" translate="no">v0.10.1</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
@@ -205,30 +205,29 @@
   </header>
   <div class="settings-body">
    <fieldset class="settings-section">
-    <legend>Wygląd i informacje</legend>
+    <legend data-copy="display">Wygląd i informacje</legend>
     <div class="setting-item">
-     <div class="setting-row">
-      <label for="lock-avatar-editing"><input id="lock-avatar-editing" type="checkbox"><span class="setting-caption"><span id="lock-avatar-editing-label"></span><small class="setting-timing">Działa od razu</small></span></label>
-      <button type="button" class="setting-info gc-dialog-button" aria-label="Informacje o ustawieniu" aria-controls="lock-avatar-editing-note" aria-expanded="false">ⓘ</button>
+     <div class="setting-row" data-gc-info-for="lock-avatar-editing-note">
+      <label for="lock-avatar-editing"><input id="lock-avatar-editing" type="checkbox"><span class="setting-caption"><span id="lock-avatar-editing-label"></span> <small class="setting-timing" data-copy="now">Działa od razu</small></span></label>
      </div>
      <p id="lock-avatar-editing-note" class="setting-description" hidden></p>
     </div>
     
    </fieldset>
    <section class="settings-section" aria-label="Prywatność">
-    <button id="analytics-settings" type="button" class="gc-dialog-button" aria-haspopup="dialog" aria-controls="gc-game-analytics">Statystyki gry</button>
-    <a href="privacy.html" target="_blank" rel="noopener noreferrer">Prywatność</a>
+    <button id="analytics-settings" type="button" class="gc-dialog-button" aria-haspopup="dialog" aria-controls="gc-game-analytics" data-copy="analytics">Statystyki gry</button>
+    <a href="privacy.html" hreflang="pl" target="_blank" rel="noopener noreferrer" data-copy="privacy">Prywatność</a>
    </section>
    <div data-gc-settings-toolbar="poker" data-gc-toolbar-default="hide"></div>
    <section data-gc-settings-backup></section>
   </div>
  </div>
 </dialog>
-<dialog id="confirm-settings-import" lang="pl">
- <p id="import-description" data-gc-confirmation-description>Ustawienia z pliku zastąpią bieżące ustawienia. Postępy połączą się z lokalnymi. Rozdanie pozostanie na stole.</p>
+<dialog id="confirm-settings-import">
+ <p id="import-description" data-gc-confirmation-description data-copy="restoreHint">Ustawienia z pliku zastąpią bieżące ustawienia. Postępy połączą się z lokalnymi. Rozdanie pozostanie na stole.</p>
  <div data-gc-dialog-footer>
-  <button type="button" class="gc-dialog-button" data-gc-confirmation-cancel>Anuluj</button>
-  <button type="button" class="gc-dialog-button primary" data-gc-confirmation-accept>Przywróć kopię</button>
+  <button type="button" class="gc-dialog-button" data-gc-confirmation-cancel data-copy="cancel">Anuluj</button>
+  <button type="button" class="gc-dialog-button primary" data-gc-confirmation-accept data-copy="restore">Przywróć kopię</button>
  </div>
 </dialog>
 <dialog id="help"><div id="help-rules"></div>
@@ -293,7 +292,7 @@
  <article data-gc-page-copy data-lesson="4" hidden>
   <h3 tabindex="-1">Trzy sposoby patrzenia na tę samą decyzję</h3>
   <dl class="guide-terms">
-   <dt>GTO · przybliżenie</dt><dd>Punkt wyjścia. Zacznij od pozycji, ceny i rąk, z którymi rywale mogli tak zagrać. Ten tryb korzysta z uproszczonych reguł.</dd>
+   <dt data-copy="approx">GTO · przybliżenie</dt><dd>Punkt wyjścia. Zacznij od pozycji, ceny i rąk, z którymi rywale mogli tak zagrać. Ten tryb korzysta z uproszczonych reguł.</dd>
    <dt>Exploitative</dt><dd>Dostosuj zagranie do powtarzalnych nawyków rywala. Tutor śledzi, jak często boty podbijają. Kilka pojedynczych rozdań daje mało informacji.</dd>
    <dt>Small Ball</dt><dd>Częściej wybieraj mniejszy zakład, gdy wystarczy do osiągnięcia celu. Wielkość puli wpływa na koszt kolejnej decyzji.</dd>
   </dl>

@@ -22,6 +22,26 @@ const rows = {
   'zh-Hans': ['语言','主题','对比度','放大文字','其他游戏','全屏','退出全屏','怎么玩？','设置','关闭','新牌桌','牌桌选项','玩家','选择 2 至 9 名玩家，包括你自己。','开启新牌桌将结束当前牌局。','策略指南','下一手','弃牌','跟注','过牌','加注','下注','底池','轮到你','正在考虑','你','公共牌','已完成手数','翻牌前','翻牌','转牌','河牌','本手结束','取消','确认','游戏控制'],
 };
 
+// Same locale order as languageNames.
+const settingsCopy = {
+  coach: "Podpowiedzi|Hints|Tipps|Consejos|Conseils|Suggerimenti|Підказки|تلميحات|सुझाव|提示".split("|"),
+  off: "Wyłączone|Off|Aus|Desactivados|Désactivés|Disattivati|Вимкнено|متوقفة|बंद|关闭".split("|"),
+  approx: "GTO · przybliżenie|GTO · approximation|GTO · Näherung|GTO · aproximación|GTO · approximation|GTO · approssimazione|GTO · наближення|GTO · تقدير تقريبي|GTO · अनुमान|GTO · 近似策略".split("|"),
+  display: "Wygląd i informacje|Appearance and information|Darstellung und Informationen|Apariencia e información|Apparence et informations|Aspetto e informazioni|Вигляд та інформація|المظهر والمعلومات|रूप और जानकारी|外观与信息".split("|"),
+  now: "Działa od razu|Applies immediately|Gilt sofort|Se aplica al instante|Effet immédiat|Si applica subito|Діє одразу|يسري فورًا|तुरंत लागू होता है|立即生效".split("|"),
+  privacy: "Prywatność|Privacy|Datenschutz|Privacidad|Confidentialité|Privacy|Конфіденційність|الخصوصية|गोपनीयता|隐私".split("|"),
+  analytics: "Statystyki gry|Game statistics|Spielstatistiken|Estadísticas del juego|Statistiques de jeu|Statistiche di gioco|Статистика гри|إحصاءات اللعب|खेल के आँकड़े|游戏统计".split("|"),
+  backupScope: "Kopia obejmuje ustawienia, imiona graczy i liczbę ukończonych rozdań. Bieżące rozdanie pozostaje na tym urządzeniu.|The backup includes settings, player names and the number of hands completed. The current hand stays on this device.|Die Sicherung enthält Einstellungen, Spielernamen und die Anzahl abgeschlossener Hände. Die aktuelle Hand bleibt auf diesem Gerät.|La copia incluye los ajustes, los nombres de los jugadores y el número de manos terminadas. La mano actual permanece en este dispositivo.|La sauvegarde inclut les paramètres, les noms des joueurs et le nombre de mains terminées. La main en cours reste sur cet appareil.|Il backup include le impostazioni, i nomi dei giocatori e il numero di mani completate. La mano in corso rimane su questo dispositivo.|Копія містить налаштування, імена гравців і кількість завершених роздач. Поточна роздача залишається на цьому пристрої.|تشمل النسخة الاحتياطية الإعدادات وأسماء اللاعبين وعدد الجولات المكتملة. تبقى الجولة الحالية على هذا الجهاز.|बैकअप में सेटिंग, खिलाड़ियों के नाम और पूरे हुए हाथों की संख्या शामिल हैं। मौजूदा हाथ इसी डिवाइस पर रहता है।|备份包括设置、玩家姓名和已完成的牌局数。当前牌局保留在此设备上。".split("|"),
+  restoreTitle: "Przywrócić kopię?|Restore backup?|Sicherung wiederherstellen?|¿Restaurar la copia?|Restaurer la sauvegarde ?|Ripristinare il backup?|Відновити копію?|هل تريد استعادة النسخة الاحتياطية؟|बैकअप बहाल करें?|恢复备份？".split("|"),
+  restore: "Przywróć kopię|Restore backup|Wiederherstellen|Restaurar copia|Restaurer|Ripristina|Відновити|استعادة|बहाल करें|恢复备份".split("|"),
+  restoreHint: "Ustawienia z pliku zastąpią bieżące ustawienia. Postępy połączą się z lokalnymi. Rozdanie pozostanie na stole.|The file will replace your settings and merge your progress with the progress on this device. The current hand will stay on the table.|Die Einstellungen aus der Datei ersetzen die aktuellen. Der Fortschritt wird mit dem auf diesem Gerät zusammengeführt. Die aktuelle Hand bleibt bestehen.|Los ajustes del archivo sustituirán a los actuales y el progreso se combinará con el de este dispositivo. La mano actual seguirá en la mesa.|Les paramètres du fichier remplaceront les paramètres actuels. La progression sera fusionnée avec celle de cet appareil. La main en cours restera sur la table.|Le impostazioni del file sostituiranno quelle attuali. I progressi saranno uniti a quelli locali. La mano in corso resterà sul tavolo.|Налаштування з файлу замінять поточні, а прогрес об’єднається з місцевим. Поточна роздача залишиться на столі.|ستحل إعدادات الملف محل الإعدادات الحالية وسيُدمج التقدم مع تقدمك على هذا الجهاز. ستبقى الجولة الحالية على الطاولة.|फ़ाइल की सेटिंग मौजूदा सेटिंग की जगह लेंगी। प्रगति को इस डिवाइस की प्रगति से जोड़ा जाएगा। मौजूदा हाथ जारी रहेगा।|文件中的设置将替换当前设置，进度将与本机进度合并。当前牌局保持不变。".split("|"),
+  exportError: "Nie udało się wyeksportować kopii.|Could not export the backup.|Export der Sicherung fehlgeschlagen.|No se pudo exportar la copia.|Impossible d’exporter la sauvegarde.|Impossibile esportare il backup.|Не вдалося експортувати копію.|تعذّر تصدير النسخة الاحتياطية.|बैकअप निर्यात नहीं हो सका।|无法导出备份。".split("|"),
+  invalidBackup: "Plik nie zawiera poprawnej kopii Texas Hold’em.|This file is not a valid Texas Hold’em backup.|Diese Datei ist keine gültige Texas Hold’em-Sicherung.|El archivo no contiene una copia válida de Texas Hold’em.|Ce fichier ne contient pas de sauvegarde Texas Hold’em valide.|Il file non contiene un backup valido di Texas Hold’em.|Файл не містить коректної копії Texas Hold’em.|لا يحتوي الملف على نسخة احتياطية صالحة للعبة Texas Hold’em.|इस फ़ाइल में Texas Hold’em का मान्य बैकअप नहीं है।|此文件不是有效的德州扑克备份。".split("|"),
+  restored: "Kopia została przywrócona.|Backup restored.|Sicherung wiederhergestellt.|Copia restaurada.|Sauvegarde restaurée.|Backup ripristinato.|Копію відновлено.|تمت استعادة النسخة الاحتياطية.|बैकअप बहाल हो गया है।|备份已恢复。".split("|"),
+  keptTheme: "Zachowano bieżący motyw.|Your current theme was kept.|Das aktuelle Design wurde beibehalten.|Se ha mantenido el tema actual.|Le thème actuel a été conservé.|È stato mantenuto il tema attuale.|Поточну тему збережено.|تم الاحتفاظ بالمظهر الحالي.|मौजूदा थीम बरकरार है।|已保留当前主题。".split("|"),
+  saveError: "Nie udało się zapisać kopii.|Could not save the backup.|Sicherung konnte nicht gespeichert werden.|No se pudo guardar la copia.|Impossible d’enregistrer la sauvegarde.|Impossibile salvare il backup.|Не вдалося зберегти копію.|تعذّر حفظ النسخة الاحتياطية.|बैकअप सहेजा नहीं जा सका।|无法保存备份。".split("|"),
+};
+
 export const copy = Object.fromEntries(Object.entries(rows).map(([locale, row]) =>
   [locale, Object.fromEntries(keys.map((key, index) => [key, row[index]]))]));
 
@@ -33,6 +53,10 @@ const rotate = {
   hi: 'खेलने के लिए स्क्रीन को क्षैतिज घुमाएँ।', 'zh-Hans': '请横屏游玩。'
 };
 for (const locale of Object.keys(copy)) copy[locale].rotate = rotate[locale];
+
+Object.keys(languageNames).forEach((locale, index) => {
+  for (const [key, values] of Object.entries(settingsCopy)) copy[locale][key] = values[index];
+});
 
 export const rules = {
   pl: ['Każdy dostaje dwie zakryte karty. Z kart własnych i wspólnych wybierasz najlepszy układ pięciu kart.', 'Gdy nikt nie postawił, możesz czekać lub obstawić. Przy zakładzie możesz spasować, sprawdzić albo podbić, jeśli pozwalają na to zasady. Przy all-in możesz wygrać tylko z pul, do których wniosłeś wkład.', 'Nowy stół pozwala wybrać obsadę. Następne rozdanie zachowuje graczy i ich żetony. Gracz, który stracił wszystkie żetony, zaczyna następne rozdanie z 2000.'],

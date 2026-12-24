@@ -2,7 +2,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.18.0-3e01e762e8a9';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.18.0-3e01e762e8a9';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.18.0-3e01e762e8a9';
-import { copy, languageNames, rules } from './strings.js';
+import { copy, languageNames, rules } from './strings.js?v=0.10.1';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.18.0-3e01e762e8a9';
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.18.0-3e01e762e8a9';
 import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
@@ -708,7 +708,7 @@ const settingsUI = mountSettingsDialog(settings, {
     clearTimeout(timer);
     lockAvatarEditing.checked = editingLocked;
   },
-  backupScope: () => 'Kopia ustawień, nazw graczy i ukończonych rozdań. Bieżące rozdanie pozostaje na tym urządzeniu.'
+  backupScope: locale => copy[locale].backupScope
 });
 settingsUI.render(language);
 $('lock-avatar-editing-label').textContent = avatarEditingText('label', 'pl');
@@ -759,7 +759,7 @@ backup.exportButton.onclick = () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     backup.status.textContent = '';
-  } catch { backup.status.textContent = 'Nie udało się wyeksportować kopii.'; }
+  } catch { backup.status.textContent = t('exportError'); }
 };
 const confirmSettingsImport = $('confirm-settings-import');
 const openImportConfirmation = GamesChestDialogWindow.mountConfirmation(confirmSettingsImport);
@@ -777,10 +777,10 @@ backup.file.onchange = async () => {
     const text = await file.text();
     if (generation !== importGeneration || !settings.open) return;
     pendingImport = GamesChestBackup.parse(text, schema);
-    openImportConfirmation({ opener: backup.importButton, heading: 'Przywrócić kopię?', closeLabel: t('close') });
+    openImportConfirmation({ opener: backup.importButton, heading: t('restoreTitle'), closeLabel: t('close') });
   } catch {
     if (generation === importGeneration && settings.open) {
-      backup.status.textContent = 'Plik nie zawiera poprawnej kopii Texas Hold’em.';
+      backup.status.textContent = t('invalidBackup');
     }
   }
 };
@@ -809,9 +809,8 @@ confirmSettingsImport.addEventListener('close', () => {
       refreshInterface();
       applyTextSize();
       render();
-      backup.status.textContent = canUseTheme ? 'Kopia została przywrócona.' :
-        'Kopia została przywrócona. Zachowano bieżący motyw.';
-    } else backup.status.textContent = 'Nie udało się zapisać kopii.';
+      backup.status.textContent = canUseTheme ? t('restored') : t('restored') + ' ' + t('keptTheme');
+    } else backup.status.textContent = t('saveError');
   }
   pendingImport = undefined;
   if (settings.open) backup.importButton.focus();
@@ -838,6 +837,7 @@ const privacyChoice = mountAnalyticsDialog(analytics, {
     saveError: 'Nie udało się zapisać wyboru na tym urządzeniu.'
   }
 });
+privacyChoice.dialog.lang = 'pl';
 function promptForAnalytics() {
   if (analytics.decision() === undefined && !document.querySelector('dialog[open]')) privacyChoice.open();
 }
@@ -905,6 +905,7 @@ function refreshInterface() {
   document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
   languageControl.value = language;
   languageControl.setAttribute('aria-label', t('language'));
+  $('analytics-settings').closest('section').setAttribute('aria-label', t('privacy'));
   toolbar.setAttribute('aria-label', t('toolbar'));
   $('board').setAttribute('aria-label', t('board'));
   for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t(node.dataset.copy);
