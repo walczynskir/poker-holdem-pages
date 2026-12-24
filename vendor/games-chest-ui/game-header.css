@@ -194,9 +194,14 @@ a[data-gc-back-link]:dir(rtl)::before {
 
 :root[data-theme] .gc-game-header .gc-preference-fields :is(.gc-game-header__language-trigger, select, .gc-theme-trigger) {
   border: 1px solid var(--palette-control-line);
+  background: var(--palette-preferences-bg, var(--palette-paper));
   color: var(--palette-ink);
   font-family: var(--palette-ui-font-family);
   box-shadow: none;
+}
+
+:root[data-theme] .gc-game-header .gc-preference-fields :is(.gc-game-header__language-trigger, .gc-theme-trigger):hover {
+  background: var(--palette-wash);
 }
 
 .gc-game-header .gc-preference-fields > :is(.gc-game-header__language, .gc-theme-trigger) {

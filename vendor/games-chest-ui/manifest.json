@@ -1,8 +1,8 @@
 {
   "format": 1,
   "package": "@games-chest/ui",
-  "version": "1.18.1",
-  "revision": "54d6ad2d7be5be0108cf90d992e1f7662a89c7ec",
+  "version": "1.18.2",
+  "revision": "da1e846263db832a13cc4a75ebe1ddd888064888",
   "game": "poker",
   "modules": [
     "backup",
@@ -104,7 +104,7 @@
     "game-analytics.js": "de85bf56efcf4fba292912103d22489e436d0669759c052ef40aab80b79e89d3",
     "game-prompt.css": "a0038a5bd57d2e2304ede39fbc339a51c2a2adc11f925a7bd71fb98361c38281",
     "game-panel.css": "80e2d056df299c714715dfd0a2315929347333ca2f3df4c80e0fdf7b225f70d0",
-    "game-header.css": "39fd9213999222e71733719ba6bd864ad9d5055652ac6e7e1d15b04b13a1f42f",
+    "game-header.css": "9dd97e7e4d41a88e93efe5b23f1650ddac421207b311d8691b612342fd073b60",
     "game-header.js": "7a257db7ee1af3ab211205bd3630443c3b38f961d583b450d0b7013d591e4dec",
     "language-menu.js": "c7b6ff524b5b36061356edc6bfad82bbfb7dcc850f90e0c73d7bdc23e3bbe962",
     "language-flags.png": "191ce25120ed6cd0a7d3763b59b66a5e13d89c09a1f01c6dc95e299ddad163b1",
@@ -124,7 +124,7 @@
     "tropics.webp": "ab7eb54cb48351db5cd60eb44213585beacb22bb9ca61daca11e06f8f843389b",
     "new-game-button.css": "031d5b17eeb4f46e212fdd7f12b2583d20eff5c14401313cdb37165b6df1f092",
     "new-game-button.js": "48167b9e62577e56c7b35f45e85b3afe72a17399b9cdba8c7ba8fc3a919176fd",
-    "game-toolbar.css": "981b518156adb68f9631c9455ced4c20cae631a3328556c3d38b046fd869a196",
+    "game-toolbar.css": "ac58b2bbc007991c3973a1bc59d3a51ca4f990acad0eb2c1ee9fd71277528404",
     "game-toolbar.js": "5195e6e0963446611153b407d5a0266b97e7484b07ff258a4148babcf84a03c4",
     "contrast-control.css": "e94b022a57d9235064b7b4f5bd96aef7499acc1e5d811b8e0f98aed4a35c3c63",
     "level-slider.css": "cb135d5e4a11c61ceecebc84779cd3b2c18da67db85f93395f8c0ebafe8905f0",

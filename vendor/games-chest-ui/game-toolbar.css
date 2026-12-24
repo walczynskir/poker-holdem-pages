@@ -94,7 +94,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-:root[data-theme] .gc-game-toolbar > .game-tools > button:is(:hover, :active, [aria-expanded="true"]):not(:disabled) {
+:root[data-theme] .gc-game-toolbar > .game-tools > button:is(:hover, :active, [aria-expanded="true"], [data-gc-action="fullscreen"][aria-pressed="true"]):not(:disabled) {
   background: var(--gc-toolbar-wash);
 }
 
@@ -196,6 +196,15 @@
   fill: none;
   pointer-events: none;
 }
+@media (orientation: portrait) {
+  .gc-game-page[data-gc-page-fullscreen]:where(:not([data-gc-toolbar-floating], [data-gc-page-orientation="landscape"])) .gc-game-toolbar {
+    background: var(--gc-toolbar-paper);
+    color: var(--gc-toolbar-ink);
+    border-radius: var(--palette-game-panel-radius);
+    padding-block: 8px;
+  }
+}
+
 .gc-toolbar-shade { position: fixed; inset: 0; z-index: 90; background: var(--palette-dialog-backdrop); touch-action: none; }
 .gc-game-page[data-gc-toolbar-floating] .gc-game-page__main > .gc-game-toolbar {
   position: fixed;
