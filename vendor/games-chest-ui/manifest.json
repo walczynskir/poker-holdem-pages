@@ -1,8 +1,8 @@
 {
   "format": 1,
   "package": "@games-chest/ui",
-  "version": "1.18.0",
-  "revision": "3e01e762e8a9182669a226a332e2d25954dd0c5b",
+  "version": "1.18.1",
+  "revision": "54d6ad2d7be5be0108cf90d992e1f7662a89c7ec",
   "game": "poker",
   "modules": [
     "backup",
@@ -73,7 +73,7 @@
     "games-chest/domino-icon.png": "04aa8c28a160514af1e0d656fd497391aa97815ed2820355f1e1e6b636e88e2a",
     "games-chest/domino-logo.svg": "cddb50bc33ae2f968dc3f01c2a791910b0fd25310cf99cd37c0c27012ad5642d",
     "games-chest/eightaces-icon.png": "f1a20575698f13772d490f038cf011103af55af094a6aa9726383693e835d1b2",
-    "games-chest/games.json": "cef7b7870f84e67bdf084737cb966733de70d8e31dfae3b6f2eedaaa75480985",
+    "games-chest/games.json": "fd246f2e3f9e7320f32f162809c61fb676a62394a735aae9162c4c92d5d70894",
     "games-chest/garibaldka-icon.png": "37534b93798d7905f9a9cc45fcc559b399faf76a3511766e6561540018862ab6",
     "games-chest/gomoku-icon.png": "c11536bb11ef77772876853338ac5f5cc4f8a689409015de0d1b2c6f3377e408",
     "games-chest/kierki-icon.png": "e745a1e178d7181c081da755a9c5eb07a70d4201455282d19c1d80f3abd914db",
@@ -109,7 +109,7 @@
     "language-menu.js": "c7b6ff524b5b36061356edc6bfad82bbfb7dcc850f90e0c73d7bdc23e3bbe962",
     "language-flags.png": "191ce25120ed6cd0a7d3763b59b66a5e13d89c09a1f01c6dc95e299ddad163b1",
     "shared-player-editor.css": "1256a9a3db54aa31d1bd2fcc9af0c3e81ed160bc1ca9a49e3b217e10f4c68754",
-    "shared-player-editor.js": "66a72577bfd4006f93b34ff41984c27c600dd4680eaa2d8cd24d00b8c78f1064",
+    "shared-player-editor.js": "e913c3fc49122fb609daf080ed011bc69fba06521b6b34d591ee9816df86385c",
     "shared-preferences.js": "b504d71c2071ccc005cf80adaabc0ab4ac3bc21f34b623a1aa6b3daf0a855550",
     "shared-progress-backup.js": "bdf791438679efd5cd305d74f8995401dcabc6db1f32fe66d0305774c1535402",
     "shared-settings.css": "cd6c86b0cf37d815eb6eb5ee7bc50ae513886efc3c9b52dc46066a6cb4d10df0",

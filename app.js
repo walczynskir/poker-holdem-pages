@@ -1,13 +1,14 @@
-import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.18.0-3e01e762e8a9';
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.18.0-3e01e762e8a9';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.18.0-3e01e762e8a9';
-import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.18.0-3e01e762e8a9';
-import { copy, languageNames, rules } from './strings.js?v=0.10.1';
-import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.18.0-3e01e762e8a9';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.18.0-3e01e762e8a9';
+import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.18.1-54d6ad2d7be5';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.18.1-54d6ad2d7be5';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.18.1-54d6ad2d7be5';
+import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.18.1-54d6ad2d7be5';
+import { copy, languageNames, rules } from './strings.js?v=0.10.2';
+import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.18.1-54d6ad2d7be5';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.18.1-54d6ad2d7be5';
 import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
 import { chooseMove } from './bot.js';
-import { advise, openingHand } from './advisor.js?v=0.5.0';
+import { lesson as message } from './lessons.js?v=0.10.2';
+import { advise, openingHand } from './advisor.js?v=0.10.2';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -30,6 +31,7 @@ let contrast = storedProfile?.contrast === true;
 let fullscreen = false;
 const portrait = matchMedia('(orientation: portrait)');
 const t = key => copy[language][key];
+const l = (key, ...args) => message(language, key, ...args);
 const page = $('game-page');
 const toolbar = $('toolbar');
 const languageControl = $('language');
@@ -52,24 +54,13 @@ const refreshProgress = GamesChestProgressOverview.mount({
 });
 
 const strategies = ['off', 'gto', 'exploit', 'small'];
-const streetHelp = {
-  preflop: 'Preflop — decyzje przed odsłonięciem kart wspólnych.',
-  flop: 'Flop — na stole są pierwsze trzy karty wspólne.',
-  turn: 'Turn — na stole pojawiła się czwarta karta wspólna.',
-  river: 'River — na stole jest piąta i ostatnia karta wspólna.',
-  done: 'Rozdanie się skończyło. W następnym znacznik rozdającego przesunie się o jedno miejsce przy tym samym stole.'
-};
 function positionHelp(game) {
-  const roles = [];
-  if (game.dealer === 0) roles.push('masz znacznik rozdającego (button, D)');
-  if (game.small === 0) roles.push('wpłacasz mały zakład w ciemno (SB)');
-  if (game.big === 0) roles.push('wpłacasz duży zakład w ciemno (BB)');
-  const role = roles.length ? 'W tym rozdaniu ' + roles.join(' i ') + '. ' : '';
-  return role + (game.street === 'preflop'
-    ? 'Pierwszy zagrywa gracz siedzący tuż za osobą, która wpłaciła duży zakład w ciemno.'
-    : 'Rundę zaczyna pierwszy aktywny gracz za buttonem. Jeśli gracz na buttonie nadal może zagrać, podejmuje pierwszą decyzję po pozostałych.');
+  if (game.street === 'done') return '';
+  return [
+    game.dealer === 0 && l('dealer'), game.small === 0 && l('sb'), game.big === 0 && l('bb'),
+    l(game.street === 'preflop' ? 'before' : 'after'),
+  ].filter(Boolean).join(' ');
 }
-const handNames = ['wysoka karta', 'para', 'dwie pary', 'trójka', 'strit', 'kolor', 'ful', 'kareta', 'poker'];
 // Seat numbers advance clockwise from the human at the bottom.
 const tableSeats = [
   ['north'],
@@ -137,7 +128,7 @@ function applyTextSize() {
 textSizeControl.addEventListener('change', () => {
   largeText = textSizeControl.checked;
   applyTextSize();
-  $('save-note').textContent = saveProfile() ? '' : 'Nie udało się zapisać ustawienia rozmiaru tekstu.';
+  $('save-note').textContent = saveProfile() ? '' : l('saveSize');
 });
 function availableTheme(id) {
   return Object.hasOwn(skins, id) && (!skins[id].goal || appearance.hands >= skins[id].goal);
@@ -247,7 +238,7 @@ function seatPanel(seat) {
   for (const [role, label] of [['dealer', 'D'], ['small', 'SB'], ['big', 'BB']]) {
     if (seat === game[role]) badges.append(make('span', 'badge', label));
   }
-  const status = won ? (language === 'pl' ? 'Wygrana' : '✓') : actionLabel(player);
+  const status = won ? l('win') : actionLabel(player);
   const playerSeat = createPlayerSeat({
     avatar: avatarEditor.avatar(seat), name: name(seat), value: number(player.stack),
     shortName: seat && !names[seat] ? 'B' + seat : undefined,
@@ -277,10 +268,10 @@ function summary() {
     totals.set(seat, { amount: (previous?.amount ?? 0) + amount, score });
   }
   const winners = [...totals].map(([seat, { amount, score }]) =>
-    name(seat) + ' · +' + number(amount) + (score ? ' · ' + handNames[score[0]] : ''));
-  if (!winners.length) return 'Koniec rozdania';
-  if (winners.length === 1 && totals.has(0)) return 'Wygrywasz' + winners[0].slice(name(0).length);
-  return (winners.length === 1 ? 'Wygrywa ' : 'Wygrywają ') + winners.join(' | ');
+    name(seat) + ' · +' + number(amount) + (score ? ' · ' + l('hands').split(',')[score[0]] : ''));
+  if (!winners.length) return t('done');
+  if (winners.length === 1 && totals.has(0)) return l('youWin') + winners[0].slice(name(0).length);
+  return l(winners.length === 1 ? 'win' : 'winners') + ' · ' + winners.join(' | ');
 }
 
 const lessonMuteKey = key + '-muted-lessons';
@@ -293,14 +284,11 @@ function nextCardQuestion(board) {
   const suitCounts = Array(4).fill(0);
   for (const value of board) suitCounts[Math.floor(value / 13)]++;
   const likelySuit = suitCounts.indexOf(Math.max(...suitCounts));
-  if (suitCounts[likelySuit] === 2) {
-    return 'Co zmienisz, jeśli następna karta będzie trzecią kartą w kolorze ' + suits[likelySuit] + '?';
-  }
-  if (suitCounts[likelySuit] >= 3) {
-    return 'Co zrobisz, jeśli następna karta dołoży kolejny ' + suits[likelySuit] + ' albo rywal wykona duży zakład?';
+  if (suitCounts[likelySuit] >= 2) {
+    return l(suitCounts[likelySuit] === 2 ? 'third' : 'fourth', suits[likelySuit]);
   }
   const high = Math.max(...board.map(value => value % 13));
-  return 'Co zrobisz, jeśli następna karta sparuje najwyższą kartę na stole (' + ranks[high].replace('T', '10') + ')?';
+  return l('top', ranks[high].replace('T', '10'));
 }
 
 function renderTableLesson(view) {
@@ -309,7 +297,7 @@ function renderTableLesson(view) {
   const muted = mutedLessons.has(currentLesson);
   $('table-lesson').hidden = muted;
   $('lesson-mute').hidden = muted;
-  $('lesson-mute').textContent = 'To już umiem. Pomiń tę lekcję';
+  $('lesson-mute').textContent = l('mute');
   $('opening-chart-entry').hidden = muted || !preflop || !view.unopened || view.legal.check;
   const plan = $('table-lesson-plan');
   plan.hidden = muted || preflop || view.board.length === 5 || !view.canBetLater;
@@ -317,38 +305,29 @@ function renderTableLesson(view) {
   if (!plan.hidden) plan.textContent = nextCardQuestion(view.board);
 
   const legal = view.legal;
-  const place = view.dealer ? 'Przy Twoim miejscu jest D (od angielskiego dealer, czyli rozdający). To pozycja zwana buttonem. Od flopa, czyli odsłonięcia pierwszych trzech kart wspólnych, jeśli nadal grasz, pierwszą decyzję w każdej rundzie podejmiesz jako ostatni. Najpierw zobaczysz, co zrobią rywale.' : view.inPosition
-    ? 'Od flopa, czyli odsłonięcia pierwszych trzech kart wspólnych, zagrasz po aktywnych rywalach.' : 'Na flopie, gdy pojawią się pierwsze trzy karty wspólne, co najmniej jeden rywal będzie podejmował decyzję po Tobie.';
-  $('table-lesson-title').textContent = preflop ? (legal.check ? 'Pierwsza runda · Czekać czy podbić?' : 'Pierwsza runda · Grać te karty czy spasować?')
-    : t(game.street) + (legal.call ? ' · Czy warto dopłacić?' : ' · Czekać czy obstawić?');
+  const question = preflop ? (legal.check ? 'checkRaise' : 'play') : legal.call ? 'callQ' : 'checkBet';
+  $('table-lesson-title').textContent = t(game.street) + ' · ' + l(question);
+  const context = $('table-lesson-context');
+  const options = $('table-lesson-options');
   if (preflop && view.unopened && !legal.check) {
     const [first, second] = view.cards;
-    const formatCard = value => ranks[value % 13].replace('T', '10') + suits[Math.floor(value / 13)];
-    const shape = first % 13 === second % 13 ? ' Masz parę już na starcie.'
-      : Math.floor(first / 13) === Math.floor(second / 13) ? ' Obie karty są w tym samym kolorze, co daje szansę na ułożenie koloru.'
-      : '';
-    $('table-lesson-context').textContent = 'Twoje karty: ' + formatCard(first) + ' ' + formatCard(second)
-      + '.' + shape + ' ' + place + ' W puli są tylko obowiązkowe zakłady w ciemno. '
-      + (view.playersBehind === 1 ? 'Przed flopem (czyli podczas preflop) po Tobie decyzję podejmie jeszcze jeden rywal.'
-        : view.playersBehind === 2 ? 'Przed flopem (czyli podczas preflop) po Tobie decyzję podejmą jeszcze dwaj rywale'
-          + (view.bothBlindsBehind ? ' (stawiający w ciemno).' : '.')
-        : 'Przed flopem (czyli podczas preflop) po Tobie decyzję podejmie jeszcze ' + view.playersBehind + ' rywali.');
-    $('table-lesson-options').textContent = '';
+    const shape = first % 13 === second % 13 ? l('pair')
+      : Math.floor(first / 13) === Math.floor(second / 13) ? l('suited') : '';
+    context.textContent = [
+      l('myHand') + ' · ' + view.cards.map(card => cardData(card).label).join(' ') + '.',
+      shape, view.dealer && l('dealer'), l(view.inPosition ? 'last' : 'earlier'), l('only'),
+      view.bothBlindsBehind ? l('both') : l('behind') + ' · ' + view.playersBehind + '.',
+    ].filter(Boolean).join(' ');
+    options.textContent = '';
   } else if (legal.call) {
-    const odds = Math.round(100 * legal.call / (view.pot + legal.call));
-    $('table-lesson-context').textContent = 'Zacznij od ceny. Dopłata ' + legal.call
-      + ' do puli ' + view.pot + ' to około ' + odds + '% puli po sprawdzeniu.';
-    $('table-lesson-options').textContent = preflop
-      ? (view.ranges.some(range => range.preflop === 'raise')
-        ? 'Rywal podbił. Pomyśl, z jakimi rękami podbijałby z tej pozycji i czy po flopie zagrasz przed nim, czy po nim.'
-        : 'Ktoś już sprawdził. Jeśli dołożysz żetony, pomyśl, czy Twoja ręka dobrze zniesie grę z kilkoma rywalami.')
-      : game.street === 'river' ? 'Wskaż rękę, którą rywal mógł tak zagrać i którą pokonujesz. Czy obstawia w ten sposób dość często ze słabszym układem?'
-      : 'Jeśli potrzebujesz poprawy, policz karty dające Ci prawdopodobnie wygrywający układ. Każdy taki out to około 2% szans na następnej karcie.';
+    const total = view.pot + legal.call;
+    context.textContent = l('price', legal.call, view.pot, total) + ' '
+      + l('formula', legal.call, total, Math.round(100 * legal.call / total) + '%');
+    const raised = view.ranges.some(range => range.preflop === 'raise');
+    options.textContent = l(preflop ? (raised ? 'practice' : 'limp') : game.street === 'river' ? 'show' : 'outs');
   } else {
-    $('table-lesson-context').textContent = 'Możesz czekać za darmo. Aktywni rywale: ' + view.opponents + '.';
-    $('table-lesson-options').textContent = legal.raise
-      ? 'Jeśli chcesz obstawić, wskaż słabszą rękę, która może sprawdzić, lub lepszą rękę, która może spasować.'
-      : '';
+    context.textContent = l('free') + ' ' + l('active') + ' · ' + view.opponents + '.';
+    options.textContent = legal.raise ? l('goal') : '';
   }
   $('table-lesson-options').hidden = !$('table-lesson-options').textContent;
   for (const id of ['table-lesson-context', 'table-lesson-options', 'table-lesson-plan']) {
@@ -383,8 +362,8 @@ function renderOpeningGrid() {
   const heroCode = chartCode(...chartView.cards);
   const current = $('opening-chart-current');
   current.hidden = !chartView.unopened || !chartView.legal.call || chartView.legal.call >= chartView.target;
-  if (!current.hidden) current.textContent = 'W bieżącym rozdaniu dopłata wynosi ' + number(chartView.legal.call)
-    + '. Tutor proponuje: ' + adviceCache.result.action + '.';
+  if (!current.hidden) current.textContent = t('call') + ' ' + number(chartView.legal.call)
+    + ' · ' + l('proposal') + ' · ' + adviceCache.result.action;
   const grid = $('opening-grid');
   const values = Array.from({length:13}, (_, index) => 12 - index);
   const head = document.createElement('thead');
@@ -409,19 +388,17 @@ function renderOpeningGrid() {
       cell.textContent = raise ? '✓' : '—';
       cell.classList.toggle('opening-raise', raise);
       cell.classList.toggle('opening-hero', code === heroCode);
-      cell.setAttribute('aria-label', code + (raise ? ', podbij' : ', zwykle pas') + (code === heroCode ? ', Twoja ręka' : ''));
+      cell.setAttribute('aria-label', [code, raise ? t('raise') : l('usuallyFold'), code === heroCode && l('myHand')].filter(Boolean).join(', '));
     }
   }
   grid.replaceChildren(head, body);
-  $('opening-chart-key').textContent = '✓ podbij · — zwykle pas · obrys: Twoja ręka (' + heroCode
-    + '). Nad przekątną: ten sam kolor. Pod przekątną: różne kolory.';
+  $('opening-chart-key').textContent = '✓ ' + t('raise') + ' · — ' + l('usuallyFold') + ' · ' + l('key', heroCode);
 }
 
 const chart = $('opening-chart');
 chart.querySelector('form').remove();
 const chartWindow = GamesChestDialogWindow.mount(chart, { accentHeader: true,
   restoreFocus: () => $('opening-chart-button').focus() });
-chartWindow.render({ heading: 'Tabela otwarć przed flopem', closeLabel: copy.pl.close });
 $('opening-chart-button').onclick = () => {
   $('opening-position').value = chartView.playersBehind <= 2 ? 2 : chartView.playersBehind <= 4 ? 4 : 8;
   renderOpeningGrid();
@@ -480,10 +457,10 @@ function renderCoach() {
   };
   chartView = view;
   renderTableLesson(view);
-  const cacheKey = JSON.stringify([strategy, view]);
+  const cacheKey = JSON.stringify([language, strategy, view]);
   if (adviceCache?.key !== cacheKey) {
     $('coach-numbers').open = false;
-    adviceCache = { key: cacheKey, result: advise(view, strategy) };
+    adviceCache = { key: cacheKey, result: advise(view, strategy, language) };
   }
   const { action, metrics, metricsTitle, reason } = adviceCache.result;
   $('coach-action').textContent = action;
@@ -501,11 +478,14 @@ $('coach-strategy').onchange = () => {
 };
 
 function renderHandTransition() {
-  const { counts, status } = handTransition;
+  const { counts, seat, type, amount, check, call } = handTransition;
+  const move = type === 'fold' ? t('fold') : type === 'raise' ? l('raiseTo', number(amount))
+    : check ? t('check') : t('call') + ' ' + number(call);
+  const status = name(seat) + ' · ' + move;
   const count = counts[0];
   const street = count === 0 ? 'preflop' : count === 3 ? 'flop' : count === 4 ? 'turn' : 'river';
   $('street').textContent = t(street);
-  $('street-help').textContent = streetHelp[street];
+  $('street-help').textContent = l(street);
   $('board').replaceChildren(...Array.from({ length:5 }, (_, index) => card(index < count ? game.board[index] : undefined)));
   $('status').textContent = status;
   $('status').classList.remove('result');
@@ -536,7 +516,7 @@ function render() {
   $('hero').replaceChildren(seatPanel(0));
   if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
   $('street').textContent = t(game.street);
-  $('street-help').textContent = streetHelp[game.street];
+  $('street-help').textContent = l(game.street);
   $('position-help').textContent = positionHelp(game);
   $('pot').textContent = t('pot') + ' ' + number(pot(game));
   $('board').replaceChildren(...Array.from({length:5}, (_, index) => card(game.board[index])));
@@ -592,10 +572,7 @@ function submit(type, amount) {
   if (game.street !== previousStreet) {
     const counts = [previousCount];
     if (game.showdown) counts.push(...[3, 4, 5].filter(count => count > previousCount));
-    const actor = seat === 0 ? 'Twój ruch' : name(seat);
-    const move = type === 'fold' ? 'pas' : type === 'raise' ? 'podbicie do ' + number(amount)
-      : legal.check ? 'czekanie' : 'sprawdzenie za ' + number(legal.call);
-    handTransition = { counts, status: actor + ' · ' + move };
+    handTransition = { counts, seat, type, amount, check: legal.check, call: legal.call };
   }
   save();
   if (game.street === 'done') analytics.finish(game.analyticsMarker, analyticsRound());
@@ -629,7 +606,7 @@ $('raise-open').onclick = () => {
     input.max = legal.max;
   }
   $('bet-range').textContent = legal.min === legal.max ? 'All-in · ' + number(legal.max)
-    : number(legal.min) + '–' + number(legal.max) + ' żet.';
+    : number(legal.min) + '–' + number(legal.max) + ' ' + l('chips');
   betSlider.disabled = legal.min === legal.max;
   setBet($('coach-result').hidden ? legal.min : adviceCache?.result.amount ?? legal.min);
   if (!betSlider.disabled) betSlider.focus();
@@ -654,7 +631,6 @@ page.append(guide);
 guide.querySelector('.guide-heading').remove();
 const guideWindow = GamesChestDialogWindow.mount(guide, { accentHeader: true,
   restoreFocus: () => $('guide-button').focus() });
-guideWindow.render({ heading: copy.pl.guide, closeLabel: copy.pl.close });
 const lastLesson = guide.querySelectorAll('[data-lesson]').length - 1;
 let lesson = 0;
 
@@ -669,7 +645,7 @@ function showLesson(index, focusHeading = false) {
     if (!section.hidden && focusHeading) section.querySelector('h3').focus();
   }
   $('guide-prev').disabled = lesson === 0;
-  $('guide-next').textContent = lesson === lastLesson ? 'Wróć do stołu' : 'Dalej';
+  $('guide-next').textContent = lesson === lastLesson ? l('toTable') : l('nextStep');
 }
 
 function openGuide() {
@@ -818,26 +794,29 @@ confirmSettingsImport.addEventListener('close', () => {
 settings.addEventListener('close', () => { importGeneration++; });
 settings.addEventListener('close', render);
 document.addEventListener('gc-welcome-open', () => clearTimeout(timer));
-const privacyChoice = mountAnalyticsDialog(analytics, {
-  openers: [$('analytics-settings')],
-  privacyUrl: 'privacy.html',
-  onOpen: () => clearTimeout(timer),
-  onClose: render,
-  labels: {
-    title: 'Statystyki gry',
-    description: 'Chcemy sprawdzić, które gry i warianty cieszą się zainteresowaniem, czy gracze kończą rozdania i gdzie warto uprościć zasady lub podpowiedzi. Za Twoją zgodą zliczamy graczy, rozpoczęte i ukończone rozdania oraz aktywny czas gry. Swój wybór możesz zmienić w Ustawieniach.' +
-      (analyticsTest && analytics.enabledHost ? ' To test w sieci lokalnej. Po Twojej zgodzie zdarzenia trafią do Umami jako dane testowe.' :
-        analytics.enabledHost ? '' : ' Ten podgląd pokazuje wybór i nie wysyła statystyk.'),
-    privacy: 'Prywatność',
-    decline: 'Graj bez statystyk',
-    accept: 'Włącz statystyki',
-    close: 'Zamknij',
-    enabled: 'Statystyki są włączone.',
-    disabled: 'Statystyki są wyłączone.',
-    saveError: 'Nie udało się zapisać wyboru na tym urządzeniu.'
-  }
-});
-privacyChoice.dialog.lang = 'pl';
+// The shared dialog builds its labels once. Remount only when the language changes.
+let privacyChoice;
+function renderPrivacy() {
+  const languageLink = settings.querySelector('[data-copy="privacy"]');
+  languageLink.href = 'privacy.html?lang=' + encodeURIComponent(language);
+  languageLink.hreflang = language;
+  if (privacyChoice?.dialog.lang === language) return;
+  privacyChoice?.dialog.remove();
+  const notice = !analytics.enabledHost ? l('preview') : analyticsTest ? l('lan') : '';
+  privacyChoice = mountAnalyticsDialog(analytics, {
+    privacyUrl: languageLink.href,
+    onOpen: () => clearTimeout(timer),
+    onClose: render,
+    labels: {
+      title: t('analytics'), privacy: t('privacy'), close: t('close'),
+      description: [l('purpose'), l('consent'), notice].filter(Boolean).join(' '),
+      decline: l('decline'), accept: l('accept'), enabled: l('enabled'), disabled: l('disabled'),
+      saveError: l('saveError'),
+    },
+  });
+  privacyChoice.dialog.lang = language;
+}
+$('analytics-settings').onclick = event => privacyChoice.open(event.currentTarget);
 function promptForAnalytics() {
   if (analytics.decision() === undefined && !document.querySelector('dialog[open]')) privacyChoice.open();
 }
@@ -900,12 +879,37 @@ function refreshProgressView() {
       next: next && { name: GamesChestThemeGallery.catalogue.name(next[0], language), count: appearance.hands, goal: next[1] } },
   });
 }
+function refreshLessons() {
+  $('coach-numbers-title').textContent = l('estimate');
+  const examples = {
+    examplePrice: l('price', 40, 120, 160),
+    exampleOdds: l('formula', 40, 160, '25%'),
+    exampleRaise: l('gTotal', l('raiseTo', 50)),
+  };
+  const labels = keys => keys.split(' ').map(key => examples[key] ?? l(key)).join(' ');
+  for (const node of document.querySelectorAll('[data-lesson-text]')) {
+    node.textContent = labels(node.dataset.lessonText);
+    colorDescriptionSuits(node);
+  }
+  for (const node of document.querySelectorAll('[data-lesson-label]')) {
+    node.setAttribute('aria-label', labels(node.dataset.lessonLabel));
+  }
+  const options = $('opening-position').options;
+  options[0].textContent = '1–2 · ' + l('late');
+  options[1].textContent = '3–4 · ' + l('middle');
+  options[2].textContent = '5–8 · ' + l('early');
+  guideWindow.render({ heading: t('guide'), closeLabel: t('close') });
+  chartWindow.render({ heading: l('chartTitle'), closeLabel: t('close') });
+}
+
 function refreshInterface() {
   document.documentElement.lang = language;
   document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
   languageControl.value = language;
   languageControl.setAttribute('aria-label', t('language'));
   $('analytics-settings').closest('section').setAttribute('aria-label', t('privacy'));
+  refreshLessons();
+  renderPrivacy();
   toolbar.setAttribute('aria-label', t('toolbar'));
   $('board').setAttribute('aria-label', t('board'));
   for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t(node.dataset.copy);

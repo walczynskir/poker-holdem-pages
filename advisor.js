@@ -1,3 +1,5 @@
+import { lesson } from './lessons.js?v=0.10.2';
+import { copy } from './strings.js?v=0.10.2';
 import { bestHand, compare } from './engine.js';
 
 const deck = Array.from({length:52}, (_, index) => index);
@@ -90,7 +92,10 @@ export function advise({
   cards, board, opponents, playersBehind, legal, pot, target, profiles = [], ranges = [],
   unopened, dealer, inPosition = dealer || playersBehind === 0, effectiveStack = Infinity, canBetLater = true,
   pendingRaise = playersBehind > 0, preflopStage
-}, strategy) {
+}, strategy, language = 'pl') {
+  const l = (key, ...args) => lesson(language, key, ...args);
+  const t = copy[language];
+  const call = t.call + ' ' + legal.call;
   const equity = showdownEquity(cards, board, opponents, 1024, ranges);
   const odds = legal.call ? legal.call / (pot + legal.call) : 0;
   const raiseRisk = pendingRaise && canBetLater;
@@ -100,18 +105,11 @@ export function advise({
   const stackRisk = futureStreets && !inPosition && effectiveStack > 5 * pot ? .015 : 0;
   let threshold = odds + risk + stackRisk;
   const explanation = [];
-  if (futureStreets) explanation.push(inPosition
-    ? 'W kolejnych rundach zagrasz po rywalach, co ułatwia wykorzystanie siły ręki.'
-    : 'W kolejnych rundach co najmniej jeden rywal zagra po Tobie. Jeśli zaczekasz, może postawić i zmusić Cię do wyboru: dopłacić albo spasować przed odkryciem następnej karty.');
-  if (raiseRisk) explanation.push('Po Twoim ruchu możliwe jest jeszcze podbicie.');
+  if (futureStreets) explanation.push(l(inPosition ? 'last' : 'earlier'));
+  if (raiseRisk) explanation.push(l('risk'));
   if (!board.length) {
-    const situation = {
-      limp: 'Przed Tobą ktoś wyrównał zakład w ciemno. Możesz ocenić dopłatę albo rozważyć podbicie, które ograniczy liczbę rywali.',
-      open: 'Odpowiadasz na pierwsze podbicie. Cena i pozycja podbijającego wpływają na decyzję.',
-      reraise: 'Ktoś przebił pierwsze podbicie. Tutor przypisuje mocniejszym rękom większą wagę.',
-      'short-all-in': 'Ostatnie podbicie to krótki all-in. Prawo do ponownego podbicia zależy od tego, o ile wzrosła stawka od poprzedniego ruchu danego gracza.'
-    }[preflopStage];
-    if (situation) explanation.unshift(situation);
+    const situation = { limp: 'limp', open: 'open', reraise: 'reraise', 'short-all-in': 'short' }[preflopStage];
+    if (situation) explanation.unshift(l(situation));
   }
   if (strategy === 'exploit') {
     const observed = (ranges.length ? ranges.map(range => range.profile) : profiles)
@@ -120,60 +118,36 @@ export function advise({
       const aggression = observed.reduce((sum, profile) => sum + profile.raises / profile.decisions, 0) / observed.length;
       const facingRaise = ranges.some(range => range.current === 'raise' || (!board.length && range.preflop === 'raise'));
       if (legal.call && facingRaise) threshold += aggression < .12 ? .025 : aggression > .25 ? -.015 : 0;
-      explanation.push('Obserwowane boty podbijały w ' + percent(aggression) + ' decyzji z możliwością agresji.');
-    } else explanation.push('Korzystam z bazowych zakresów. Dostosowanie do botów zacznie się po zebraniu obserwacji.');
+      explanation.push(l('observed', percent(aggression)));
+    } else explanation.push(l('base'));
   }
   const modeled = ranges.some(range => range.preflop !== 'wide' || range.current !== 'wide');
-  const price = legal.call
-    ? 'Najpierw policz cenę. Sprawdzenie kosztuje ' + legal.call + '. W puli, o którą grasz, jest ' + pot
-      + ', a po Twojej dopłacie będzie ' + (pot + legal.call) + '. Podziel ' + legal.call + ' przez '
-      + (pot + legal.call) + '. Wychodzi około ' + percent(odds)
-      + '. Jeśli na tej dopłacie kończy się licytacja i gracie o tę samą pulę, taki udział musisz średnio odzyskać, żeby wyjść na zero.'
-    : 'Możesz czekać bez dopłaty.';
-  const practice = board.length === 5
-      ? ' Na riverze pomyśl, jakie ręce rywal mógł tak zagrać i które z nich pokonujesz.'
-      : board.length
-        ? ' Jeśli do wygranej potrzebujesz poprawy, policz karty, które prawdopodobnie dadzą Ci najlepszy układ. Pomnóż ich liczbę przez 2, żeby w przybliżeniu oszacować szansę trafienia na następnej karcie.'
-        : ' Przed flopem rozważ, z jakimi rękami rywale mogli wcześniej sprawdzić lub podbić.';
-  const estimate = ' Tutor sprawdza 1024 możliwe scenariusze, losując karty rywali i brakujące karty wspólne'
-    + (modeled ? ' oraz dając większą wagę rękom pasującym do wcześniejszych zagrań.' : '.')
-    + ' W tych próbach Twój średni udział w puli to około ' + percent(equity)
-    + (opponents === 1 ? ' przeciw jednemu rywalowi.' : ' przeciw ' + opponents + ' rywalom.');
   const useOpeningChart = unopened && legal.call >= target && legal.raise;
-  const laterCost = legal.call && stackRisk && Number.isFinite(effectiveStack)
-    ? ' W puli jest ' + pot + ', a Tobie i co najmniej jednemu rywalowi zostało po co najmniej '
-      + effectiveStack + ' żetonów. W kolejnej rundzie może więc paść zakład większy niż dzisiejsza dopłata.'
-    : '';
-  const metrics = useOpeningChart
-    ? 'Odszukaj swoją rękę w tabeli otwarć i ustaw liczbę graczy za Tobą. Znacznik ✓ oznacza, że tutor zaleca podbicie. Przy pozostałych rękach zwykle spasuj.'
-    : price + practice + estimate + laterCost;
-  const metricsTitle = useOpeningChart ? 'Jak zdecydować, czy otworzyć podbiciem?'
-    : legal.call ? 'Jak policzyć, czy warto sprawdzić?' : 'Jak tutor ocenia szanse Twojej ręki?';
+  const metrics = useOpeningChart ? l('chartUse') : [
+    legal.call ? l('price', legal.call, pot, pot + legal.call) + ' '
+      + l('formula', legal.call, pot + legal.call, percent(odds)) + ' ' + l('breakEven') : l('free'),
+    l(board.length === 5 ? 'show' : board.length ? 'outs' : 'practice'),
+    l('sample'), modeled && l('weighted'),
+    l('active') + ' · ' + opponents + '.',
+    l('equity') + ' · ' + percent(equity) + '.',
+    legal.call && stackRisk && Number.isFinite(effectiveStack) && l('cost', effectiveStack),
+  ].filter(Boolean).join(' ');
+  const metricsTitle = l(useOpeningChart ? 'raiseQ' : legal.call ? 'callQ' : 'estimate');
   const result = (action, reason, amount) => ({ action, metrics, metricsTitle, reason: [reason, ...explanation].join(' '), amount });
   const clamp = amount => Math.max(legal.min, Math.min(legal.max, amount));
 
   if (unopened && legal.raise && !legal.check) {
-    const position = dealer ? 'Jesteś na pozycji rozdającego.'
-      : playersBehind === 1 ? 'Po Tobie decyzję podejmie jeszcze jeden gracz.'
-      : playersBehind >= 2 && playersBehind <= 4 ? 'Po Tobie decyzję podejmą jeszcze ' + ['dwaj', 'trzej', 'czterej'][playersBehind - 2] + ' gracze.'
-      : 'Po Tobie decyzję podejmie jeszcze ' + playersBehind + ' graczy.';
+    const position = dealer ? l('dealer') : l('behind') + ' · ' + playersBehind + '.';
     const { high, low, suited } = handShape(cards);
-    const strength = high === low ? 'Zaczynasz już z parą.'
-      : high === 14 && suited ? 'Masz asa i szansę na najwyższy kolor.'
-      : high === 14 ? 'As może dać najwyższą parę.'
-      : suited ? 'Karty w tym samym kolorze mogą ułożyć kolor.'
-      : 'Dwie wysokie karty mogą dać mocną parę.';
     if (openingHand(cards, playersBehind)) {
+      const strength = high === low ? 'pair' : high === 14 ? (suited ? 'aceFlush' : 'ace') : suited ? 'suited' : 'high';
       const amount = clamp(Math.round(target * (strategy === 'small' ? 2 : 2.5)));
-      return result('Podbij do ' + amount, position + ' ' + strength + ' Przy tej liczbie rywali ręka mieści się w zakresie otwarcia. '
-        + 'Podbicie do ' + amount + ' może wygrać zakłady w ciemno od razu lub ograniczyć liczbę rywali.', amount);
+      return result(l('raiseTo', amount), [position, l(strength), l('inRange', amount)].join(' '), amount);
     }
     if (legal.call >= target || equity * realization < threshold) {
-      return result('Pas', position + ' ' + (high !== low && !suited && low <= 8
-        ? 'Niska druga karta osłabia rękę. Gdy trafisz parę z wyższą kartą, rywal z tą samą parą może wygrać dzięki lepszej drugiej karcie.'
-        : 'Przy tylu graczach z decyzją za Tobą tutor otwiera podbiciem z mocniejszymi rękami.'));
+      return result(t.fold, position + ' ' + l(high !== low && !suited && low <= 8 ? 'weak' : 'stronger'));
     }
-    return result('Sprawdź ' + legal.call, position + ' Wpłacony zakład w ciemno obniża dopłatę, a szacunek pokrywa jej koszt.');
+    return result(call, position + ' ' + l('discount'));
   }
 
   const raiseThreshold = Math.max(1 / (opponents + 1) + (strategy === 'small' ? .23 : .17), threshold + .20,
@@ -181,16 +155,13 @@ export function advise({
   if (legal.raise && equity >= raiseThreshold) {
     const size = strategy === 'small' ? .30 : strategy === 'exploit' ? .55 : .50;
     const amount = clamp(target + Math.round(pot * size));
-    return result(legal.check ? 'Obstaw ' + amount : 'Podbij do ' + amount,
-      'Zakład ma sens, jeśli sprawdzą go słabsze ręce. Według szacunku Twoja ręka ma tu dość przewagi.' + (strategy === 'small' ? ' Mniejszy rozmiar ogranicza wzrost puli.' : ''), amount);
+    return result(legal.check ? t.bet + ' ' + amount : l('raiseTo', amount),
+      l('value') + (strategy === 'small' ? ' ' + l('small') : ''), amount);
   }
-  if (legal.check) return result('Czekaj', 'Możesz zachować żetony i kontynuować rozdanie za darmo.');
+  if (legal.check) return result(t.check, l('free'));
   const adjusted = equity * realization;
-  const comparison = adjusted >= threshold
-    ? 'Przy tej cenie szacowany udział w puli wystarcza do sprawdzenia.'
-    : 'Przy tej cenie potrzeba większego udziału w puli, żeby sprawdzenie się opłaciło.';
+  const comparison = l(adjusted >= threshold ? 'enough' : 'insufficient');
   const adjustment = realization < 1 || threshold !== odds
-    ? ' Po uwzględnieniu dalszej gry porównuję ' + percent(adjusted) + ' z progiem ' + percent(threshold) + '.'
-    : '';
-  return result(adjusted >= threshold ? 'Sprawdź ' + legal.call : 'Pas', comparison + adjustment);
+    ? ' ' + l('adjust', percent(adjusted), percent(threshold)) : '';
+  return result(adjusted >= threshold ? call : t.fold, comparison + adjustment);
 }

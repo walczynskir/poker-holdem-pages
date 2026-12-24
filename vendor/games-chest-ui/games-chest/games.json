@@ -4,28 +4,60 @@
     "url": "https://rsudoku.pl/",
     "pl": "Sudoku (krok po kroku)",
     "en": "Sudoku (step by step)",
-    "icon": "sudoku-logo.svg"
+    "icon": "sudoku-logo.svg",
+    "de": "Sudoku (Schritt für Schritt)",
+    "es": "Sudoku (paso a paso)",
+    "fr": "Sudoku (pas à pas)",
+    "it": "Sudoku (passo dopo passo)",
+    "uk": "Sudoku (крок за кроком)",
+    "ar": "Sudoku (خطوة بخطوة)",
+    "hi": "Sudoku (कदम दर कदम)",
+    "zh-Hans": "Sudoku（循序渐进）"
   },
   {
     "id": "domino",
     "url": "https://domino.games-chest.com/",
     "pl": "Domino",
     "en": "Domino",
-    "icon": "domino-icon.png"
+    "icon": "domino-icon.png",
+    "de": "Domino",
+    "es": "Dominó",
+    "fr": "Domino",
+    "it": "Domino",
+    "uk": "Доміно",
+    "ar": "دومينو",
+    "hi": "डोमिनो",
+    "zh-Hans": "多米诺"
   },
   {
     "id": "eight-aces",
     "url": "https://eightaces.games-chest.com/",
     "pl": "Osiem Asów",
     "en": "Eight Aces",
-    "icon": "eightaces-icon.png"
+    "icon": "eightaces-icon.png",
+    "de": "Acht Asse",
+    "es": "Ocho ases",
+    "fr": "Huit as",
+    "it": "Otto assi",
+    "uk": "Вісім тузів",
+    "ar": "ثمانية آسات",
+    "hi": "आठ इक्के",
+    "zh-Hans": "八张王牌"
   },
   {
     "id": "garibaldka",
     "url": "https://garibaldka.games-chest.com/",
     "pl": "Garibaldka",
     "en": "Russian Bank",
-    "icon": "garibaldka-icon.png"
+    "icon": "garibaldka-icon.png",
+    "de": "Streitpatience",
+    "es": "Crapé",
+    "fr": "Crapette",
+    "it": "Crapette",
+    "uk": "Гарібальдка",
+    "ar": "طنج",
+    "hi": "दो खिलाड़ियों का सॉलिटेयर",
+    "zh-Hans": "双人接龙"
   },
   {
     "id": "piec-w-rzedzie",
