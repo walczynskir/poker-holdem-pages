@@ -1,8 +1,8 @@
 {
   "format": 1,
   "package": "@games-chest/ui",
-  "version": "1.18.2",
-  "revision": "da1e846263db832a13cc4a75ebe1ddd888064888",
+  "version": "1.18.3",
+  "revision": "1d8489ef9f274954a34be6047b397d3fa533dd22",
   "game": "poker",
   "modules": [
     "backup",
@@ -124,7 +124,7 @@
     "tropics.webp": "ab7eb54cb48351db5cd60eb44213585beacb22bb9ca61daca11e06f8f843389b",
     "new-game-button.css": "031d5b17eeb4f46e212fdd7f12b2583d20eff5c14401313cdb37165b6df1f092",
     "new-game-button.js": "48167b9e62577e56c7b35f45e85b3afe72a17399b9cdba8c7ba8fc3a919176fd",
-    "game-toolbar.css": "ac58b2bbc007991c3973a1bc59d3a51ca4f990acad0eb2c1ee9fd71277528404",
+    "game-toolbar.css": "43aa8febf2e7bd546fdeb8d722965f47b7b674c9c020f5215d3ff02e566643c9",
     "game-toolbar.js": "5195e6e0963446611153b407d5a0266b97e7484b07ff258a4148babcf84a03c4",
     "contrast-control.css": "e94b022a57d9235064b7b4f5bd96aef7499acc1e5d811b8e0f98aed4a35c3c63",
     "level-slider.css": "cb135d5e4a11c61ceecebc84779cd3b2c18da67db85f93395f8c0ebafe8905f0",
