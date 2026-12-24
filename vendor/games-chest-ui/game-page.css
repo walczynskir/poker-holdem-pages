@@ -203,18 +203,18 @@ body.gc-game-page[data-gc-page-fullscreen][data-gc-page-scroll="main"] { overflo
     --gc-page-gutter: max(var(--gc-page-fullscreen-inline-inset, 8px), env(safe-area-inset-left), env(safe-area-inset-right));
   }
 
-  .gc-game-page[data-gc-page-fullscreen][data-gc-page-toolbar="side"]:not([data-gc-page-orientation="portrait"]) > .gc-game-page__main {
+  .gc-game-page[data-gc-page-fullscreen][data-gc-page-toolbar="side"]:where(:not([data-gc-toolbar-floating])):not([data-gc-page-orientation="portrait"]) > .gc-game-page__main {
     grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
   }
 
-  .gc-game-page[data-gc-page-fullscreen][data-gc-page-toolbar="side"]:not([data-gc-page-orientation="portrait"]) .gc-game-toolbar {
+  .gc-game-page[data-gc-page-fullscreen][data-gc-page-toolbar="side"]:where(:not([data-gc-toolbar-floating])):not([data-gc-page-orientation="portrait"]) .gc-game-toolbar {
     flex-direction: column;
     justify-content: center;
     max-inline-size: 100px;
     align-self: center;
   }
 
-  .gc-game-page[data-gc-page-fullscreen][data-gc-page-toolbar="side"]:not([data-gc-page-orientation="portrait"]) .game-tools {
+  .gc-game-page[data-gc-page-fullscreen][data-gc-page-toolbar="side"]:where(:not([data-gc-toolbar-floating])):not([data-gc-page-orientation="portrait"]) .game-tools {
     justify-content: center;
     flex-wrap: wrap;
     max-inline-size: 100%;
@@ -230,4 +230,19 @@ body.gc-game-page[data-gc-page-fullscreen][data-gc-page-scroll="main"] { overflo
   margin-left: env(safe-area-inset-left);
   margin-right: env(safe-area-inset-right);
   max-inline-size: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+
+/* An opt-in overlay frees the toolbar track, including the short side layout. */
+.gc-game-page[data-gc-page-fullscreen][data-gc-toolbar-floating] > .gc-game-page__main {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.gc-game-page[data-gc-toolbar-floating] [data-gc-toolbar-anchor] {
+  position: relative;
+  min-block-size: 44px;
+  padding-inline-start: 50px;
+  box-sizing: border-box;
+}
+
+.gc-game-page[data-gc-page-fullscreen][data-gc-toolbar-floating] [data-gc-page-rail]:has(> [data-gc-page-part="board"]) {
+  grid-template-rows: minmax(0, 1fr);
 }

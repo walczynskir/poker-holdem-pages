@@ -301,8 +301,71 @@ function mountLandscapeControls(host, onError) {
   };
 }
 
+const toolbarCopy = {
+  pl: ['Belka w pełnym ekranie', 'Zawsze widoczna', 'Schowana w poziomie', 'Zawsze schowana', 'Pokaż belkę gry', 'Dotknij ☰, aby wysunąć belkę nad grą. Zamknij ją przez ×, dotknięcie poza belką lub przesunięcie w górę.'],
+  en: ['Full-screen toolbar', 'Always visible', 'Hidden in landscape', 'Always hidden', 'Show game toolbar', 'Tap ☰ to open the toolbar over the game. Tap × or outside the toolbar, or swipe up to close it.'],
+  de: ['Leiste im Vollbild', 'Immer sichtbar', 'Im Querformat ausblenden', 'Immer ausblenden', 'Spielleiste anzeigen', 'Mit ☰ öffnest du die Leiste über dem Spiel. Zum Schließen auf × oder daneben tippen oder nach oben wischen.'],
+  es: ['Barra en pantalla completa', 'Siempre visible', 'Oculta en horizontal', 'Siempre oculta', 'Mostrar barra de juego', 'Toca ☰ para abrir la barra sobre el juego. Para cerrarla, toca × o fuera de la barra, o desliza hacia arriba.'],
+  fr: ['Barre en plein écran', 'Toujours visible', 'Masquée en paysage', 'Toujours masquée', 'Afficher la barre de jeu', 'Touchez ☰ pour afficher la barre au-dessus du jeu. Pour la fermer, touchez × ou en dehors de la barre, ou balayez vers le haut.'],
+  it: ['Barra a schermo intero', 'Sempre visibile', 'Nascosta in orizzontale', 'Sempre nascosta', 'Mostra barra di gioco', 'Tocca ☰ per aprire la barra sopra il gioco. Per chiuderla, tocca × o fuori dalla barra oppure scorri verso l’alto.'],
+  uk: ['Панель у повноекранному режимі', 'Завжди видима', 'Схована в альбомній орієнтації', 'Завжди схована', 'Показати панель гри', 'Натисніть ☰, щоб відкрити панель поверх гри. Щоб закрити, натисніть × чи поза панеллю або проведіть угору.'],
+  ar: ['شريط الأدوات في ملء الشاشة', 'ظاهر دائمًا', 'مخفي في الوضع الأفقي', 'مخفي دائمًا', 'إظهار شريط اللعبة', 'اضغط على ☰ لإظهار الشريط فوق اللعبة. لإغلاقه اضغط على × أو خارج الشريط أو اسحب لأعلى.'],
+  hi: ['फ़ुल स्क्रीन में टूलबार', 'हमेशा दिखाएँ', 'लैंडस्केप में छिपाएँ', 'हमेशा छिपाएँ', 'गेम का टूलबार दिखाएँ', 'गेम के ऊपर टूलबार खोलने के लिए ☰ दबाएँ। बंद करने के लिए × या बाहर टैप करें या ऊपर स्वाइप करें।'],
+  'zh-Hans': ['全屏工具栏', '始终显示', '横屏时隐藏', '始终隐藏', '显示游戏工具栏', '点按 ☰ 在游戏上方打开工具栏。点按 × 或工具栏外部，或向上滑动即可关闭。']
+};
+
+function mountToolbarSetting(host, opener, onError) {
+  if (!host) return;
+  const toolbar = opener.closest('[data-gc-page-part="toolbar"]');
+  const game = host.dataset.gcSettingsToolbar;
+  if (!game || !toolbar) throw Error('Expected data-gc-settings-toolbar="game-id" and a game-page toolbar.');
+  const drawer = GamesChestToolbar.mountDrawer(toolbar);
+  const values = ['show', 'auto', 'hide'];
+  const key = 'games-chest-toolbar:' + game;
+  const doc = host.ownerDocument;
+  let value = values.includes(host.dataset.gcToolbarDefault) ? host.dataset.gcToolbarDefault : 'show';
+  try {
+    const saved = doc.defaultView.localStorage.getItem(key);
+    if (values.includes(saved)) value = saved;
+  } catch { /* The in-memory choice still works. */ }
+  let language;
+  const radio = mountSettingsRadio(host, {
+    id: 'gc-toolbar-mode', values,
+    onChange(next) {
+      value = next;
+      render(language);
+      try { doc.defaultView.localStorage.setItem(key, value); }
+      catch { onError(); }
+    }
+  });
+  const row = doc.createElement('div');
+  row.className = 'setting-row';
+  const note = doc.createElement('p');
+  note.className = 'setting-description';
+  note.id = 'gc-toolbar-mode-note';
+  note.hidden = true;
+  host.querySelector('.setting-caption > span').classList.add('setting-name');
+  row.dataset.gcInfoFor = note.id;
+  row.append(host.querySelector('.setting-caption'));
+  host.prepend(row);
+  host.append(note);
+  function render(lang) {
+    language = lang;
+    const [label, show, auto, hide, menu, help] = toolbarCopy[lang] ?? toolbarCopy.en;
+    const [, closeLabel, , timing] = copy[lang] ?? copy.en;
+    radio.render({ label, labels:[show, auto, hide], timing, value });
+    note.textContent = help;
+    drawer.render({ value, label:menu, closeLabel });
+  }
+  render(doc.documentElement.lang);
+  return render;
+}
+
 export function mountSettingsDialog(dialog, {
-  opener, onOpen, restoreFocus = () => opener.focus({ preventScroll: true }),
+  opener, onOpen, restoreFocus = () => {
+    if (opener.closest('[data-gc-page-part="toolbar"]') && globalThis.GamesChestToolbar) GamesChestToolbar.focus(opener);
+    else opener.focus({ preventScroll: true });
+  },
   bindInfo = true, undoRedo, backupScope, sharedWindow = false
 }) {
   const body = dialog.querySelector('.settings-body');
@@ -356,6 +419,9 @@ export function mountSettingsDialog(dialog, {
     };
   }
 
+  const renderToolbar = mountToolbarSetting(body.querySelector('[data-gc-settings-toolbar]'), opener, () => {
+    saveError.hidden = false;
+  });
   const renderSide = mountLandscapeControls(body.querySelector('[data-gc-settings-side]'), () => {
     saveError.hidden = false;
   });
@@ -387,6 +453,7 @@ export function mountSettingsDialog(dialog, {
     render(language) {
       const [title, close, undoLabel, timing, info, backupTitle, exportLabel, importLabel, error] = copy[language] ?? copy.en;
       renderSide?.(language, timing);
+      renderToolbar?.(language);
       if (heading.textContent !== title) heading.textContent = title;
       closeButton.setAttribute('aria-label', close);
       opener.setAttribute('aria-label', title);

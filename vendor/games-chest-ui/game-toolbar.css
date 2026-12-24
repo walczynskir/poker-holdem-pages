@@ -155,3 +155,71 @@
 .gc-toolbar-panel > button:focus-visible {
   outline-offset: -2px;
 }
+
+/* Drawer controls are outside the measured action group. */
+.gc-toolbar-toggle[hidden], .gc-toolbar-dismiss[hidden], .gc-toolbar-shade[hidden] { display: none !important; }
+.gc-toolbar-toggle, .gc-toolbar-dismiss {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--palette-control-line);
+  border-radius: var(--palette-control-radius);
+  background: var(--palette-paper);
+  color: var(--palette-ink);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.gc-toolbar-toggle {
+  position: fixed;
+  inset-block-start: max(4px, env(safe-area-inset-top));
+  inset-inline-start: var(--gc-page-gutter, 8px);
+  z-index: 31;
+  background: var(--palette-primary-bg);
+  color: var(--palette-primary-ink);
+  box-shadow: 0 2px 6px #0003;
+}
+[data-gc-toolbar-anchor] > .gc-toolbar-toggle {
+  position: absolute;
+  inset-block-start: calc(50% - 22px);
+  inset-inline-start: 0;
+}
+:is(.gc-toolbar-toggle, .gc-toolbar-dismiss) svg {
+  inline-size: 22px;
+  block-size: 22px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+  pointer-events: none;
+}
+.gc-toolbar-shade { position: fixed; inset: 0; z-index: 90; background: var(--palette-dialog-backdrop); touch-action: none; }
+.gc-game-page[data-gc-toolbar-floating] .gc-game-page__main > .gc-game-toolbar {
+  position: fixed;
+  z-index: 91;
+  inset: max(4px, env(safe-area-inset-top)) 0 auto;
+  box-sizing: border-box;
+  inline-size: calc(100% - 2 * var(--gc-page-gutter));
+  max-inline-size: var(--gc-page-fullscreen-max-width, 100%);
+  margin: 0 auto;
+  padding: 0;
+  background: var(--palette-paper);
+  color: var(--palette-ink);
+  border-radius: var(--palette-game-panel-radius);
+  box-shadow: 0 0 0 4px var(--palette-paper), 0 6px 16px #0005;
+  touch-action: pan-x;
+}
+[data-gc-toolbar-floating]:not([data-gc-toolbar-open]) .gc-game-toolbar { visibility: hidden; pointer-events: none; }
+[data-gc-toolbar-floating] .gc-game-toolbar > .game-tools { margin-inline-start: auto; }
+[data-gc-toolbar-open] .gc-toolbar-panel {
+  max-block-size: calc(100dvh - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-gc-toolbar-open] .gc-game-toolbar { animation: gc-toolbar-enter 165ms ease-out; }
+  @keyframes gc-toolbar-enter { from { transform: translateY(calc(-100% - 16px)); } }
+}
+.gc-game-page:dir(rtl) .gc-game-toolbar:dir(ltr) > .gc-toolbar-dismiss { order: 1; }

@@ -118,7 +118,9 @@ a{color:var(--accent)}
 .rotate-table {text-align:center;background:var(--gc-theme-panel);color:var(--gc-theme-panel-ink);padding:2rem 1rem}
 @media (orientation:portrait) {
   .rotate-table {display:grid;justify-items:center;gap:1rem}
-  #play-area :is(.table,.decision,#moves,#raise-panel,#next-panel) {display:none}
+  #play-area :is(.table,.decision > :not(.gc-toolbar-toggle),#moves,#raise-panel,#next-panel) {display:none}
+  #play-area .decision:has(.gc-toolbar-toggle:not([hidden])) {position:absolute;inset:0 auto auto 0}
+  #play-area {position:relative}
 }
 @media (max-width:710px) {
   .seat,.hero {grid-template-columns:36px minmax(0,1fr) calc(var(--rival-size)*1.46);padding:2px}

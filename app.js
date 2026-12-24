@@ -1,10 +1,10 @@
-import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.15.0-85c30b876e3b';
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.15.0-85c30b876e3b';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.15.0-85c30b876e3b';
-import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.15.0-85c30b876e3b';
+import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.18.0-3e01e762e8a9';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.18.0-3e01e762e8a9';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.18.0-3e01e762e8a9';
+import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.18.0-3e01e762e8a9';
 import { copy, languageNames, rules } from './strings.js';
-import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.15.0-85c30b876e3b';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.15.0-85c30b876e3b';
+import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.18.0-3e01e762e8a9';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.18.0-3e01e762e8a9';
 import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
 import { chooseMove } from './bot.js';
 import { advise, openingHand } from './advisor.js?v=0.5.0';
