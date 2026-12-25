@@ -521,7 +521,7 @@ function renderHandTransition() {
   $('raise-open').setAttribute('aria-expanded', 'false');
   for (const id of ['fold', 'call', 'raise-open']) $(id).disabled = true;
   renderCoach();
-  if (!$('coach-dialog').open && !portrait.matches && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+  if (!$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     timer = setTimeout(() => {
       counts.shift();
       if (!counts.length) handTransition = null;
@@ -561,7 +561,7 @@ function render() {
   $('raise-open').disabled = !legal?.raise;
   $('call').textContent = legal?.check ? t('check') : legal ? t('call') + ' ' + number(legal.call) : t('call');
   $('raise-open').textContent = legal?.check ? t('bet') : t('raise');
-  if (!$('coach-dialog').open && !portrait.matches && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+  if (!$('coach-dialog').open && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     const botActions = actions(game);
     const delay = botActions.call ? 800 + Math.random() * 650 : 650 + Math.random() * 450;
     timer = setTimeout(() => {
@@ -901,15 +901,24 @@ $('coach-open').onclick = () => {
 coachDialog.onclose = () => {
   if (game.turn > 0 || handTransition) render();
 };
+// Keep the same table and hand mounted when the device changes orientation.
+function layoutTable() {
+  const compact = fullscreen || portrait.matches;
+  $('table-stage').classList.toggle('table-only', compact);
+  if (compact) coachWindow.body.append(coach);
+  else {
+    coachDialog.close();
+    coachDialog.after(coach);
+  }
+}
+portrait.addEventListener('change', layoutTable);
+layoutTable();
 bindGamePageFullscreen(page, {
   button: $('fullscreen'),
+  lockLandscape: () => true,
   onChange(active) {
     fullscreen = active;
-    if (active) coachWindow.body.append(coach);
-    else {
-      coachDialog.close();
-      coachDialog.after(coach);
-    }
+    layoutTable();
     refreshInterface();
   },
 });
@@ -999,8 +1008,3 @@ for (const [kind, url] of Object.entries($('game-entry').dataset)) {
   if (kind === 'pwaUpdate') script.dataset.versionUrl = 'version.json';
   document.head.append(script);
 }
-
-portrait.addEventListener('change', () => {
-  if (portrait.matches) clearTimeout(timer);
-  else if (handTransition || game.turn > 0) render();
-});

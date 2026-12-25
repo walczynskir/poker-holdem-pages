@@ -45,15 +45,6 @@ const settingsCopy = {
 export const copy = Object.fromEntries(Object.entries(rows).map(([locale, row]) =>
   [locale, Object.fromEntries(keys.map((key, index) => [key, row[index]]))]));
 
-const rotate = {
-  pl: 'Obróć ekran poziomo, żeby zagrać.', en: 'Rotate to landscape to play.',
-  de: 'Zum Spielen ins Querformat drehen.', es: 'Gira la pantalla en horizontal para jugar.',
-  fr: 'Tournez l’écran en mode paysage pour jouer.', it: 'Ruota lo schermo in orizzontale per giocare.',
-  uk: 'Поверніть екран горизонтально, щоб грати.', ar: 'أدر الشاشة أفقيًا للعب.',
-  hi: 'खेलने के लिए स्क्रीन को क्षैतिज घुमाएँ।', 'zh-Hans': '请横屏游玩。'
-};
-for (const locale of Object.keys(copy)) copy[locale].rotate = rotate[locale];
-
 Object.keys(languageNames).forEach((locale, index) => {
   for (const [key, values] of Object.entries(settingsCopy)) copy[locale][key] = values[index];
 });
