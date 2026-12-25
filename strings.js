@@ -24,6 +24,9 @@ const rows = {
 
 // Same locale order as languageNames.
 const settingsCopy = {
+  potPart: "puli|pot|Pot|bote|pot|piatto|банку|الوعاء|पॉट|底池".split("|"),
+  addChips: "Dokładasz|Add|Einsatz|Añades|Ajout|Aggiungi|Додаєш|تضيف|जोड़ें|追加".split("|"),
+  chipsLeft: "Zostaje|Left|Übrig|Quedan|Reste|Restano|Залишок|يتبقى|शेष|剩余".split("|"),
   coach: "Podpowiedzi|Hints|Tipps|Consejos|Conseils|Suggerimenti|Підказки|تلميحات|सुझाव|提示".split("|"),
   off: "Wyłączone|Off|Aus|Desactivados|Désactivés|Disattivati|Вимкнено|متوقفة|बंद|关闭".split("|"),
   approx: "GTO · przybliżenie|GTO · approximation|GTO · Näherung|GTO · aproximación|GTO · approximation|GTO · approssimazione|GTO · наближення|GTO · تقدير تقريبي|GTO · अनुमान|GTO · 近似策略".split("|"),

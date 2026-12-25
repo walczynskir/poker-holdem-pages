@@ -124,14 +124,6 @@ a{color:var(--accent)}
 html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 .moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .moves button{padding-inline:.4em;overflow-wrap:anywhere}
-#raise-panel{display:grid;gap:8px;margin-top:8px;border:1px solid var(--edge);padding:8px;border-radius:12px}
-.bet-heading,.bet-slider,.bet-submit{display:flex;align-items:center;gap:8px}
-.bet-heading{justify-content:space-between;flex-wrap:wrap}
-#bet-range{font-size:.84rem;color:var(--muted)}
-.bet-slider button{min-width:44px}
-#bet-slider{flex:1;min-width:0;padding:0;accent-color:var(--accent);background:transparent;border:0;cursor:pointer}
-.bet-submit{justify-content:flex-end;flex-wrap:wrap}
-#amount{inline-size:7rem;max-inline-size:100%}
 .next-panel{justify-content:flex-end;flex-wrap:wrap}
 .coach{border:1px solid var(--edge);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--paper)}
 .coach-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
@@ -298,10 +290,66 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 #coach-quick:empty {display:none}
 .table-only #proposal,
 .table-only .decision:has(#proposal:not([hidden])) #status {display:none}
-.table-only #raise-panel {
-  position:absolute;bottom:100%;inset-inline:8px;z-index:10;
-  background:var(--paper);color:var(--ink);box-shadow:0 6px 25px #0009;
-  max-height:72dvmin;overflow:auto;
-}
 .table-only #controls {position:relative}
 .table-only #storage-warning {position:absolute;bottom:100%;background:#711;color:white}
+
+/* Sizing replaces the actions so both the board and the hole cards stay visible. */
+#controls:has(#raise-panel:not([hidden])) {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  column-gap:6px;
+  align-items:center;
+}
+#controls:has(#raise-panel:not([hidden])) :is(#moves,#proposal,#status,#coach-open),
+#controls:has(#raise-panel:not([hidden])) .decision:not(:has(.gc-toolbar-toggle:not([hidden]))) {display:none}
+#controls:has(#raise-panel:not([hidden])) > :is(.coach,#storage-warning) {grid-column:1/-1}
+#controls #raise-panel {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(5em,.49fr);
+  grid-template-areas:"sizes sizes sizes" "confirm slider cancel";
+  gap:5px;
+  font-variant-numeric:tabular-nums;
+}
+#controls .decision:has(.gc-toolbar-toggle:not([hidden])) ~ #raise-panel {grid-column:2}
+#bet-presets {grid-area:sizes;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+#raise-panel button {cursor:pointer;line-height:1.1;min-width:0;padding:3px}
+#bet-presets button {display:grid;place-content:center;gap:2px}
+#bet-presets span {display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:.81em}
+#bet-presets svg {width:1em;height:1em}
+#bet-presets [aria-pressed=true] {
+  background:var(--palette-wash);
+  color:var(--palette-ink);
+  box-shadow:inset 0 0 0 2px var(--palette-accent);
+}
+#bet-presets [aria-pressed=true] strong::before {content:"✓ ";font-size:.8em}
+#bet-presets strong {font-variant-numeric:tabular-nums}
+#raise-panel :focus-visible {outline:2px solid currentColor;outline-offset:-4px}
+.bet-slider {grid-area:slider;display:flex;align-items:center;gap:5px;min-width:0}
+.bet-slider button {flex:0 0 44px;font-size:1.25em}
+#raise-panel #bet-slider {
+  flex:1;min-width:0;width:0;padding:0 4px;margin:0;
+  appearance:none;accent-color:var(--accent);background:var(--paper);border:0;cursor:pointer;
+}
+#bet-slider::-webkit-slider-runnable-track {height:5px;border-radius:4px;background:var(--muted)}
+#bet-slider::-webkit-slider-thumb {
+  appearance:none;width:22px;height:22px;margin-top:-8.5px;border-radius:50%;
+  border:2px solid var(--paper);background:var(--ink);
+}
+#raise-panel #amount {width:5em;min-width:0;padding-inline:3px;text-align:center;appearance:textfield}
+#amount::-webkit-inner-spin-button {appearance:none}
+#bet-confirm {grid-area:confirm;display:grid;place-content:center;gap:2px}
+#bet-confirm small {font-size:.78em}
+#bet-confirm.all-in {box-shadow:inset 0 0 0 2px currentColor}
+#bet-cancel {grid-area:cancel;overflow-wrap:anywhere}
+#controls #raise-panel:has(#bet-presets[hidden]) {grid-template-areas:"confirm confirm cancel"}
+@media (max-aspect-ratio: 1/1), (max-width:710px) {
+  #controls #raise-panel {grid-template-columns:minmax(0,1fr) minmax(0,1.34fr) minmax(4.85em,.5fr)}
+  #raise-panel #amount {width:4em}
+  #bet-presets span {font-size:.73em}
+  #bet-presets strong {font-size:.9em}
+  #bet-presets [aria-pressed=true] strong::before {content:none}
+  #bet-presets [aria-pressed=true] strong {text-decoration:underline}
+  #bet-confirm small {font-size:.72em}
+  #raise-panel #bet-cancel {font-size:.86em}
+}
