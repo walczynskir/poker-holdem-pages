@@ -42,8 +42,21 @@ const settingsCopy = {
   saveError: "Nie udało się zapisać kopii.|Could not save the backup.|Sicherung konnte nicht gespeichert werden.|No se pudo guardar la copia.|Impossible d’enregistrer la sauvegarde.|Impossibile salvare il backup.|Не вдалося зберегти копію.|تعذّر حفظ النسخة الاحتياطية.|बैकअप सहेजा नहीं जा सका।|无法保存备份。".split("|"),
 };
 
+const landscapePrompt = {
+  pl: 'Aby zagrać, włącz pełny ekran. Stół otworzy się w poziomie.',
+  en: 'Tap Fullscreen to play. The table will open in landscape.',
+  de: 'Tippe zum Spielen auf „Vollbild“. Der Tisch öffnet sich im Querformat.',
+  es: 'Activa la pantalla completa para jugar. La mesa se abrirá en horizontal.',
+  fr: 'Passez en plein écran pour jouer. La table s’affichera en mode paysage.',
+  it: 'Attiva lo schermo intero per giocare. Il tavolo si aprirà in orizzontale.',
+  uk: 'Увімкніть повноекранний режим для гри. Стіл відкриється горизонтально.',
+  ar: 'اضغط على زر ملء الشاشة للعب. ستظهر الطاولة بالوضع الأفقي.',
+  hi: 'खेलने के लिए फ़ुल स्क्रीन बटन दबाएँ। टेबल लैंडस्केप मोड में खुलेगी।',
+  'zh-Hans': '点击全屏按钮开始游戏，牌桌将横屏显示。'
+};
+
 export const copy = Object.fromEntries(Object.entries(rows).map(([locale, row]) =>
-  [locale, Object.fromEntries(keys.map((key, index) => [key, row[index]]))]));
+  [locale, { ...Object.fromEntries(keys.map((key, index) => [key, row[index]])), landscapePrompt: landscapePrompt[locale] }]));
 
 Object.keys(languageNames).forEach((locale, index) => {
   for (const [key, values] of Object.entries(settingsCopy)) copy[locale][key] = values[index];

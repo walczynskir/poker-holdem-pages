@@ -215,11 +215,36 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   --gc-page-fullscreen-inline-inset:0px;
   --gc-page-fullscreen-gap:0px;
 }
+#portrait-prompt {
+  display:grid;
+  justify-items:center;
+  gap:1rem;
+  padding:clamp(20px,5vh,48px) 1rem;
+  text-align:center;
+  color:var(--gc-theme-panel-ink);
+  background:var(--gc-theme-panel);
+}
+#portrait-instruction {max-inline-size:30ch;margin:0;text-wrap:balance}
+#enter-landscape {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.6rem;
+  min-height:48px;
+  padding:.65rem 1.3rem;
+  font:inherit;
+  font-weight:700;
+  background:var(--palette-paper);
+  color:var(--palette-ink);
+  border:1px solid currentColor;
+  border-radius:var(--palette-control-radius);
+  cursor:pointer;
+}
+#enter-landscape:focus-visible {outline:3px solid var(--gc-theme-panel-ink);outline-offset:3px}
 #table-stage.table-only {height:100%}
 @media (orientation:portrait) {
   /* Browsers without orientation lock still get the full landscape playfield. */
-  #play-area {position:relative;container-type:size;overflow:clip;height:max(540px,calc(100dvh - 60px))}
-  [data-gc-page-fullscreen] #play-area {height:auto}
+  [data-gc-page-fullscreen] #play-area {position:relative;container-type:size;overflow:clip}
   #table-stage.table-only {
     position:absolute;
     left:100%;

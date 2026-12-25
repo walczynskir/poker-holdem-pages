@@ -12,7 +12,7 @@
 <title>Texas Hold’em · Games Chest</title>
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-palettes.css?v=1.18.3-1d8489ef9f27">
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-theme-components.css?v=1.18.3-1d8489ef9f27">
-<link rel="stylesheet" href="style.css?v=0.12.0">
+<link rel="stylesheet" href="style.css?v=0.13.0">
 <script defer src="vendor/games-chest-ui/shared-welcome.js?v=1.18.3-1d8489ef9f27"></script>
 
 <script defer src="vendor/games-chest-ui/shared-preferences.js?v=1.18.3-1d8489ef9f27"></script>
@@ -57,7 +57,7 @@
 <script defer src="vendor/games-chest-ui/card-hand.js?v=1.18.3-1d8489ef9f27"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.18.3-1d8489ef9f27" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.18.3-1d8489ef9f27">
-<script id="game-entry" type="module" src="app.js?v=0.12.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.18.3-1d8489ef9f27" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.18.3-1d8489ef9f27"></script>
+<script id="game-entry" type="module" src="app.js?v=0.13.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.18.3-1d8489ef9f27" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.18.3-1d8489ef9f27"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="main">
@@ -82,6 +82,20 @@
   </div>
  </nav>
  <div id="play-area" aria-label="Texas Hold’em" tabindex="-1">
+ <section id="portrait-prompt" data-gc-game-panel data-gc-page-copy hidden>
+  <svg width="84" height="48" viewBox="0 0 84 48" fill="none" aria-hidden="true">
+   <rect x="2" y="2" width="80" height="44" rx="8" stroke="currentColor" stroke-width="2.5"/>
+   <path d="M75 18v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+   <path fill="currentColor" d="M40 9C36 15 27 19 27 26a7 7 0 0 0 12 5l-3 7h8l-3-7a7 7 0 0 0 12-5c0-7-9-11-13-17Z"/>
+  </svg>
+  <p id="portrait-instruction" data-copy="landscapePrompt"></p>
+  <button type="button" id="enter-landscape" aria-describedby="portrait-instruction">
+   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
+    <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+   </svg>
+   <span data-copy="fullscreen"></span>
+  </button>
+ </section>
  <div id="table-stage">
  <section class="table" dir="ltr" data-lesson-label="table" aria-label="Stół pokerowy" data-gc-game-panel>
   <div class="opponents" id="opponents"></div>
@@ -181,7 +195,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.12.0</span>
+    <span id="footer-version" translate="no">v0.13.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
