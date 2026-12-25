@@ -72,7 +72,7 @@ globalThis.GamesChestPlayingCard = (() => {
     const indexArt = format === 'trick' ? '<g class="gc-pc-corner">' + corner + '</g>' : corner;
     const center = format === 'trick' ? '<g class="gc-pc-art">' + art + '</g>' : art;
     node.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="0 0 100 148">' +
-      (hand ? art : center + indexArt + '<g transform="rotate(180 50 74)">' + indexArt + '</g>') + '</svg>');
+      (hand ? art : center + indexArt + '<g class="gc-pc-opposite" transform="rotate(180 50 74)">' + indexArt + '</g>') + '</svg>');
     if (portrait) {
       const file = new URL('court/' + portrait + '-' + suit + '.svg', assets);
       node.querySelector('image').setAttribute('href', file.href);

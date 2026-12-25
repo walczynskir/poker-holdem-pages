@@ -35,7 +35,8 @@ export function bindSettingsInfo(container) {
     button.setAttribute('aria-controls', row.dataset.gcInfoFor);
     const updateName = () => {
       const language = doc.documentElement.lang;
-      const name = (copy[language] ?? copy.en)[4] + ' · ' + caption.textContent.trim();
+      const label = caption.querySelector('.setting-name') ?? caption;
+      const name = (copy[language] ?? copy.en)[4] + ' · ' + label.textContent.trim();
       if (button.getAttribute('aria-label') !== name) button.setAttribute('aria-label', name);
     };
     updateName();

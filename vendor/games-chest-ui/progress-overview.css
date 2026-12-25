@@ -61,3 +61,46 @@ button.gc-progress-overview__trigger {
 }
 .gc-progress-overview__metrics dt { min-inline-size: 0; overflow-wrap: anywhere; }
 .gc-progress-overview__metrics dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.gc-win-rate {
+  border-block-start: 1px solid var(--palette-line);
+  padding-block-start: .8em;
+  margin-block-end: 1em;
+  overflow-wrap: anywhere;
+}
+.gc-win-rate__games {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25em .6em;
+}
+.gc-win-rate h3, .gc-win-rate h4 { margin: 0; font-size: 1em; }
+.gc-win-rate__heading strong { font-size: 1.25em; }
+.gc-win-rate__heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: .6em;
+}
+.gc-win-rate p { margin-block: .2em .7em; }
+.gc-win-rate__chart {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .5em;
+  margin-block-start: .4em;
+}
+.gc-win-rate__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: end;
+}
+.gc-win-rate__axis, .gc-win-rate__games { font-size: .85em; }
+.gc-win-rate__chart svg { display: block; inline-size: 100%; block-size: 5em; }
+.gc-win-rate__chart:dir(rtl) svg { transform: scaleX(-1); }
+.gc-win-rate__chart :is(path, polyline) { fill: none; vector-effect: non-scaling-stroke; }
+.gc-win-rate__chart path { stroke: var(--palette-control-line); }
+.gc-win-rate__chart polyline { stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.gc-win-rate__chart circle { fill: currentColor; }

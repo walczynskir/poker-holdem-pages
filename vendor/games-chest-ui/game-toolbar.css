@@ -196,9 +196,12 @@
   fill: none;
   pointer-events: none;
 }
+.gc-game-page[data-gc-page-fullscreen]:where(:not([data-gc-toolbar-floating])) .gc-game-toolbar {
+  background: transparent;
+}
+
 @media (orientation: portrait) {
   .gc-game-page[data-gc-page-fullscreen]:where(:not([data-gc-toolbar-floating], [data-gc-page-orientation="landscape"])) .gc-game-toolbar {
-    background: transparent;
     color: var(--gc-toolbar-ink);
     padding-block: 8px;
   }

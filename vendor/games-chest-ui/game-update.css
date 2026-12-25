@@ -32,10 +32,56 @@
   border-radius: var(--palette-control-radius, 7px);
   background: var(--update-text);
   color: var(--update-background);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font: inherit;
 }
 
 :root .game-update:not([hidden]) > button:focus-visible {
   outline: 2px solid var(--update-text);
   outline-offset: 2px;
+}
+
+.game-update > button > span {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.game-update > button > [aria-hidden] {
+  visibility: hidden;
+}
+
+.game-update > button > [data-busy]::after {
+  content: attr(data-busy);
+}
+
+:root .game-update:not([hidden]) > button:disabled {
+  opacity: .75;
+  cursor: progress;
+}
+
+.game-update > button > [aria-hidden]::before,
+.game-update > button:disabled > span:last-child::before {
+  content: "";
+  display: inline-block;
+  inline-size: .85em;
+  block-size: .85em;
+  margin-inline-end: .5em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  vertical-align: -.1em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-update > button:disabled > span:last-child::before {
+    animation: gc-update-spin .85s linear infinite;
+  }
+}
+
+@keyframes gc-update-spin {
+  to { transform: rotate(1turn); }
 }

@@ -22,6 +22,10 @@
   --rise: 3px;
   --space: calc(var(--w) * 1.18 + 4px);
 }
+/* Allow for both outer corners at ±6° and leave more of each full face visible. */
+.gc-card-hand[data-gc-full-faces][data-layout="fan"] .gc-hand-row {
+  --space: calc(var(--w) * 1.31);
+}
 .gc-card-hand .gc-hand-slot {
   position: absolute;
   display: block;
@@ -41,6 +45,8 @@
   transform: translateY(calc(var(--rise) * var(--gc-rise))) rotate(var(--gc-angle));
 }
 .gc-hand-slot .gc-playing-card { --gc-card-size: 100%; }
+/* A sliver of the inverted index would peek out from under the next card. */
+.gc-hand-slot:not(:last-child) .gc-pc-full .gc-pc-opposite { display: none; }
 .gc-hand-slot:not(:last-child) .gc-pc-hand > svg {
   opacity: 0;
 }

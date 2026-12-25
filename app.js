@@ -1,10 +1,10 @@
-import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.18.3-1d8489ef9f27';
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.18.3-1d8489ef9f27';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.18.3-1d8489ef9f27';
-import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.18.3-1d8489ef9f27';
-import { copy, languageNames, rules } from './strings.js?v=0.13.0';
-import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.18.3-1d8489ef9f27';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.18.3-1d8489ef9f27';
+import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.24.0-4b412a498737';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.24.0-4b412a498737';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.24.0-4b412a498737';
+import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.24.0-4b412a498737';
+import { copy, languageNames, rules } from './strings.js?v=0.13.1';
+import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.24.0-4b412a498737';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.24.0-4b412a498737';
 import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
 import { chooseMove } from './bot.js';
 import { lesson as message } from './lessons.js?v=0.10.2';
@@ -277,7 +277,7 @@ function seatPanel(seat) {
   const visible = seat === 0 || (game.showdown && !player.folded);
   if (seat === 0) {
     cards.style.setProperty('--gc-hand-size', 'var(--hand-size)');
-    GamesChestCardHand.render(cards, player.cards.map(cardData));
+    GamesChestCardHand.render(cards, player.cards.map(cardData), { face: 'full' });
   } else {
     cards.append(...player.cards.map(value => opponentCard(player.folded ? undefined : value, !player.folded && !visible)));
   }

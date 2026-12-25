@@ -9,16 +9,16 @@
     return difference !== -1 && version[difference] > baseline[difference];
   };
   const labels = {
-    pl: ['Dostępna aktualizacja', 'Odśwież grę', 'Aktualizowanie…', 'Spróbuj ponownie za chwilę.'],
-    en: ['Update available', 'Refresh game', 'Updating…', 'Try again in a moment.'],
-    de: ['Update verfügbar', 'Spiel neu laden', 'Wird aktualisiert…', 'Versuche es gleich noch einmal.'],
-    es: ['Actualización disponible', 'Recargar juego', 'Actualizando…', 'Inténtalo de nuevo en un momento.'],
-    fr: ['Mise à jour disponible', 'Recharger le jeu', 'Mise à jour…', 'Réessayez dans un instant.'],
-    it: ['Aggiornamento disponibile', 'Ricarica il gioco', 'Aggiornamento…', 'Riprova tra poco.'],
-    ar: ['يتوفر تحديث', 'إعادة تحميل اللعبة', 'جارٍ التحديث…', 'حاول مجددًا بعد قليل.'],
-    hi: ['अपडेट उपलब्ध है', 'गेम फिर से लोड करें', 'अपडेट हो रहा है…', 'कुछ देर में फिर कोशिश करें।'],
-    uk: ['Доступне оновлення', 'Перезавантажити гру', 'Оновлення…', 'Спробуйте ще раз за мить.'],
-    zh: ['有可用更新', '重新加载游戏', '正在更新…', '请稍后重试。']
+    pl: ['Dostępna aktualizacja', 'Aktualizuj', 'Aktualizowanie…', 'Spróbuj ponownie za chwilę.', 'Ponów'],
+    en: ['Update available', 'Update', 'Updating…', 'Try again in a moment.', 'Retry'],
+    de: ['Update verfügbar', 'Aktualisieren', 'Wird aktualisiert…', 'Versuche es gleich noch einmal.', 'Erneut versuchen'],
+    es: ['Actualización disponible', 'Actualizar', 'Actualizando…', 'Inténtalo de nuevo en un momento.', 'Reintentar'],
+    fr: ['Mise à jour disponible', 'Mettre à jour', 'Mise à jour…', 'Réessayez dans un instant.', 'Réessayer'],
+    it: ['Aggiornamento disponibile', 'Aggiorna', 'Aggiornamento…', 'Riprova tra poco.', 'Riprova'],
+    ar: ['يتوفر تحديث', 'تحديث', 'جارٍ التحديث…', 'حاول مجددًا بعد قليل.', 'إعادة المحاولة'],
+    hi: ['अपडेट उपलब्ध है', 'अपडेट करें', 'अपडेट हो रहा है…', 'कुछ देर में फिर कोशिश करें।', 'फिर कोशिश करें'],
+    uk: ['Доступне оновлення', 'Оновити', 'Оновлення…', 'Спробуйте ще раз за мить.', 'Повторити'],
+    zh: ['有可用更新', '更新', '正在更新…', '请稍后重试。', '重试']
   };
   const script = document.currentScript;
   const versionUrl = script.dataset.versionUrl;
@@ -32,6 +32,11 @@
   status.setAttribute('role', 'status');
   const button = document.createElement('button');
   button.type = 'button';
+  // Reserve the busy label's space before the first tap, including after a locale switch.
+  const reserve = document.createElement('span');
+  reserve.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span');
+  button.append(reserve, label);
   panel.append(status, button);
   document.querySelector('main').before(panel);
   let latest;
@@ -40,10 +45,12 @@
   let failed = false;
 
   function render() {
-    const [available, refresh, busy, retry] = labels[document.documentElement.lang.split('-')[0]] ?? labels.en;
+    const [available, update, busy, error, retry] = labels[document.documentElement.lang.split('-')[0]] ?? labels.en;
     panel.hidden = !newer(latest, current);
-    status.textContent = panel.hidden ? '' : updating ? busy : failed ? retry : available + ' · v' + latest.join('.');
-    button.textContent = refresh;
+    status.textContent = panel.hidden ? '' : failed ? error : available + ' · v' + latest.join('.');
+    reserve.dataset.busy = busy;
+    label.textContent = updating ? busy : failed ? retry : update;
+    button.setAttribute('aria-busy', String(updating));
     button.disabled = updating;
   }
 
@@ -53,7 +60,10 @@
     try {
       const response = await fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (!response.ok) return;
-      latest = parse((await response.json()).version);
+      const version = parse((await response.json()).version);
+      if (updating || !version) return;
+      if (newer(version, latest)) failed = false;
+      latest = version;
       render();
     } catch { /* Checking may fail while offline. */ }
     finally { checking = false; }
@@ -74,30 +84,85 @@
     });
   }
 
-  async function activateUpdate() {
+  async function activateUpdate(target) {
     const serviceWorker = navigator.serviceWorker;
     const registration = await serviceWorker?.getRegistration();
-    if (!registration) return;
-    const deadline = Date.now() + activationTimeout;
-    let updateError;
-    registration.update().catch(error => { updateError = error; });
-    // An installed update may already be waiting or start installing during update().
-    while (Date.now() < deadline) {
-      registration.waiting?.postMessage('game-update-activate');
-      const active = serviceWorker.controller;
-      if (active && newer(await workerVersion(active), current)) return;
-      if (updateError && !registration.installing && !registration.waiting) throw updateError;
-      await new Promise(resolve => setTimeout(resolve, 200));
+    if (!registration) {
+      if (serviceWorker?.controller || !navigator.onLine) throw new Error('Missing registration');
+      return; // Plain online page, no worker controlling navigation.
     }
-    throw new Error('Updated worker did not take control');
+
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    let wake;
+    let installing;
+    let fetching = true;
+    let updateError;
+    let deadline;
+    function changed() {
+      deadline = Date.now() + activationTimeout;
+      wake?.();
+    }
+    function watchInstall() {
+      installing = registration.installing;
+      installing?.addEventListener('statechange', changed, options);
+      changed();
+    }
+    function nextChange() {
+      // Reconcile missed transitions, including a tab returning from the background.
+      return new Promise(resolve => {
+        const timer = setTimeout(resolve, 1000);
+        wake = () => { clearTimeout(timer); resolve(); };
+      });
+    }
+    try {
+      serviceWorker.addEventListener('controllerchange', changed, options);
+      registration.addEventListener('updatefound', watchInstall, options);
+      watchInstall();
+      registration.update()
+        .catch(error => { updateError = error; })
+        .finally(() => { fetching = false; changed(); });
+      let requested;
+      let checked;
+      while (true) {
+        const controller = serviceWorker.controller;
+        if (controller && controller !== checked) {
+          const version = await workerVersion(controller);
+          if (controller !== serviceWorker.controller) continue;
+          if (version && !newer(target, version)) return;
+          if (version) checked = controller;
+        }
+        const waiting = registration.waiting;
+        if (waiting && waiting !== requested) {
+          waiting.postMessage('game-update-activate');
+          requested = waiting;
+          changed();
+        }
+        // Downloading the offline cache may take much longer than handover.
+        if (registration.installing) {
+          if (registration.installing !== installing) watchInstall();
+          deadline = Date.now() + activationTimeout;
+        } else if (!waiting && registration.active?.state !== 'activating') {
+          if (updateError) throw updateError;
+          if (installing?.state === 'redundant') throw new Error('Installation failed');
+        }
+        if (!fetching && Date.now() >= deadline && registration.active?.state !== 'activating') {
+          throw new Error('Updated worker did not take control');
+        }
+        await nextChange();
+      }
+    } finally {
+      events.abort();
+    }
   }
 
   button.addEventListener('click', async () => {
+    if (updating) return;
     updating = true;
     failed = false;
     render();
     try {
-      await activateUpdate();
+      await activateUpdate(latest);
       location.reload();
     } catch {
       updating = false;
