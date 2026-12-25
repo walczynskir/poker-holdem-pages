@@ -227,6 +227,23 @@ function actionLabel(player) {
   }
 }
 
+// The shared editor remains the source of custom portraits and the edit lock.
+function tablePortrait(seat) {
+  const portrait = make(editingLocked ? 'span' : 'button', 'table-portrait');
+  const chosen = avatarEditor.thumbnail(seat).querySelector('img');
+  if (chosen) portrait.append(chosen);
+  else portrait.style.backgroundPosition = (seat % 3) * 50 + '% ' + Math.floor(seat / 3) * 50 + '%';
+  if (!editingLocked) {
+    portrait.id = 'portrait-' + seat;
+    portrait.type = 'button';
+    portrait.setAttribute('aria-label', avatarEditor.label(seat));
+    portrait.setAttribute('aria-haspopup', 'dialog');
+    portrait.setAttribute('aria-controls', 'avatar-dialog');
+    portrait.onclick = () => avatarEditor.open(seat, '#' + portrait.id);
+  }
+  return portrait;
+}
+
 function seatPanel(seat) {
   const player = game.players[seat];
   const node = make('div', seat ? 'seat' : 'hero');
@@ -240,7 +257,7 @@ function seatPanel(seat) {
   }
   const status = won ? l('win') : actionLabel(player);
   const playerSeat = createPlayerSeat({
-    avatar: avatarEditor.avatar(seat), name: name(seat), value: number(player.stack),
+    avatar: tablePortrait(seat), name: name(seat), value: number(player.stack),
     shortName: seat && !names[seat] ? 'B' + seat : undefined,
     valueLabel: [number(player.stack), status].filter(Boolean).join(' · '),
     active: game.turn === seat, layout: 'grid', winner: won,
@@ -410,6 +427,7 @@ $('opening-chart').onclose = () => $('opening-chart-button').focus();
 function renderCoach() {
   const strategy = $('coach-strategy').value;
   const visible = !handTransition && game.turn === 0 && strategy !== 'off';
+  $('coach-quick').textContent = '';
   $('proposal').hidden = $('coach-result').hidden = !visible;
   $('lesson-restore').hidden = !mutedLessons.size;
   if (!visible) return;
@@ -463,7 +481,7 @@ function renderCoach() {
     adviceCache = { key: cacheKey, result: advise(view, strategy, language) };
   }
   const { action, metrics, metricsTitle, reason } = adviceCache.result;
-  $('coach-action').textContent = action;
+  $('coach-quick').textContent = $('coach-action').textContent = action;
   $('coach-numbers-title').textContent = metricsTitle;
   $('coach-numbers-note').hidden = unopened && legal.call >= game.target && legal.raise;
   $('coach-metrics').textContent = metrics;
@@ -493,7 +511,7 @@ function renderHandTransition() {
   $('raise-open').setAttribute('aria-expanded', 'false');
   for (const id of ['fold', 'call', 'raise-open']) $(id).disabled = true;
   renderCoach();
-  if (!portrait.matches && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+  if (!$('coach-dialog').open && !portrait.matches && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     timer = setTimeout(() => {
       counts.shift();
       if (!counts.length) handTransition = null;
@@ -511,7 +529,7 @@ function render() {
     return;
   }
   $('opponents').closest('.table').classList.toggle('four-across', game.players.length === 9);
-  const focusedAvatar = document.activeElement?.closest('.table .player-avatar-button');
+  const focusedAvatar = document.activeElement?.closest('.table .table-portrait');
   $('opponents').replaceChildren(...game.players.slice(1).map((_, index) => seatPanel(index + 1)));
   $('hero').replaceChildren(seatPanel(0));
   if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
@@ -533,7 +551,7 @@ function render() {
   $('raise-open').disabled = !legal?.raise;
   $('call').textContent = legal?.check ? t('check') : legal ? t('call') + ' ' + number(legal.call) : t('call');
   $('raise-open').textContent = legal?.check ? t('bet') : t('raise');
-  if (!portrait.matches && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+  if (!$('coach-dialog').open && !portrait.matches && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     const botActions = actions(game);
     const delay = botActions.call ? 800 + Math.random() * 650 : 650 + Math.random() * 450;
     timer = setTimeout(() => {
@@ -861,10 +879,27 @@ newTableDialog.addEventListener('close', () => {
   if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value);
   else render();
 });
+const coachDialog = $('coach-dialog');
+const coach = document.querySelector('.coach');
+const coachWindow = GamesChestDialogWindow.mount(coachDialog, {
+  accentHeader: true, restoreFocus: () => $('coach-open').focus({ preventScroll: true })
+});
+$('coach-open').onclick = () => {
+  clearTimeout(timer);
+  coachWindow.open();
+};
+coachDialog.onclose = () => {
+  if (game.turn > 0 || handTransition) render();
+};
 bindGamePageFullscreen(page, {
   button: $('fullscreen'),
   onChange(active) {
     fullscreen = active;
+    if (active) coachWindow.body.append(coach);
+    else {
+      coachDialog.close();
+      coachDialog.after(coach);
+    }
     refreshInterface();
   },
 });
@@ -913,6 +948,9 @@ function refreshInterface() {
   toolbar.setAttribute('aria-label', t('toolbar'));
   $('board').setAttribute('aria-label', t('board'));
   for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t(node.dataset.copy);
+  coachWindow.render({ heading: t('coach'), closeLabel: t('close') });
+  $('coach-open').title = t('coach');
+  $('coach-open').setAttribute('aria-labelledby', 'coach-title coach-quick');
   $('fullscreen-label').textContent = t(fullscreen ? 'leave' : 'fullscreen');
   refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: currentTableStarted() });
   refreshHelp({ heading: t('help'), closeLabel: t('close') });
