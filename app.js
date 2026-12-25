@@ -205,12 +205,22 @@ function cardData(value) {
   return { id: value, rank, suit, label: rank + suit };
 }
 
-function card(value, covered = false) {
-  if (value === undefined && !covered) {
-    const empty = make('span', 'card empty');
-    empty.setAttribute('aria-hidden', 'true');
-    return empty;
-  }
+function emptyCard() {
+  const empty = make('span', 'card empty');
+  empty.setAttribute('aria-hidden', 'true');
+  return empty;
+}
+
+function renderBoard(count = game.board.length) {
+  $('board').replaceChildren(...Array.from({ length: 5 }, (_, index) => {
+    if (index >= count) return emptyCard();
+    const value = game.board[index];
+    return GamesChestPlayingCard.face(cardData(value), 'full');
+  }));
+}
+
+function opponentCard(value, covered) {
+  if (value === undefined) return emptyCard();
   return covered
     ? GamesChestPlayingCard.face({}, 'back')
     : GamesChestPlayingCard.face(cardData(value), 'hand', { exposed: true });
@@ -268,7 +278,7 @@ function seatPanel(seat) {
     cards.style.setProperty('--gc-hand-size', 'var(--hand-size)');
     GamesChestCardHand.render(cards, player.cards.map(cardData));
   } else {
-    cards.append(...player.cards.map(value => card(player.folded ? undefined : value, !player.folded && !visible)));
+    cards.append(...player.cards.map(value => opponentCard(player.folded ? undefined : value, !player.folded && !visible)));
   }
   node.append(playerSeat, cards);
   if (badges.childElementCount) node.append(badges);
@@ -504,7 +514,7 @@ function renderHandTransition() {
   const street = count === 0 ? 'preflop' : count === 3 ? 'flop' : count === 4 ? 'turn' : 'river';
   $('street').textContent = t(street);
   $('street-help').textContent = l(street);
-  $('board').replaceChildren(...Array.from({ length:5 }, (_, index) => card(index < count ? game.board[index] : undefined)));
+  renderBoard(count);
   $('status').textContent = status;
   $('status').classList.remove('result');
   $('raise-panel').hidden = true;
@@ -537,7 +547,7 @@ function render() {
   $('street-help').textContent = l(game.street);
   $('position-help').textContent = positionHelp(game);
   $('pot').textContent = t('pot') + ' ' + number(pot(game));
-  $('board').replaceChildren(...Array.from({length:5}, (_, index) => card(game.board[index])));
+  renderBoard();
   $('status').textContent = summary();
   $('status').classList.toggle('result', game.street === 'done');
   renderCoach();
