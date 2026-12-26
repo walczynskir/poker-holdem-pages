@@ -1,10 +1,10 @@
-import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.24.0-4b412a498737';
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.24.0-4b412a498737';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.24.0-4b412a498737';
-import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.24.0-4b412a498737';
-import { copy, languageNames, rules } from './strings.js?v=0.16.0';
-import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.24.0-4b412a498737';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.24.0-4b412a498737';
+import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.26.0-174fc5413ca7';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.26.0-174fc5413ca7';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.26.0-174fc5413ca7';
+import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.26.0-174fc5413ca7';
+import { copy, languageNames, rules } from './strings.js?v=0.18.0';
+import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.26.0-174fc5413ca7';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.26.0-174fc5413ca7';
 import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
 import { betScale, betSizes } from './bet-sizes.js?v=0.16.0';
 import { chooseMove } from './bot.js';
@@ -82,7 +82,14 @@ const name = seat => names[seat] || defaultName(seat);
 const editingKey = key + '.avatar-editing-locked';
 let editingLocked = false;
 try { editingLocked = storedProfile?.editingLocked ?? (localStorage.getItem(editingKey) === 'true'); } catch {}
+const avatarLabels = new Map([
+  ['Anuluj', 'cancel'], ['Zamknij', 'close'], ['Zapisz', 'saveAvatar'],
+  ['Nie udało się zapisać ustawień.', 'avatarSaveError']
+]);
 const avatarEditor = createAvatarEditor({
+  language: () => language,
+  translate: label => avatarLabels.has(label) ? t(avatarLabels.get(label)) : label,
+  defaultPortraits: true,
   storageKey: key + '.avatars', playerName: name, defaultName,
   getName: seat => names[seat] ?? '', onOpen: () => clearTimeout(timer), onSave: render, onClose: render,
   editing: {
@@ -242,9 +249,7 @@ function actionLabel(player) {
 // The shared editor remains the source of custom portraits and the edit lock.
 function tablePortrait(seat) {
   const portrait = make(editingLocked ? 'span' : 'button', 'table-portrait');
-  const chosen = avatarEditor.thumbnail(seat).querySelector('img');
-  if (chosen) portrait.append(chosen);
-  else portrait.style.backgroundPosition = (seat % 3) * 50 + '% ' + Math.floor(seat / 3) * 50 + '%';
+  portrait.append(...avatarEditor.thumbnail(seat).childNodes);
   if (!editingLocked) {
     portrait.id = 'portrait-' + seat;
     portrait.type = 'button';

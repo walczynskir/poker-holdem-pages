@@ -24,6 +24,8 @@ const rows = {
 
 // Same locale order as languageNames.
 const settingsCopy = {
+  saveAvatar: "Zapisz|Save|Speichern|Guardar|Enregistrer|Salva|Зберегти|حفظ|सहेजें|保存".split("|"),
+  avatarSaveError: "Nie udało się zapisać ustawień.|Could not save settings.|Einstellungen konnten nicht gespeichert werden.|No se pudieron guardar los ajustes.|Impossible d’enregistrer les paramètres.|Impossibile salvare le impostazioni.|Не вдалося зберегти налаштування.|تعذّر حفظ الإعدادات.|सेटिंग्स सहेजी नहीं जा सकीं।|无法保存设置。".split("|"),
   potPart: "puli|pot|Pot|bote|pot|piatto|банку|الوعاء|पॉट|底池".split("|"),
   addChips: "Dokładasz|Add|Einsatz|Añades|Ajout|Aggiungi|Додаєш|تضيف|जोड़ें|追加".split("|"),
   chipsLeft: "Zostaje|Left|Übrig|Quedan|Reste|Restano|Залишок|يتبقى|शेष|剩余".split("|"),

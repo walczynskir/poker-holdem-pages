@@ -1,4 +1,4 @@
-import { createAvatarFace, playerPortraits as portraits } from './player-avatar.js';
+import { createAvatarFace, playerPortraits as portraits, realisticPortraits } from './player-avatar.js';
 
 const avatarLanguages = ['en','de','es','fr','it','uk','ar','hi','zh'];
 const avatarCopy = {
@@ -11,6 +11,9 @@ const avatarCopy = {
   'Wybierz zdjęcie': ['Choose a photo','Foto auswählen','Elegir foto','Choisir une photo','Scegli una foto','Вибрати фото','اختر صورة','फ़ोटो चुनें','选择照片'],
   'Przywróć inicjał': ['Restore initial','Initiale wiederherstellen','Restaurar inicial','Rétablir l’initiale','Ripristina iniziale','Відновити ініціал','استعادة الحرف الأول','आद्याक्षर वापस लाएँ','恢复首字母'],
   'Nie udało się wczytać tego pliku. Spróbuj użyć JPG lub PNG.': ['Could not load this file. Try a JPG or PNG.','Diese Datei konnte nicht geladen werden. Versuche es mit JPG oder PNG.','No se pudo cargar el archivo. Prueba con JPG o PNG.','Impossible de charger ce fichier. Essaie un JPG ou un PNG.','Impossibile caricare il file. Prova con JPG o PNG.','Не вдалося завантажити файл. Спробуйте JPG або PNG.','تعذّر تحميل الملف. جرّب JPG أو PNG.','फ़ाइल लोड नहीं हो सकी। JPG या PNG आज़माएँ।','无法加载文件。请尝试 JPG 或 PNG。'],
+  'Portrety': ['Portraits','Porträts','Retratos','Portraits','Ritratti','Портрети','صور شخصية','चित्र','肖像'],
+  'Ilustracje': ['Illustrations','Illustrationen','Ilustraciones','Illustrations','Illustrazioni','Ілюстрації','رسوم','चित्रण','插画'],
+  'Portret': ['Portrait','Porträt','Retrato','Portrait','Ritratto','Портрет','صورة شخصية','चित्र','肖像'],
   'Smok': ['Dragon','Drache','Dragón','Dragon','Drago','Дракон','تنين','ड्रैगन','龙'],
   'Ninja': ['Ninja','Ninja','Ninja','Ninja','Ninja','Ніндзя','نينجا','निंजा','忍者'],
   'Detektyw': ['Detective','Detektiv','Detective','Détective','Detective','Детектив','محقق','जासूस','侦探'],
@@ -41,6 +44,10 @@ const editorMarkup = `<dialog id="avatar-dialog">
         </svg>
       </button>
     </div>
+    <div id="avatar-collections" role="group" hidden>
+      <button type="button" class="gc-dialog-button" data-avatar-copy="Portrety"></button>
+      <button type="button" class="gc-dialog-button" data-avatar-copy="Ilustracje"></button>
+    </div>
     <div id="avatar-presets" role="group"></div>
     <label for="avatar-file" data-avatar-copy="Wybierz zdjęcie"></label>
     <input type="file" id="avatar-file" accept="image/*,.heic,.heif">
@@ -62,7 +69,7 @@ const editorMarkup = `<dialog id="avatar-dialog">
 export function createAvatarEditor({
   storageKey: key, playerName, language = () => 'pl', translate = value => value,
   getName, defaultName, maxNameLength = 16, saveName, onSave, onOpen, onClose,
-  buttonPrefix = 'player-avatar-', editing, defaultPhotos = []
+  buttonPrefix = 'player-avatar-', editing, defaultPortraits = false, defaultPhotos = defaultPortraits ? realisticPortraits : []
 }) {
   document.body.insertAdjacentHTML('beforeend', editorMarkup);
   const $ = id => document.getElementById(id);
@@ -74,7 +81,7 @@ export function createAvatarEditor({
   } catch {}
   let photos = Array.from({ length: Math.max(entries.length, defaultPhotos.length) }, (_, index) => {
     const value = entries[index] ?? defaultPhotos[index];
-    return typeof value === 'string' && (value.startsWith('data:image/') || Object.hasOwn(portraits, value)) ? value : '';
+    return typeof value === 'string' && (value.startsWith('data:image/') || Object.hasOwn(portraits, value) || realisticPortraits.includes(value)) ? value : '';
   });
   let avatarPlayer = 0;
   let returnFocus;
@@ -121,7 +128,8 @@ export function createAvatarEditor({
     $('avatar-reset').disabled = !draftPhoto && !cropImage;
     for (const choice of $('avatar-presets').children) {
       choice.setAttribute('aria-pressed', String(choice.dataset.preset === draftPhoto));
-      choice.setAttribute('aria-label', t(portraits[choice.dataset.preset] ?? choice.dataset.preset));
+      const id = choice.dataset.preset;
+      choice.setAttribute('aria-label', portraits[id] ? t(portraits[id]) : t('Portret') + ' ' + (realisticPortraits.indexOf(id) + 1));
     }
     if (!cropImage) {
       $('avatar-preview').replaceChildren(face(avatarPlayer, draftPhoto));
@@ -211,7 +219,20 @@ export function createAvatarEditor({
     }
   };
 
-  $('avatar-presets').replaceChildren(...Object.keys(portraits).map(preset => {
+  const collections = $('avatar-collections');
+  const presets = $('avatar-presets');
+  collections.hidden = !defaultPortraits && !photos.some(id => realisticPortraits.includes(id));
+  function showCollection(realistic) {
+    collections.firstElementChild.setAttribute('aria-pressed', String(realistic));
+    collections.lastElementChild.setAttribute('aria-pressed', String(!realistic));
+    for (const choice of presets.children) {
+      choice.hidden = realisticPortraits.includes(choice.dataset.preset) !== realistic;
+    }
+  }
+  collections.firstElementChild.onclick = () => showCollection(true);
+  collections.lastElementChild.onclick = () => showCollection(false);
+  const ids = collections.hidden ? Object.keys(portraits) : [...realisticPortraits, ...Object.keys(portraits)];
+  presets.replaceChildren(...ids.map(preset => {
     const choice = document.createElement('button');
     choice.type = 'button';
     choice.dataset.preset = preset;
@@ -263,9 +284,10 @@ export function createAvatarEditor({
       $('avatar-editing-detail').textContent = avatarEditingText('detail', language());
     }
     resetDraft(photos[player] ?? '');
-    const presets = $('avatar-presets');
+    collections.setAttribute('aria-label', t('Gotowe awatary'));
+    showCollection(!collections.hidden && !Object.hasOwn(portraits, draftPhoto));
     presets.querySelector('[autofocus]')?.removeAttribute('autofocus');
-    const initialChoice = presets.querySelector('[aria-pressed="true"]') ?? presets.firstElementChild;
+    const initialChoice = presets.querySelector('[aria-pressed="true"]') ?? presets.querySelector("button:not([hidden])");
     initialChoice.setAttribute('autofocus', '');
     onOpen?.();
     windowView.open();

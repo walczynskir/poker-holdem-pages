@@ -3,7 +3,19 @@ export const playerPortraits = {
   astronaut: 'Astronauta', artist: 'Artysta', robot: 'Robot'
 };
 
+// Stable seat order and IDs share one offline asset (three rows of three).
+export const realisticPortraits = Object.freeze(Array.from({ length: 9 }, (_, i) => 'portrait-' + (i + 1)));
+
 export function createAvatarFace({ portraitOrPhoto, name, language = 'pl' }) {
+  const index = realisticPortraits.indexOf(portraitOrPhoto);
+  if (index >= 0) {
+    const face = document.createElement('span');
+    face.className = 'player-avatar-realistic';
+    face.setAttribute('aria-hidden', 'true');
+    face.style.backgroundImage = 'url("' + new URL('avatars/portraits.jpg', import.meta.url).href + '")';
+    face.style.backgroundPosition = (index % 3) * 50 + '% ' + Math.floor(index / 3) * 50 + '%';
+    return face;
+  }
   const portrait = Object.hasOwn(playerPortraits, portraitOrPhoto);
   const image = portrait || portraitOrPhoto?.startsWith('data:image/');
   const element = document.createElement(image ? 'img' : 'span');

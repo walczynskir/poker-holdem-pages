@@ -198,9 +198,10 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
   padding:0;
   border:0;
   border-radius:4px;
-  background: #192633 url("portraits.jpg") no-repeat;
-  background-size:300% 300%;
-  display:block;
+  background:#192633;
+  color:#fff;
+  display:grid;
+  place-items:center;
 }
 button.table-portrait {cursor:pointer}
 button.table-portrait::after {content:"";position:absolute;inset:calc((100% - max(100%,44px))/2)}

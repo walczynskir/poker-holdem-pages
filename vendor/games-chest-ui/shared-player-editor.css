@@ -136,6 +136,32 @@
 #avatar-file { display: block; max-inline-size: 100%; margin-block: 6px 12px; }
 #avatar-error:empty { display: none; }
 
+.player-avatar-realistic {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+  border-radius: inherit;
+}
+#avatar-collections:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#avatar-collections button { padding-inline: 4px; overflow-wrap: anywhere; min-inline-size: 0; }
+#avatar-collections [aria-pressed="true"] {
+  background: var(--gc-dialog-button-primary);
+  color: var(--gc-dialog-button-primary-ink);
+}
+#avatar-collections:not([hidden]) + #avatar-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  gap: 8px;
+}
+#avatar-collections:not([hidden]) + #avatar-presets button { inline-size: 54px; block-size: 54px; }
+#avatar-presets button[hidden] { display: none; }
+#avatar-presets .player-avatar-realistic { border-radius: 50%; }
 #avatar-presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-block: 10px; }
 #avatar-presets button { inline-size: 44px; padding: 3px; }
 #avatar-presets button[aria-pressed="true"] { outline: 2px solid var(--accent, #36745a); outline-offset: 1px; }

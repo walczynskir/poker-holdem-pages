@@ -59,12 +59,15 @@ globalThis.GamesChestCardHand = (() => {
     // Keep the selected number of tracks through the last trick and between deals.
     // Empty rows reserve the same responsive space without creating any controls.
     const two = layout === 'rows';
-    const full = face === 'full';
+    const shortHand = face === 'auto' && (cards.length === 2 || cards.length === 3);
+    const full = face === 'full' || shortHand;
     holder.toggleAttribute('data-gc-full-faces', full);
     holder.dataset.layout = two ? 'rows' : 'fan';
     const split = Math.ceil(cards.length / 2);
     const groups = two ? [cards.slice(0,split),cards.slice(split)] : [cards];
-    const max = Math.max(2, groups[0].length, two ? Math.ceil(capacity / 2) : capacity);
+    // A fixed deal capacity would cover the pips on the last few cards.
+    const reserved = two ? Math.ceil(capacity / 2) : capacity;
+    const max = Math.max(2, groups[0].length, shortHand ? 0 : reserved);
     holder.style.setProperty('--gc-gaps',max - 1);
     let focus;
     holder.replaceChildren(...groups.map(group => {
