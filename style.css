@@ -341,10 +341,25 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 #raise-panel :focus-visible {outline:2px solid currentColor;outline-offset:-4px}
 .bet-slider {grid-area:slider;display:flex;align-items:center;gap:5px;min-width:0}
 .bet-slider button {flex:0 0 44px;font-size:1.25em}
-#raise-panel #bet-slider {
-  flex:1;min-width:0;width:0;padding:0 4px;margin:0;
-  appearance:none;accent-color:var(--accent);background:var(--paper);border:0;cursor:pointer;
+.bet-track {
+  flex:1;min-width:0;position:relative;
+  background:var(--paper);color:var(--ink);border-radius:var(--palette-control-radius);
 }
+#raise-panel #bet-slider {
+  width:100%;height:44px;display:block;padding:0 4px;margin:0;
+  appearance:none;accent-color:var(--accent);background:transparent;border:0;cursor:pointer;
+}
+#raise-panel .bet-track:has(#bet-marks:not(:empty)) #bet-slider {padding-top:16px}
+/* Inset by track padding plus half the thumb so ticks line up with the thumb centre. */
+#bet-marks {
+  position:absolute;inset:2px 15px auto;pointer-events:none;
+  font-size:.75em;font-weight:650;line-height:1.1;
+}
+#bet-marks bdi {pointer-events:auto;cursor:pointer;user-select:none}
+#bet-marks span {position:absolute;white-space:nowrap;transform:translateX(-50%)}
+[dir=rtl] #bet-marks span {transform:translateX(50%)}
+#bet-marks span::after {content:"";display:block;width:2px;height:7px;background:currentColor;margin:1px auto 0}
+#bet-cancel [aria-hidden] {display:none}
 #bet-slider::-webkit-slider-runnable-track {height:5px;border-radius:4px;background:var(--muted)}
 #bet-slider::-webkit-slider-thumb {
   appearance:none;width:22px;height:22px;margin-top:-8.5px;border-radius:50%;
@@ -357,10 +372,13 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 #bet-custom.all-in {box-shadow:inset 0 0 0 2px currentColor}
 #bet-cancel {grid-area:cancel;overflow-wrap:anywhere}
 @media (max-aspect-ratio: 1/1), (max-width:710px) {
-  #controls #raise-panel {grid-template-columns:minmax(0,1fr) minmax(0,1.34fr) minmax(4.85em,.5fr)}
+  #controls #raise-panel {grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) 44px}
   #raise-panel #amount {width:4em}
   #bet-presets span {font-size:.73em}
   #bet-presets strong {font-size:.9em}
   #bet-custom small {font-size:.72em}
-  #raise-panel #bet-cancel {font-size:.86em}
+  .bet-slider {gap:4px}
+  #bet-marks {font-size:.68em}
+  #bet-cancel [aria-hidden] {display:block;font-size:1.5em}
+  #bet-cancel [data-copy] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }

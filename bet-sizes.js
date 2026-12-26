@@ -31,3 +31,32 @@ export function betSizes(game, suggested, format = String) {
     total, label, recommended: total === suggested
   }));
 }
+
+// Give each interval the same track length, even when the stack is very deep.
+// Using at least one slider step per chip keeps exact typed amounts reversible.
+export function betScale(min, max, capacity) {
+  const marks = [4, 10, 20, 50, 100, 200, 500]
+    .map(bb => bb * bigBlind)
+    .filter(total => total > min && total < max)
+    .slice(0, capacity);
+  const stops = [min, ...marks, max];
+  const stride = max - min;
+  const limit = (stops.length - 1) * stride;
+  function position(total) {
+    const end = stops.findIndex(value => value >= total);
+    if (end <= 0) return total > max ? limit : 0;
+    const start = stops[end - 1];
+    return Math.round((end - 1 + (total - start) / (stops[end] - start)) * stride);
+  }
+  function chips(value, snap = 0) {
+    if (value >= limit) return max;
+    const segment = value / stride;
+    const nearest = Math.round(segment);
+    if (nearest > 0 && nearest < stops.length - 1 && Math.abs(segment - nearest) <= snap) {
+      return stops[nearest];
+    }
+    const i = Math.floor(segment);
+    return stops[i] + Math.round((segment - i) * (stops[i + 1] - stops[i]));
+  }
+  return { marks, limit, position, chips };
+}
