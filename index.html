@@ -12,7 +12,7 @@
 <title>Texas Hold’em · Games Chest</title>
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-palettes.css?v=1.24.0-4b412a498737">
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-theme-components.css?v=1.24.0-4b412a498737">
-<link rel="stylesheet" href="style.css?v=0.14.0">
+<link rel="stylesheet" href="style.css?v=0.15.0">
 <script defer src="vendor/games-chest-ui/shared-welcome.js?v=1.24.0-4b412a498737"></script>
 
 <script defer src="vendor/games-chest-ui/shared-preferences.js?v=1.24.0-4b412a498737"></script>
@@ -57,7 +57,7 @@
 <script defer src="vendor/games-chest-ui/card-hand.js?v=1.24.0-4b412a498737"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.24.0-4b412a498737" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.24.0-4b412a498737">
-<script id="game-entry" type="module" src="app.js?v=0.14.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.24.0-4b412a498737" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.24.0-4b412a498737"></script>
+<script id="game-entry" type="module" src="app.js?v=0.15.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.24.0-4b412a498737" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.24.0-4b412a498737"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="main">
@@ -107,6 +107,7 @@
   <div id="hero"></div>
  </section>
  <div id="controls" class="controls">
+ <div class="bet-row">
  <div class="decision" data-gc-toolbar-anchor>
  <button id="coach-open" type="button" aria-haspopup="dialog" aria-controls="coach-dialog">
    <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -130,7 +131,7 @@
     <button id="bet-more" type="button" data-lesson-label="more">+</button>
     <input id="amount" type="number" step="1" inputmode="numeric" data-lesson-label="total chips" required>
    </div>
-   <button id="bet-confirm" type="submit" class="primary">
+   <button id="bet-custom" type="submit" class="primary">
     <strong id="bet-action"></strong>
     <small id="bet-cost" aria-live="polite"></small>
    </button>
@@ -139,6 +140,7 @@
   <div id="next-panel" class="next-panel" hidden>
    <button id="next" type="button" class="primary" data-copy="next">Następne rozdanie</button>
   </div>
+ </div>
   <dialog id="coach-dialog"></dialog>
   <section class="coach" data-gc-game-panel data-gc-page-copy aria-labelledby="coach-title">
    <div class="coach-heading">
@@ -194,7 +196,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.14.0</span>
+    <span id="footer-version" translate="no">v0.15.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>

@@ -115,6 +115,7 @@ a{color:var(--accent)}
 .decision {display:flex;align-items:baseline;justify-content:center;gap:0 1rem;flex-wrap:wrap;text-align:center}
 #proposal {margin:0}
 .controls {margin-top:4px}
+.bet-row {position:relative}
 .controls .coach {margin-top:12px}
 @media (max-width:710px) {
   .seat,.hero {--gc-player-avatar-size:34px;grid-template-columns:36px minmax(0,1fr) calc(var(--rival-size)*1.46);padding:2px}
@@ -167,8 +168,7 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 .description-red-suit { color: var(--palette-suit-red); }
 
 @media (orientation:landscape) and (max-height:520px) {
-  #controls {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:6px;align-items:center}
-  #controls > :is(.coach,form,#storage-warning) {grid-column:1/-1}
+  .bet-row {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:6px;align-items:center}
   .decision {align-self:start;align-items:center;gap:2px .5rem;line-height:1.15}
   #controls .moves button {padding-inline:3px}
   .table {padding-block:3px;row-gap:4px}
@@ -182,7 +182,7 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
     row-gap:3px;
   }
   .round {font-size:14px;margin-bottom:2px}
-  #controls {grid-template-columns: minmax(0, 4fr) minmax(0, 5fr)}
+  .bet-row {grid-template-columns: minmax(0, 4fr) minmax(0, 5fr)}
 }
 
 .table-portrait {
@@ -271,11 +271,14 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 .table-only .center {--board-size:min(8.7dvmax,18cqh,115px)}
 .table-only .seat {--rival-size:min(5.3dvmax,15cqh,58px)}
 .table-only .hero {--hand-size:min(7dvmax,18cqh,82px)}
-.table-only #controls {
+.table-only .bet-row {
   display:grid;
   grid-template-columns:minmax(0,2fr) minmax(0,3fr);
   gap:6px;
   align-items:center;
+}
+.table-only #controls {
+  position:relative;
   padding:4px 8px;
   margin:0;
 }
@@ -290,39 +293,50 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 #coach-quick:empty {display:none}
 .table-only #proposal,
 .table-only .decision:has(#proposal:not([hidden])) #status {display:none}
-.table-only #controls {position:relative}
 .table-only #storage-warning {position:absolute;bottom:100%;background:#711;color:white}
 
-/* Sizing replaces the actions so both the board and the hole cards stay visible. */
-#controls:has(#raise-panel:not([hidden])) {
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr);
-  column-gap:6px;
-  align-items:center;
-}
-#controls:has(#raise-panel:not([hidden])) :is(#moves,#proposal,#status,#coach-open),
-#controls:has(#raise-panel:not([hidden])) .decision:not(:has(.gc-toolbar-toggle:not([hidden]))) {display:none}
-#controls:has(#raise-panel:not([hidden])) > :is(.coach,#storage-warning) {grid-column:1/-1}
+/* Keep the action row in flow so opening the pop-up cannot resize the felt. */
+.bet-row:has(#raise-panel:not([hidden])) > :is(.decision,#moves) {visibility:hidden}
 #controls #raise-panel {
-  grid-column:1/-1;
+  position:absolute;
+  inset-inline:0;
+  bottom:0;
+  z-index:4;
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(5em,.49fr);
-  grid-template-areas:"sizes sizes sizes" "confirm slider cancel";
+  grid-template-areas:"custom slider cancel";
   gap:5px;
   font-variant-numeric:tabular-nums;
 }
-#controls .decision:has(.gc-toolbar-toggle:not([hidden])) ~ #raise-panel {grid-column:2}
-#bet-presets {grid-area:sizes;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+#bet-presets {
+  position:absolute;
+  bottom:100%;
+  inset-inline-end:0;
+  width:min(24.5%,18rem);
+  display:flex;
+  /* Smallest bet next to the opener, largest at the top. */
+  flex-flow:row-reverse wrap-reverse;
+  padding:4px;
+  gap:4px;
+  background:var(--paper);
+  border:1px solid var(--edge);
+  border-radius:var(--palette-control-radius);
+  box-shadow:0 -4px 16px #0006;
+}
+/* Leave the middle clear for five cards, their gaps and the table padding. */
+.table-only #bet-presets {width:min(calc(28% - 14px),18rem)}
+@media (prefers-reduced-motion:no-preference) {
+  #bet-presets {animation:open-sizes .14s ease-out}
+  @keyframes open-sizes {from {clip-path:inset(100% 0 0)} to {clip-path:inset(0)}}
+}
 #raise-panel button {cursor:pointer;line-height:1.1;min-width:0;padding:3px}
-#bet-presets button {display:grid;place-content:center;gap:2px}
+#bet-presets button {flex:1 0 calc(50% - 2px);display:grid;place-content:center;gap:2px;padding-inline:1px}
 #bet-presets span {display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:.81em}
 #bet-presets svg {width:1em;height:1em}
-#bet-presets [aria-pressed=true] {
-  background:var(--palette-wash);
-  color:var(--palette-ink);
-  box-shadow:inset 0 0 0 2px var(--palette-accent);
-}
-#bet-presets [aria-pressed=true] strong::before {content:"✓ ";font-size:.8em}
+#bet-presets .all-in {border:2px solid currentColor}
+#bet-presets .all-in:nth-child(odd) {grid-auto-flow:column;gap:.5em}
+#bet-presets .recommended {background:var(--palette-wash);box-shadow:inset 0 0 0 2px var(--accent)}
+#bet-presets button:active {background:var(--palette-primary-bg);color:var(--palette-primary-ink)}
 #bet-presets strong {font-variant-numeric:tabular-nums}
 #raise-panel :focus-visible {outline:2px solid currentColor;outline-offset:-4px}
 .bet-slider {grid-area:slider;display:flex;align-items:center;gap:5px;min-width:0}
@@ -338,18 +352,15 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 }
 #raise-panel #amount {width:5em;min-width:0;padding-inline:3px;text-align:center;appearance:textfield}
 #amount::-webkit-inner-spin-button {appearance:none}
-#bet-confirm {grid-area:confirm;display:grid;place-content:center;gap:2px}
-#bet-confirm small {font-size:.78em}
-#bet-confirm.all-in {box-shadow:inset 0 0 0 2px currentColor}
+#bet-custom {grid-area:custom;display:grid;place-content:center;gap:2px}
+#bet-custom small {font-size:.78em}
+#bet-custom.all-in {box-shadow:inset 0 0 0 2px currentColor}
 #bet-cancel {grid-area:cancel;overflow-wrap:anywhere}
-#controls #raise-panel:has(#bet-presets[hidden]) {grid-template-areas:"confirm confirm cancel"}
 @media (max-aspect-ratio: 1/1), (max-width:710px) {
   #controls #raise-panel {grid-template-columns:minmax(0,1fr) minmax(0,1.34fr) minmax(4.85em,.5fr)}
   #raise-panel #amount {width:4em}
   #bet-presets span {font-size:.73em}
   #bet-presets strong {font-size:.9em}
-  #bet-presets [aria-pressed=true] strong::before {content:none}
-  #bet-presets [aria-pressed=true] strong {text-decoration:underline}
-  #bet-confirm small {font-size:.72em}
+  #bet-custom small {font-size:.72em}
   #raise-panel #bet-cancel {font-size:.86em}
 }

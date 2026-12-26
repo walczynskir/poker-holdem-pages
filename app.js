@@ -2,7 +2,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.24.0-4b412a498737';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.24.0-4b412a498737';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.24.0-4b412a498737';
-import { copy, languageNames, rules } from './strings.js?v=0.14.0';
+import { copy, languageNames, rules } from './strings.js?v=0.15.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.24.0-4b412a498737';
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.24.0-4b412a498737';
 import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
@@ -563,8 +563,9 @@ function render() {
   const callingAllIn = legal && legal.call === game.players[0].stack;
   $('call').textContent = legal?.check ? t('check') : legal
     ? t('call') + (callingAllIn ? ' All-in ' : ' ') + number(legal.call) : t('call');
-  $('raise-open').textContent = legal?.raise && legal.min === legal.max
-    ? 'All-in' : t(game.target ? 'raise' : 'bet');
+  const allInOnly = legal?.raise && legal.min === legal.max;
+  $('raise-open').textContent = allInOnly ? 'All-in · ' + number(legal.max) : t(game.target ? 'raise' : 'bet');
+  if (allInOnly) $('raise-open').removeAttribute('aria-expanded');
   if (!tableStage.hidden && !$('coach-dialog').open && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     const botActions = actions(game);
     const delay = botActions.call ? 800 + Math.random() * 650 : 650 + Math.random() * 450;
@@ -638,11 +639,8 @@ function syncBetControls() {
   betSlider.value = Number.isFinite(total) ? total : min;
   $('bet-less').disabled = betSlider.valueAsNumber <= min;
   $('bet-more').disabled = betSlider.valueAsNumber >= max;
-  for (const button of betPresets.children) {
-    button.setAttribute('aria-pressed', String(valid && Number(button.value) === total));
-  }
-  $('bet-confirm').disabled = !valid;
-  $('bet-confirm').classList.toggle('all-in', valid && total === max);
+  $('bet-custom').disabled = !valid;
+  $('bet-custom').classList.toggle('all-in', valid && total === max);
   $('bet-action').textContent = !valid ? l('total') : total === max ? 'All-in · ' + number(total)
     : game.target ? l('raiseTo', number(total)) : t('bet') + ' ' + number(total);
   $('bet-cost').textContent = valid
@@ -658,15 +656,15 @@ function setBet(value) {
 $('raise-open').onclick = () => {
   const legal = actions(game);
   if (!legal?.raise || game.turn !== 0 || handTransition) return;
+  if (legal.min === legal.max) return submit('raise', legal.max);
   for (const input of [amount, betSlider]) {
     input.min = legal.min;
     input.max = legal.max;
   }
   const suggested = $('coach-result').hidden ? undefined : adviceCache?.result.amount;
-  const fixed = legal.min === legal.max;
-  betPanel.querySelector('.bet-slider').hidden = betPresets.hidden = fixed;
-  betPresets.replaceChildren(...betSizes(game, suggested, number).map(({ total, label, recommended }) => {
-    const button = make('button', '');
+  const sizes = betSizes(game, suggested, number);
+  betPresets.replaceChildren(...sizes.map(({ total, label, recommended }) => {
+    const button = make('button', total === legal.max ? 'all-in' : '');
     button.type = 'button';
     button.value = total;
     const caption = label === 'pot' ? t('pot') : label === 'coach' ? ''
@@ -676,16 +674,17 @@ $('raise-open').onclick = () => {
     if (recommended) {
       const bulb = $('coach-open').querySelector('svg').cloneNode(true);
       title.prepend(bulb);
+      button.classList.add('recommended');
       button.setAttribute('aria-label', [t('coach'), caption, number(total)].filter(Boolean).join(' · '));
     }
     button.append(title, make('strong', '', number(total)));
-    button.onclick = () => setBet(total);
+    button.onclick = () => placeBet(total);
     return button;
   }));
   betPanel.hidden = false;
   $('raise-open').setAttribute('aria-expanded', 'true');
   setBet(suggested ?? legal.min);
-  (fixed ? $('bet-cancel') : betPresets.querySelector('[aria-pressed=true]')).focus({ preventScroll: true });
+  betPresets.firstElementChild.focus({ preventScroll: true });
 };
 betSlider.oninput = () => setBet(betSlider.valueAsNumber);
 amount.oninput = syncBetControls;
@@ -694,17 +693,20 @@ $('bet-less').onclick = () => setBet(betSlider.valueAsNumber - 1);
 $('bet-more').onclick = () => setBet(betSlider.valueAsNumber + 1);
 $('bet-cancel').onclick = cancelBet;
 betPanel.onkeydown = event => {
-  if (event.key === 'Enter' && event.target === amount) {
-    event.preventDefault();
-    if (amount.validity.valid) $('bet-confirm').focus();
-  } else if (event.key === 'Escape') {
+  if (event.key === 'Escape') {
     event.preventDefault();
     cancelBet();
   }
 };
+document.addEventListener('pointerdown', event => {
+  if (!betPanel.hidden && !betPanel.contains(event.target)) closeBet();
+});
+function placeBet(total) {
+  if (!betPanel.hidden && game.turn === 0 && !handTransition) submit('raise', total);
+}
 betPanel.onsubmit = event => {
   event.preventDefault();
-  if (!betPanel.hidden && game.turn === 0 && amount.validity.valid) submit('raise', amount.valueAsNumber);
+  if (amount.validity.valid) placeBet(amount.valueAsNumber);
 };
 $('next').onclick = () => {
   analytics.abandon();
