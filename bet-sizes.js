@@ -48,15 +48,23 @@ export function betScale(min, max, capacity) {
     const start = stops[end - 1];
     return Math.round((end - 1 + (total - start) / (stops[end] - start)) * stride);
   }
-  function chips(value, snap = 0) {
+  function chips(value) {
     if (value >= limit) return max;
     const segment = value / stride;
-    const nearest = Math.round(segment);
-    if (nearest > 0 && nearest < stops.length - 1 && Math.abs(segment - nearest) <= snap) {
-      return stops[nearest];
-    }
     const i = Math.floor(segment);
     return stops[i] + Math.round((segment - i) * (stops[i + 1] - stops[i]));
   }
-  return { marks, limit, position, chips };
+  function drag(value, width, previous) {
+    if (!marks.length || !width) return chips(value);
+    const segment = value / stride;
+    const nearest = Math.round(segment);
+    if (nearest <= 0 || nearest > marks.length) return chips(value);
+    // Let a finger wobble farther after capture. Keep room between adjacent
+    // marks even when the slider is narrow, and never attract the endpoints.
+    const spacing = width / (marks.length + 1);
+    const mark = stops[nearest];
+    const radius = previous === mark ? Math.min(22, spacing * .37) : Math.min(15, spacing * .27);
+    return Math.abs(segment - nearest) * spacing <= radius ? mark : chips(value);
+  }
+  return { marks, limit, position, chips, drag };
 }

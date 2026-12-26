@@ -6,7 +6,7 @@ import { copy, languageNames, rules } from './strings.js?v=0.20.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.26.0-174fc5413ca7';
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.26.0-174fc5413ca7';
 import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.22.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.22.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.23.0';
 import { chooseMove } from './bot.js?v=0.22.0';
 import { lesson as message } from './lessons.js?v=0.22.0';
 import { advise, openingHand } from './advisor.js?v=0.22.0';
@@ -646,7 +646,6 @@ const betPanel = $('raise-panel');
 const betPresets = $('bet-presets');
 const betMarks = $('bet-marks');
 let scale;
-let snapDistance;
 let trackWidth;
 
 function layoutBetSlider() {
@@ -657,7 +656,6 @@ function layoutBetSlider() {
   scale = betScale(Number(amount.min), Number(amount.max), capacity);
   betSlider.max = scale.limit;
   const segments = scale.marks.length + 1;
-  snapDistance = Math.min(.25, 10 * segments / Math.max(1, trackWidth));
   betMarks.replaceChildren(...scale.marks.map((total, index) => {
     const mark = make('span', '');
     const label = make('bdi', '', number(total / bigBlind) + ' BB');
@@ -692,6 +690,9 @@ function syncBetControls() {
   const cost = total - hero.bet;
   betSlider.value = scale.position(Number.isFinite(total) ? total : min);
   const chips = scale.chips(betSlider.valueAsNumber);
+  scale.marks.forEach((mark, index) => {
+    betMarks.children[index].classList.toggle('selected', valid && total === mark);
+  });
   betSlider.setAttribute('aria-valuetext', number(chips) + ' ' + l('chips') + ' · ' + number(chips / bigBlind) + ' BB');
   $('bet-less').disabled = chips <= min;
   $('bet-more').disabled = chips >= max;
@@ -741,7 +742,20 @@ $('raise-open').onclick = () => {
   layoutBetSlider();
   betPresets.firstElementChild.focus({ preventScroll: true });
 };
-betSlider.oninput = () => setBet(scale.chips(betSlider.valueAsNumber, snapDistance));
+betSlider.oninput = () => setBet(scale.drag(betSlider.valueAsNumber, trackWidth, amount.valueAsNumber));
+// A native horizontal range can ignore vertical finger movement when the
+// fullscreen table is rotated 90°. The tick strip spans the thumb's travel.
+function slideRotated(event) {
+  if (!portrait.matches || betPanel.hidden || event.touches.length !== 1) return;
+  const { top, height } = betMarks.getBoundingClientRect();
+  if (!height) return;
+  event.preventDefault();
+  const fraction = Math.max(0, Math.min(1, (event.touches[0].clientY - top) / height));
+  const position = document.documentElement.dir === 'rtl' ? 1 - fraction : fraction;
+  setBet(scale.drag(position * scale.limit, height, amount.valueAsNumber));
+}
+betSlider.addEventListener('touchstart', slideRotated, { passive: false });
+betSlider.addEventListener('touchmove', slideRotated, { passive: false });
 function stepBet(delta) {
   setBet(scale.chips(betSlider.valueAsNumber) + delta);
 }

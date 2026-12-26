@@ -393,7 +393,7 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   background:var(--paper);color:var(--ink);border-radius:var(--palette-control-radius);
 }
 #raise-panel #bet-slider {
-  width:100%;height:44px;display:block;padding:0 4px;margin:0;
+  width:100%;height:44px;display:block;padding:0 4px;margin:0;touch-action:none;
   appearance:none;accent-color:var(--accent);background:transparent;border:0;cursor:pointer;
 }
 #raise-panel .bet-track:has(#bet-marks:not(:empty)) #bet-slider {padding-top:16px}
@@ -403,6 +403,11 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   font-size:.75em;font-weight:650;line-height:1.1;
 }
 #bet-marks bdi {pointer-events:auto;cursor:pointer;user-select:none}
+#bet-marks .selected bdi {
+  color:var(--palette-primary-ink);background:var(--palette-primary-bg);
+  box-shadow:0 0 0 2px var(--palette-primary-bg);border-radius:2px;
+}
+#bet-marks .selected::after {width:4px}
 #bet-marks span {position:absolute;white-space:nowrap;transform:translateX(-50%)}
 [dir=rtl] #bet-marks span {transform:translateX(50%)}
 #bet-marks span::after {content:"";display:block;width:2px;height:7px;background:currentColor;margin:1px auto 0}
