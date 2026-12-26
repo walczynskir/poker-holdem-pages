@@ -1,6 +1,7 @@
-import { lesson } from './lessons.js?v=0.17.0';
+import { responseRead } from './tendencies.js?v=0.19.0';
+import { lesson } from './lessons.js?v=0.19.0';
 import { copy } from './strings.js?v=0.16.0';
-import { bestHand, bigBlind, compare, ranks } from './engine.js';
+import { bestHand, bigBlind, compare, ranks } from './engine.js?v=0.19.0';
 
 const deck = Array.from({length:52}, (_, index) => index);
 const percent = value => Math.round(value * 100) + '%';
@@ -74,18 +75,22 @@ export function showdownEquity(cards, board, opponents, samples = 1024, ranges =
   return share / samples;
 }
 
-export function openingHand(cards, playersBehind) {
+export function openingHand(cards, playersBehind, style = 'base') {
   const { high, low, suited } = handShape(cards);
   if (playersBehind === 0) return false;
-  if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7);
+  const shift = style === 'wide' ? -1 : style === 'tight' ? 1 : 0;
+  if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7) + shift;
   if (high === 14) {
     const minimum = playersBehind <= 2 ? (suited ? 2 : 8)
       : playersBehind <= 4 ? (suited ? 7 : 10) : (suited ? 11 : 12);
-    return low >= minimum;
+    const step = suited ? (shift < 0 ? 4 : 2) : 1;
+    return low >= Math.min(12, minimum + shift * step);
   }
+  if (playersBehind <= 2 && style === 'tight') return high >= 12 && low >= 10;
+  if (playersBehind <= 2 && style === 'wide' && suited && high >= 11 && low >= 7) return true;
   if (playersBehind <= 2) return (high >= 11 && low >= 10) ||
     (suited && (high >= 13 || (high >= 8 && high - low <= 2)));
-  return suited && high >= 12 && low >= (playersBehind <= 4 ? 9 : 11);
+  return suited && high >= 12 && low >= (playersBehind <= 4 ? 9 : 11) + shift;
 }
 
 // A limp leaves the button and blinds free to fold, call or raise. Use separate
@@ -189,7 +194,19 @@ export function advise(view, strategy, language = 'pl') {
     const situation = { open: 'open', reraise: 'reraise', 'short-all-in': 'short' }[preflopStage];
     if (situation) explanation.unshift(l(situation));
   }
-  if (strategy === 'exploit') {
+  const opening = unopened && legal.raise && !legal.check;
+  let openingStyle = 'base';
+  if (strategy === 'exploit' && opening) {
+    const history = ranges.length ? ranges.map(r => r.profile) : profiles;
+    const read = responseRead(history, 'vsOpen');
+    if (history.length !== playersBehind || !read.enough) explanation.push(l('base'));
+    else if (canBetLater && Math.min(effectiveStack, legal.max) >= 10 * target &&
+        ranges.every(r => (r.stack ?? Infinity) >= 3 * target)) {
+      openingStyle = read.style;
+      if (openingStyle !== 'base') explanation.unshift(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
+      explanation.unshift(l('responses', read.folds, read.total, read.raises));
+    }
+  } else if (strategy === 'exploit') {
     const observed = (ranges.length ? ranges.map(range => range.profile) : profiles)
       .filter(profile => profile && profile.decisions >= 8);
     if (observed.length) {
@@ -211,19 +228,20 @@ export function advise(view, strategy, language = 'pl') {
     legal.call && stackRisk && Number.isFinite(effectiveStack) && l('cost', effectiveStack),
   ].filter(Boolean).join(' ');
   const metricsTitle = l(useOpeningChart ? 'raiseQ' : legal.call ? 'callQ' : 'estimate');
-  const result = (action, reason, amount) => ({ action, metrics, metricsTitle, reason: [reason, ...explanation].join(' '), amount });
+  const result = (action, reason, amount) => ({ action, metrics, metricsTitle, openingStyle, reason: [reason, ...explanation].join(' '), amount });
   const clamp = amount => Math.max(legal.min, Math.min(legal.max, amount));
 
-  if (unopened && legal.raise && !legal.check) {
+  if (opening) {
     const position = dealer ? l('dealer') : l('behind') + ' · ' + playersBehind + '.';
     const { high, low, suited } = handShape(cards);
-    if (openingHand(cards, playersBehind)) {
+    if (openingHand(cards, playersBehind, openingStyle)) {
       const strength = high === low ? 'pair' : high === 14 ? (suited ? 'aceFlush' : 'ace') : suited ? 'suited' : 'high';
       const amount = clamp(Math.round(target * (strategy === 'small' ? 2 : 2.5)));
       return result(l('raiseTo', amount), [position, l(strength), l('inRange', amount)].join(' '), amount);
     }
     if (legal.call >= target || equity * realization < threshold) {
-      return result(t.fold, position + ' ' + l(high !== low && !suited && low <= 8 ? 'weak' : 'stronger'));
+      const risk = high === 14 && suited ? 'aceRisk' : high !== low && !suited && low <= 8 ? 'weak' : 'stronger';
+      return result(t.fold, position + ' ' + l(risk));
     }
     return result(call, position + ' ' + l('discount'));
   }

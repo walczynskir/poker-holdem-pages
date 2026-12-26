@@ -1,3 +1,5 @@
+import { recordDecision } from './tendencies.js?v=0.19.0';
+
 export const ranks = '23456789TJQKA';
 export const suits = ['♣', '♦', '♥', '♠'];
 const rank = card => card % 13 + 2;
@@ -136,10 +138,34 @@ export function actions(game) {
   };
 }
 
+// The bot receives a snapshot without the deck or other players' cards.
+export function botView(game) {
+  return {
+    cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
+    target: game.target, legal: actions(game), pot: pot(game),
+    preflopStage: preflopContext(game).stage,
+    committed: game.players.some(p => !p.folded && p.stack === 0),
+    opponents: game.players.filter((p, seat) => seat !== game.turn && !p.folded && p.stack > 0)
+      .map(p => p.profile),
+    early: preflopPosition(game, game.turn) < game.players.length - 4
+  };
+}
+
 export function act(game, type, amount) {
   const legal = actions(game);
   if (!legal) return false;
   const seat = game.turn;
+  // Classify the price before a raise changes it. Only compare responses to
+  // ordinary opens, excluding overlimps, isolation raises and short all-ins.
+  let context = null;
+  if (legal.raise && legal.call) {
+    if (game.street !== 'preflop') {
+      if (game.target === game.minRaise) context = 'vsBet';
+    } else if (game.target <= 5 * bigBlind && preflopContext(game).stage === 'open' &&
+      game.preflopActions?.find(a => a.type !== 'fold')?.type === 'raise') {
+      context = 'vsOpen';
+    }
+  }
   const fullRaise = type === 'raise' && amount - game.target >= game.minRaise;
   const player = game.players[seat];
   if (type === 'fold') player.folded = true;
@@ -150,6 +176,7 @@ export function act(game, type, amount) {
     game.target = amount;
     post(player, amount - player.bet);
   } else return false;
+  if (legal.raise || legal.check) player.profile = recordDecision(player.profile, type, context);
   if (type === 'raise') {
     player.lastRaiseStreet = game.street;
     if (game.street === 'preflop') player.raisedPreflop = true;

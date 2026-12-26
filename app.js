@@ -5,11 +5,11 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.26.
 import { copy, languageNames, rules } from './strings.js?v=0.18.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.26.0-174fc5413ca7';
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.26.0-174fc5413ca7';
-import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
-import { betScale, betSizes } from './bet-sizes.js?v=0.16.0';
-import { chooseMove } from './bot.js';
-import { lesson as message } from './lessons.js?v=0.17.0';
-import { advise, openingHand } from './advisor.js?v=0.17.0';
+import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js?v=0.19.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.19.0';
+import { chooseMove } from './bot.js?v=0.19.0';
+import { lesson as message } from './lessons.js?v=0.19.0';
+import { advise, openingHand } from './advisor.js?v=0.19.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -398,6 +398,9 @@ function chartCode(first, second) {
 
 function renderOpeningGrid() {
   const behind = Number($('opening-position').value);
+  const group = chartView.playersBehind <= 2 ? 2 : chartView.playersBehind <= 4 ? 4 : 8;
+  const style = behind === group ? adviceCache.result.openingStyle : 'base';
+  const note = style === 'wide' ? l('openWide') : style === 'tight' ? l('openTight') : '';
   const heroCode = chartCode(...chartView.cards);
   const current = $('opening-chart-current');
   current.hidden = !chartView.unopened || !chartView.legal.call || chartView.legal.call >= chartView.target;
@@ -422,7 +425,7 @@ function renderOpeningGrid() {
     for (const col of values) {
       const sample = [row, row > col ? col : col + 13];
       const code = chartCode(...sample);
-      const raise = openingHand(sample, behind);
+      const raise = openingHand(sample, behind, style);
       const cell = line.insertCell();
       cell.textContent = raise ? '✓' : '—';
       cell.classList.toggle('opening-raise', raise);
@@ -431,7 +434,7 @@ function renderOpeningGrid() {
     }
   }
   grid.replaceChildren(head, body);
-  $('opening-chart-key').textContent = '✓ ' + t('raise') + ' · — ' + l('usuallyFold') + ' · ' + l('key', heroCode);
+  $('opening-chart-key').textContent = '✓ ' + t('raise') + ' · — ' + l('usuallyFold') + ' · ' + l('key', heroCode) + (note ? ' ' + note : '');
 }
 
 const chart = $('opening-chart');
@@ -583,9 +586,7 @@ function render() {
     const botActions = actions(game);
     const delay = botActions.call ? 800 + Math.random() * 650 : 650 + Math.random() * 450;
     timer = setTimeout(() => {
-      const move = chooseMove({ cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
-        target: game.target, legal: botActions, pot: pot(game), preflopStage: preflopContext(game).stage,
-        early: preflopPosition(game, game.turn) < game.players.length - 4 });
+      const move = chooseMove(botView(game));
       submit(...move);
     }, delay);
   }
@@ -609,12 +610,6 @@ function submit(type, amount) {
   if (!act(game, type, amount)) return;
   if (seat === 0) game.analyticsMarker = analytics.move(game.analyticsMarker, analyticsRound());
   if (previousStreet !== 'done' && game.street === 'done') appearance.hands++;
-  if (seat > 0 && (legal.raise || legal.check)) {
-    const player = game.players[seat];
-    player.profile ??= { decisions: 0, raises: 0 };
-    player.profile.decisions++;
-    if (type === 'raise') player.profile.raises++;
-  }
   if (game.street !== previousStreet) {
     const counts = [previousCount];
     if (game.showdown) counts.push(...[3, 4, 5].filter(count => count > previousCount));
