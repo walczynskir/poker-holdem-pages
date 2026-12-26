@@ -68,6 +68,26 @@ function post(player, amount) {
   player.total += paid;
 }
 
+function shuffle(items, random) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+// Keep private styles separate from the public profiles used by the tutor.
+// Seat zero is human. Older tables have no styles until their first restore.
+export function tableStyles(count, saved, random = Math.random) {
+  const styles = ['aggressive', 'neutral', 'defensive'];
+  if (Array.isArray(saved) && saved.length === count && saved.every(s => styles.includes(s))) {
+    return saved.slice();
+  }
+  const lineup = styles.slice();
+  while (lineup.length < count) lineup.push(styles[Math.floor(random() * styles.length)]);
+  return shuffle(lineup, random).slice(0, count);
+}
+
 export function deal(seats, previous, random = Math.random) {
   if (!Number.isInteger(seats) || seats < 2 || seats > 9) throw new RangeError('Expected 2–9 seats');
   const sameTable = previous?.players.length === seats;
@@ -77,10 +97,8 @@ export function deal(seats, previous, random = Math.random) {
     deck: Array.from({ length: 52 }, (_, index) => index), board: [], preflopActions: [],
     street: 'preflop', turn: null, minRaise: bigBlind, target: bigBlind, payouts: [], showdown: false
   };
-  for (let i = 51; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [game.deck[i], game.deck[j]] = [game.deck[j], game.deck[i]];
-  }
+  shuffle(game.deck, random);
+  game.botStyles = tableStyles(seats - 1, sameTable && previous.botStyles, random);
   game.players = Array.from({ length: seats }, (_, seat) => ({
     stack: (sameTable && previous.players[seat].stack) || buyIn,
     cards: [], bet: 0, total: 0, folded: false, actedAt: null, action: null,
@@ -141,6 +159,7 @@ export function actions(game) {
 // The bot receives a snapshot without the deck or other players' cards.
 export function botView(game) {
   return {
+    botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
     cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
     target: game.target, legal: actions(game), pot: pot(game),
     preflopStage: preflopContext(game).stage,

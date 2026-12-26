@@ -1,7 +1,8 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { bestHand } from './engine.js?v=0.20.0';
+import { bestHand } from './engine.js?v=0.22.0';
 
-export function chooseMove({ cards, board, target, legal, pot, preflopStage, opponents = [], committed = false, early = false }, random = Math.random) {
+export function chooseMove({ cards, board, target, legal, pot, preflopStage, opponents = [], committed = false, early = false, botStyle = 'neutral' }, random = Math.random) {
+  const aggression = botStyle === 'aggressive' ? 1 : botStyle === 'defensive' ? -1 : 0;
   const values = cards.map(card => card % 13 + 2).sort((a, b) => b - a);
   const suited = Math.floor(cards[0] / 13) === Math.floor(cards[1] / 13);
   const [high, low] = values;
@@ -25,9 +26,13 @@ export function chooseMove({ cards, board, target, legal, pot, preflopStage, opp
     bias = style === 'wide' ? .04 : style === 'tight' ? -.03 : 0;
     if (board.length) bias *= 2;
   }
-  if (legal.raise && estimate > threshold - bias && random() < .58 + 2 * bias) {
-    return ['raise', Math.min(legal.max, Math.max(legal.min, target + Math.round(pot * .45)))];
+  // Give styles more room when taking the initiative than when facing a raise.
+  const margin = firstBet ? (opening ? .055 : .085) : .025;
+  const raiseChance = .58 + .15 * aggression + 2 * bias;
+  if (legal.raise && estimate > threshold - bias - margin * aggression && random() < raiseChance) {
+    const size = opening && aggression > 0 ? 3 * target : target + Math.round(pot * (.45 + .15 * aggression));
+    return ['raise', Math.min(legal.max, Math.max(legal.min, size))];
   }
-  if (legal.check || estimate > .32 + .7 * (legal.call / (pot + legal.call))) return ['call'];
+  if (legal.check || estimate > .32 + .7 * (legal.call / (pot + legal.call)) - .04 * aggression) return ['call'];
   return ['fold'];
 }

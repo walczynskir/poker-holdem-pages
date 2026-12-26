@@ -5,11 +5,11 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.26.
 import { copy, languageNames, rules } from './strings.js?v=0.20.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.26.0-174fc5413ca7';
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.26.0-174fc5413ca7';
-import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js?v=0.20.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.20.0';
-import { chooseMove } from './bot.js?v=0.20.0';
-import { lesson as message } from './lessons.js?v=0.19.0';
-import { advise, openingHand } from './advisor.js?v=0.21.1';
+import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.22.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.22.0';
+import { chooseMove } from './bot.js?v=0.22.0';
+import { lesson as message } from './lessons.js?v=0.22.0';
+import { advise, openingHand } from './advisor.js?v=0.22.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -182,6 +182,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (saved?.players?.length >= 2 && saved.players.length <= 9 && ['preflop', 'flop', 'turn', 'river', 'done'].includes(saved.street)
     && Array.isArray(saved.payouts) && Array.isArray(saved.board)) {
+    saved.botStyles = tableStyles(saved.players.length - 1, saved.botStyles);
     game = saved;
     if (Number.isSafeInteger(saved.galleryHands) && saved.galleryHands >= 0) appearance.hands = saved.galleryHands;
   }
