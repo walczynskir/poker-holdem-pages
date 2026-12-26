@@ -94,8 +94,8 @@ a{color:var(--accent)}
 .community {--gc-index-size:calc(var(--board-size)*.4)}
 .seat.folded .cards {visibility:hidden}
 .cards:not(.gc-card-hand) { display:flex;justify-content:center;align-items:center }
-.seat .cards {--gc-card-size:var(--rival-size)}
-.seat .cards > * + * {margin-left:calc(-.38 * var(--rival-size))}
+.seat:not(.revealed) .cards {--gc-card-size:var(--rival-size)}
+.seat:not(.revealed) .cards > * + * {margin-left:calc(-.38 * var(--rival-size))}
 .stake {
   position:absolute;
   bottom:-3px;
@@ -125,20 +125,17 @@ a{color:var(--accent)}
 @media (max-width:710px) {
   .seat,.hero {--gc-player-avatar-size:34px;grid-template-columns:36px minmax(0,1fr) calc(var(--rival-size)*1.46);padding:2px}
   .hero {grid-template-columns:38px minmax(0,1fr) calc(var(--hand-size)*2)}
-  .seat .cards > * + * {margin-left:calc(-.54 * var(--rival-size))}
+  .seat:not(.revealed) .cards > * + * {margin-left:calc(-.54 * var(--rival-size))}
 }
 /* At showdown reserve a separate row for the result, beside both card faces. */
 .seat.revealed {
   --gc-player-avatar-size:clamp(22px,calc(var(--rival-size) * 1.48 - 1.6em),56px);
   grid-template-columns:calc(var(--gc-player-avatar-size) + 2px) minmax(0,1fr)
-    min(calc(2 * var(--rival-size) + 2px),calc(100% - var(--gc-player-avatar-size) - 3.75em - 2px));
+    min(calc(1.92 * var(--rival-size)),calc(100% - var(--gc-player-avatar-size) - 3.75em - 2px));
 }
 .seat.revealed .cards {
   grid-area:1 / 3 / 3 / 4;
-  gap:2px;
-  --gc-card-size:calc((100% - 2px) / 2);
 }
-.seat.revealed .cards > * + * {margin-left:0}
 .seat.revealed .stake {
   position:static;
   grid-area:2 / 1 / 3 / 3;

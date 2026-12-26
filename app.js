@@ -233,13 +233,6 @@ function renderBoard(count = game.board.length) {
   }));
 }
 
-function opponentCard(value, covered) {
-  if (value === undefined) return emptyCard();
-  return covered
-    ? GamesChestPlayingCard.face({}, 'back')
-    : GamesChestPlayingCard.face(cardData(value), 'full');
-}
-
 function actionLabel(player, street) {
   if (player.folded) return t('fold');
   if (player.stack === 0) return 'All-in' + (player.bet ? ' ' + number(player.bet) : '');
@@ -286,13 +279,13 @@ function seatPanel(seat, table) {
     active: table.turn === seat, layout: 'grid', winner: won,
   });
   const cards = make('div', 'cards');
-  const revealed = table.showdown && !player.folded;
-  if (seat === 0) {
-    cards.style.setProperty('--gc-hand-size', 'var(--hand-size)');
+  const revealed = seat !== 0 && table.showdown && !player.folded;
+  node.classList.toggle('revealed', revealed);
+  if (seat === 0 || revealed) {
+    cards.style.setProperty('--gc-hand-size', revealed ? 'min(var(--rival-size), 52cqw)' : 'var(--hand-size)');
     GamesChestCardHand.render(cards, player.cards.map(cardData), { face: 'full' });
   } else {
-    node.classList.toggle('revealed', revealed);
-    cards.append(...player.cards.map(value => opponentCard(player.folded ? undefined : value, !revealed)));
+    cards.append(...player.cards.map(() => player.folded ? emptyCard() : GamesChestPlayingCard.face({}, 'back')));
   }
   node.append(playerSeat, cards);
   if (badges.childElementCount) node.append(badges);
