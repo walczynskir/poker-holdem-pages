@@ -8,8 +8,8 @@ import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?
 import { act, actions, bigBlind, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js';
 import { betScale, betSizes } from './bet-sizes.js?v=0.16.0';
 import { chooseMove } from './bot.js';
-import { lesson as message } from './lessons.js?v=0.10.2';
-import { advise, openingHand } from './advisor.js?v=0.10.2';
+import { lesson as message } from './lessons.js?v=0.17.0';
+import { advise, openingHand } from './advisor.js?v=0.17.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -320,7 +320,7 @@ function nextCardQuestion(board) {
   return l('top', ranks[high].replace('T', '10'));
 }
 
-function renderTableLesson(view) {
+function renderTableLesson(view, advice) {
   const preflop = view.board.length === 0;
   currentLesson = preflop ? (view.unopened ? 'opening' : 'preflop-price') : game.street;
   const muted = mutedLessons.has(currentLesson);
@@ -338,7 +338,12 @@ function renderTableLesson(view) {
   $('table-lesson-title').textContent = t(game.street) + ' · ' + l(question);
   const context = $('table-lesson-context');
   const options = $('table-lesson-options');
-  if (preflop && view.unopened && !legal.check) {
+  if (advice.limp) {
+    $('table-lesson-title').textContent = t('preflop') + ' · ' + view.cards.map(card => cardData(card).label).join(' ');
+    colorDescriptionSuits($('table-lesson-title'));
+    context.textContent = advice.limp.context;
+    options.textContent = advice.limp.position;
+  } else if (preflop && view.unopened && !legal.check) {
     const [first, second] = view.cards;
     const shape = first % 13 === second % 13 ? l('pair')
       : Math.floor(first / 13) === Math.floor(second / 13) ? l('suited') : '';
@@ -473,7 +478,7 @@ function renderCoach() {
     return {
       preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
       current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
-      raiseLevel,
+      raiseLevel, stack: player.stack,
       early: preflopPosition(game, seat) < game.players.length - 4,
       profile: player.profile ?? null
     };
@@ -482,20 +487,23 @@ function renderCoach() {
     cards: hero.cards.slice(), board: game.board.slice(), opponents: rivals.length, playersBehind, bothBlindsBehind,
     legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
     preflopStage: preflop.stage, dealer: game.dealer === 0,
+    cutoff: game.dealer === 1 && game.players.length >= 4,
     effectiveStack: Math.min(hero.stack, Math.max(...rivals.map(player => player.stack))),
     canBetLater: legal.call < hero.stack && rivals.some(player => player.stack > 0)
   };
   chartView = view;
-  renderTableLesson(view);
   const cacheKey = JSON.stringify([language, strategy, view]);
   if (adviceCache?.key !== cacheKey) {
     $('coach-numbers').open = false;
     adviceCache = { key: cacheKey, result: advise(view, strategy, language) };
   }
-  const { action, metrics, metricsTitle, reason } = adviceCache.result;
+  renderTableLesson(view, adviceCache.result);
+  const { action, metrics, metricsTitle, reason, limp } = adviceCache.result;
+  $('coach-pick').textContent = l('proposal') + ' · ' + action;
   $('coach-quick').textContent = $('coach-action').textContent = action;
+  $('coach-numbers').hidden = !metrics;
   $('coach-numbers-title').textContent = metricsTitle;
-  $('coach-numbers-note').hidden = unopened && legal.call >= game.target && legal.raise;
+  $('coach-numbers-note').hidden = !!limp || (unopened && legal.call >= game.target && legal.raise);
   $('coach-metrics').textContent = metrics;
   $('coach-reason').textContent = reason;
   colorDescriptionSuits($('coach-reason'));
@@ -1047,7 +1055,6 @@ function refreshProgressView() {
   });
 }
 function refreshLessons() {
-  $('coach-numbers-title').textContent = l('estimate');
   const examples = {
     examplePrice: l('price', 40, 120, 160),
     exampleOdds: l('formula', 40, 160, '25%'),

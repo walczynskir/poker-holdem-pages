@@ -130,9 +130,15 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 .coach-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .coach-heading label{font-weight:650}
 #coach-strategy{block-size:44px;max-inline-size:100%}
+#coach-pick {display:none}
+#coach-dialog .coach:has(#coach-result:not([hidden])) #coach-pick {display:block}
+#coach-dialog .coach:has(#coach-result:not([hidden])) #coach-title {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+}
 #coach-result{border-top:1px solid var(--edge);margin-top:7px;padding-top:8px}
 #coach-action{color:var(--accent);}
 #coach-result p{margin:.32rem 0}
+#coach-reason {white-space:pre-line}
 #coach-result small{color:var(--muted)}
 
 .guide-heading,.guide-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}

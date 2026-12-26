@@ -1,6 +1,6 @@
-import { lesson } from './lessons.js?v=0.10.2';
-import { copy } from './strings.js?v=0.10.2';
-import { bestHand, compare } from './engine.js';
+import { lesson } from './lessons.js?v=0.17.0';
+import { copy } from './strings.js?v=0.16.0';
+import { bestHand, bigBlind, compare, ranks } from './engine.js';
 
 const deck = Array.from({length:52}, (_, index) => index);
 const percent = value => Math.round(value * 100) + '%';
@@ -88,13 +88,91 @@ export function openingHand(cards, playersBehind) {
   return suited && high >= 12 && low >= (playersBehind <= 4 ? 9 : 11);
 }
 
-export function advise({
-  cards, board, opponents, playersBehind, legal, pot, target, profiles = [], ranges = [],
-  unopened, dealer, inPosition = dealer || playersBehind === 0, effectiveStack = Infinity, canBetLater = true,
-  pendingRaise = playersBehind > 0, preflopStage
-}, strategy, language = 'pl') {
+// A limp leaves the button and blinds free to fold, call or raise. Use separate
+// isolation and overlimp ranges instead of pricing a showdown against every seat.
+function afterLimp(view, strategy, l, t, language) {
+  const { cards, legal, ranges = [], playersBehind, dealer, cutoff, pot, target,
+    effectiveStack = Infinity, inPosition = dealer || playersBehind === 0 } = view;
+  const callers = ranges.filter(range => range.preflop === 'call');
+  const count = callers.length || view.opponents - playersBehind;
+  // A committed opponent cannot be driven out. Keep the capped-pot calculation
+  // for all-ins and short raises instead of describing a normal isolation raise.
+  if (!(count > 0) || !legal.raise || view.canBetLater === false ||
+      legal.max < 2 * target || ranges.some(range => range.stack === 0)) return null;
+
+  const { high, low, suited } = handShape(cards);
+  const pair = high === low;
+  const ace = high === 14 && !pair;
+  const broadway = !pair && low >= 10;
+  const blind = legal.call < target;
+  const late = !blind && (dealer || cutoff || inPosition || playersBehind <= 3);
+  const base = strategy === 'small' ? 2.5 : 3;
+  const size = Math.min(legal.max, Math.max(legal.min, Math.round((base + count) * target)));
+  const callerStack = callers.length === 1 ? (callers[0].stack ?? Infinity) + target : Infinity;
+  const deep = Math.min(effectiveStack, legal.max, callerStack) >= 3 * size;
+  const premium = pair ? high >= 10 : (ace && low >= 12) || (high === 13 && low === 12 && suited);
+  const strong = pair ? high >= 8 : (ace && low >= 11) || (high === 13 && low === 12);
+  const playable = pair || (ace && suited) || broadway || (suited && high >= 6 && high - low <= 2);
+  const singleLate = count === 1 && late && deep;
+  const pressure = strategy === 'exploit' && ranges.some(range =>
+    range.preflop === 'wide' && range.profile?.decisions >= 8 &&
+    range.profile.raises / range.profile.decisions > .25);
+  const wider = singleLate && !pressure && strategy !== 'small' &&
+    (pair ? high >= 6 : suited && ((ace && low >= (dealer ? 5 : 8)) || (high >= 12 && low >= 11)));
+  const raise = premium || wider || (strong && deep && (count === 1 || late));
+  const call = strong || (playable && deep && (late || blind || playersBehind === 4)) ||
+    (blind && (ace || suited));
+  const action = raise ? l('raiseTo', size) : legal.check ? t.check
+    : call ? t.call + ' ' + legal.call : t.fold;
+  const position = cutoff ? l('cutoff') : dealer ? l('dealer') + ' ' + l('last')
+    : legal.check ? l('bb') : blind ? l('sb') : l('behind') + ' · ' + playersBehind + '.';
+  const context = count === 1 ? l('oneLimp', target) : l('manyLimps', count, target);
+  const reason = [];
+  const tips = [];
+  if (raise || call) {
+    reason.push(l(pair ? 'pair' : ace && suited ? 'aceFlush' : ace ? 'ace' : broadway ? 'high' : 'suited'));
+  }
+  if (raise) {
+    reason.push(l('isolate', size, pot));
+    if (legal.call && playable && !strong && deep) tips.push(l('limpAlternative', legal.call));
+  } else if (legal.check) {
+    reason.push(l('free'));
+  } else if (call) {
+    reason.push(l('seeFlop', legal.call));
+    if (view.pendingRaise ?? playersBehind > 0) reason.push(l('risk'));
+  } else {
+    reason.push(l(playable && playersBehind > 4 ? 'stronger' : 'limpFold'));
+  }
+  if (ace && low <= 11 && (raise || call)) tips.push(l('aceCaution', ranks[low - 2].replace('T', '10')));
+
+  const details = [];
+  if (raise && size === (base + count) * target) {
+    details.push(l('isoSize', base.toLocaleString(language), target, count, size));
+  }
+  if (raise && count === 1 && (callers[0]?.stack ?? Infinity) >= size - target) {
+    const extra = size - target;
+    details.push(l('isoPot', extra, pot + size - (target - legal.call) + extra));
+  } else if (!raise && legal.call) {
+    details.push(l('price', legal.call, pot, pot + legal.call));
+  }
+  return { action, amount: raise ? size : undefined, reason: [reason.join(' '), ...tips].join('\n'),
+    limp: { context, position }, metrics: details.join(' '),
+    metricsTitle: l(raise ? 'isoMath' : 'callQ') };
+}
+
+export function advise(view, strategy, language = 'pl') {
+  const {
+    cards, board, opponents, playersBehind, legal, pot, target, profiles = [], ranges = [],
+    unopened, dealer, inPosition = dealer || playersBehind === 0, effectiveStack = Infinity, canBetLater = true,
+    pendingRaise = playersBehind > 0, preflopStage
+  } = view;
   const l = (key, ...args) => lesson(language, key, ...args);
   const t = copy[language];
+  const calledBlind = preflopStage === 'limp' || ranges.some(range => range.preflop === 'call');
+  if (!board.length && target === bigBlind && calledBlind && !ranges.some(range => range.preflop === 'raise')) {
+    const advice = afterLimp(view, strategy, l, t, language);
+    if (advice) return advice;
+  }
   const call = t.call + ' ' + legal.call;
   const equity = showdownEquity(cards, board, opponents, 1024, ranges);
   const odds = legal.call ? legal.call / (pot + legal.call) : 0;
@@ -108,7 +186,7 @@ export function advise({
   if (futureStreets) explanation.push(l(inPosition ? 'last' : 'earlier'));
   if (raiseRisk) explanation.push(l('risk'));
   if (!board.length) {
-    const situation = { limp: 'limp', open: 'open', reraise: 'reraise', 'short-all-in': 'short' }[preflopStage];
+    const situation = { open: 'open', reraise: 'reraise', 'short-all-in': 'short' }[preflopStage];
     if (situation) explanation.unshift(l(situation));
   }
   if (strategy === 'exploit') {
