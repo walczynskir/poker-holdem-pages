@@ -117,7 +117,8 @@ let game = deal(6);
 let timer;
 let handTransition;
 let latestSeat = null;
-const validPace = value => [1, 2, 3, 5].includes(value);
+const paceSeconds = [1, 2, 3, 4, 5];
+const validPace = value => paceSeconds.includes(value);
 let botPace = validPace(storedProfile?.botPace) ? storedProfile.botPace : 2;
 const { catalogue } = GamesChestThemeGallery;
 const rewards = { garden: 10, tropics: 15, beach: 20, 'orange-grove': 25, copper: 35, 'starry-sky': 50 };
@@ -836,8 +837,16 @@ $('game-picker').addEventListener('close', render);
 $('game-picker-button').addEventListener('click', () => clearTimeout(timer));
 const settings = $('avatar-settings');
 const settingsButton = $('open-settings');
-const paceControl = $('bot-pace');
-paceControl.value = String(botPace);
+const paceSlider = GamesChestLevelSlider.mount($('bot-pace-setting'), { id: 'bot-pace' });
+function renderPaceSlider() {
+  const seconds = new Intl.NumberFormat(language, { style: 'unit', unit: 'second', unitDisplay: 'short' });
+  const label = make('span', 'setting-caption');
+  label.append(make('span', 'setting-name', t('botPace')), ' ', make('small', 'setting-timing', t('now')));
+  paceSlider.set({
+    label, value: botPace, help: t('botPaceNote'), helpLabel: t('help'),
+    levels: paceSeconds.map(value => ({ value, label: seconds.format(value) }))
+  });
+}
 const lockAvatarEditing = $('lock-avatar-editing');
 const settingsUI = mountSettingsDialog(settings, {
   sharedWindow: true,
@@ -852,13 +861,13 @@ const settingsUI = mountSettingsDialog(settings, {
 settingsUI.render(language);
 $('lock-avatar-editing-label').textContent = avatarEditingText('label', 'pl');
 $('lock-avatar-editing-note').textContent = avatarEditingText('detail', 'pl');
-paceControl.onchange = () => {
-  const next = Number(paceControl.value);
-  const saved = validPace(next) && saveProfile({ botPace: next });
+paceSlider.input.addEventListener('input', () => {
+  const next = paceSlider.value;
+  const saved = saveProfile({ botPace: next });
   if (saved) botPace = next;
-  paceControl.value = String(botPace);
+  else renderPaceSlider();
   settingsUI.showSaveResult(saved);
-};
+});
 lockAvatarEditing.onchange = () => {
   settingsUI.showSaveResult(saveEditingLock(lockAvatarEditing.checked));
   lockAvatarEditing.checked = editingLocked;
@@ -953,7 +962,6 @@ confirmSettingsImport.addEventListener('close', () => {
       contrast = next.contrast;
       editingLocked = next.editingLocked;
       botPace = next.botPace;
-      paceControl.value = String(botPace);
       names = next.names;
       mutedLessons = new Set(next.mutedLessons);
       $('coach-strategy').value = next.strategy;
@@ -1127,8 +1135,7 @@ function refreshInterface() {
   refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: currentTableStarted() });
   refreshHelp({ heading: t('help'), closeLabel: t('close') });
   $('help-rules').replaceChildren(...rules[language].map(text => make('p', '', text)));
-  const seconds = new Intl.NumberFormat(language, { style: 'unit', unit: 'second', unitDisplay: 'short' });
-  for (const option of paceControl.options) option.textContent = seconds.format(Number(option.value));
+  renderPaceSlider();
   settingsUI.render(language);
   $('lock-avatar-editing-label').textContent = avatarEditingText('label', language);
   $('lock-avatar-editing-note').textContent = avatarEditingText('detail', language);
