@@ -235,7 +235,7 @@ function opponentCard(value, covered) {
   if (value === undefined) return emptyCard();
   return covered
     ? GamesChestPlayingCard.face({}, 'back')
-    : GamesChestPlayingCard.face(cardData(value), 'hand', { exposed: true });
+    : GamesChestPlayingCard.face(cardData(value), 'full');
 }
 
 function actionLabel(player, street) {
@@ -284,12 +284,13 @@ function seatPanel(seat, table) {
     active: table.turn === seat, layout: 'grid', winner: won,
   });
   const cards = make('div', 'cards');
-  const visible = seat === 0 || (table.showdown && !player.folded);
+  const revealed = table.showdown && !player.folded;
   if (seat === 0) {
     cards.style.setProperty('--gc-hand-size', 'var(--hand-size)');
     GamesChestCardHand.render(cards, player.cards.map(cardData), { face: 'full' });
   } else {
-    cards.append(...player.cards.map(value => opponentCard(player.folded ? undefined : value, !player.folded && !visible)));
+    node.classList.toggle('revealed', revealed);
+    cards.append(...player.cards.map(value => opponentCard(player.folded ? undefined : value, !revealed)));
   }
   node.append(playerSeat, cards);
   if (badges.childElementCount) node.append(badges);
