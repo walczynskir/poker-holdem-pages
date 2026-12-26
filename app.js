@@ -9,7 +9,7 @@ import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, p
 import { betScale, betSizes } from './bet-sizes.js?v=0.20.0';
 import { chooseMove } from './bot.js?v=0.20.0';
 import { lesson as message } from './lessons.js?v=0.19.0';
-import { advise, openingHand } from './advisor.js?v=0.20.0';
+import { advise, openingHand } from './advisor.js?v=0.21.1';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -781,7 +781,41 @@ betPanel.onsubmit = event => {
   event.preventDefault();
   if (amount.validity.valid) placeBet(amount.valueAsNumber);
 };
-$('next').onclick = () => {
+const nextButton = $('next');
+let nextTouch;
+let dealTap;
+nextButton.onpointerdown = event => {
+  nextTouch = event.isPrimary && event.pointerType === 'touch'
+    ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+};
+nextButton.onpointercancel = () => { nextTouch = null; };
+nextButton.onpointerup = event => {
+  const start = nextTouch;
+  nextTouch = null;
+  if (!start || event.pointerId !== start.id) return;
+  const { clientX: x, clientY: y, timeStamp } = event;
+  if (Math.hypot(x - start.x, y - start.y) > 24 ||
+      !nextButton.contains(document.elementFromPoint(x, y))) return;
+  dealTap = { x, y, timeStamp };
+  // Some touch browsers omit click after a small slip within the button.
+  // Prefer the native click and recover only if it didn't advance this hand.
+  const completed = game;
+  requestAnimationFrame(() => {
+    if (game === completed && !tableStage.hidden && !document.querySelector('dialog[open]')) nextButton.click();
+  });
+};
+// The betting controls replace Next in the same spot. Ignore a repeat tap
+// there without delaying keyboard activation or a tap on a different action.
+$('moves').addEventListener('click', event => {
+  const tap = dealTap;
+  dealTap = null;
+  if (tap && event.detail && event.timeStamp - tap.timeStamp < 350 &&
+      Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 24) {
+    event.stopPropagation();
+  }
+}, true);
+nextButton.onclick = () => {
+  if (game.street !== 'done' || handTransition || $('next-panel').hidden) return;
   analytics.abandon();
   latestSeat = null;
   game = deal(game.players.length, game);

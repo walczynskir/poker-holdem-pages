@@ -179,7 +179,10 @@ export function advise(view, strategy, language = 'pl') {
     if (advice) return advice;
   }
   const call = t.call + ' ' + legal.call;
-  const equity = showdownEquity(cards, board, opponents, 1024, ranges);
+  // A full-price unopened decision uses only the opening chart. Don't hold
+  // up the deal simulating a showdown whose result is never displayed or used.
+  const useOpeningChart = unopened && legal.call >= target && legal.raise && !legal.check;
+  const equity = useOpeningChart ? null : showdownEquity(cards, board, opponents, 1024, ranges);
   const odds = legal.call ? legal.call / (pot + legal.call) : 0;
   const raiseRisk = pendingRaise && canBetLater;
   const futureStreets = board.length < 5 && canBetLater;
@@ -217,7 +220,6 @@ export function advise(view, strategy, language = 'pl') {
     } else explanation.push(l('base'));
   }
   const modeled = ranges.some(range => range.preflop !== 'wide' || range.current !== 'wide');
-  const useOpeningChart = unopened && legal.call >= target && legal.raise;
   const metrics = useOpeningChart ? l('chartUse') : [
     legal.call ? l('price', legal.call, pot, pot + legal.call) + ' '
       + l('formula', legal.call, pot + legal.call, percent(odds)) + ' ' + l('breakEven') : l('free'),
