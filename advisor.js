@@ -1,7 +1,7 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { lesson } from './lessons.js?v=0.19.0';
 import { copy } from './strings.js?v=0.16.0';
-import { bestHand, bigBlind, compare, ranks } from './engine.js?v=0.19.0';
+import { bestHand, bigBlind, compare, ranks } from './engine.js?v=0.20.0';
 
 const deck = Array.from({length:52}, (_, index) => index);
 const percent = value => Math.round(value * 100) + '%';

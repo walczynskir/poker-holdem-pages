@@ -82,7 +82,13 @@ a{color:var(--accent)}
   border-color:#ffe8a4;
   box-shadow:0 0 0 2px #edb951,0 0 16px #e6ac4977;
 }
-.folded {opacity:.68}
+.folded:not(:has(.latest-move)) {opacity:.68}
+.stake.latest-move {
+  color:#062921;
+  background:#99f5dc;
+  box-shadow:0 0 0 1px #073a32,0 1px 5px #0009;
+  font-weight:800;
+}
 .poker-badges { position:absolute;display:flex;gap:2px;left:calc(var(--gc-player-avatar-size) - 13px);top:-4px;pointer-events:none;z-index:2 }
 .badge {background:#fff2cd;color:#302410;border-radius:12px;padding:2px 4px;font-size:11px;font-weight:800;box-shadow:0 1px 3px #0007}
 .seat .cards {--gc-index-size:calc(var(--rival-size)*.42)}
@@ -289,17 +295,31 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   padding:4px 8px;
   margin:0;
 }
-.table-only .decision {align-self:center;gap:4px;flex-wrap:nowrap}
-.table-only #coach-open {
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  min-width:44px;min-height:44px;
-  background:#1b2b35;color:#ffe4a0;border:1px solid #7e704f;border-radius:var(--palette-control-radius);
-  font:inherit;font-weight:650;cursor:pointer;
+.table-only .decision {
+  display:flex;
+  align-self:end;
+  align-items:flex-end;
+  justify-content:flex-start;
+  min-width:0;
+  gap:6px;
+  flex-wrap:nowrap;
 }
-#coach-open svg {flex:none}
+.table-only #coach-open {
+  display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;
+  min-width:44px;min-height:44px;padding:0 9px;
+  overflow-wrap:anywhere;
+  background:#1b2b35;color:#ffe4a0;border:1px solid #7e704f;border-radius:var(--palette-control-radius);
+  font:inherit;font-weight:650;line-height:1.1;cursor:pointer;
+}
+#coach-open svg {flex:none;align-self:flex-end;margin-bottom:10px}
+#coach-quick {min-width:0}
 #coach-quick:empty {display:none}
-.table-only #proposal,
-.table-only .decision:has(#proposal:not([hidden])) #status {display:none}
+.table-only #proposal {display:none}
+/* Keep turn announcements available to screen readers without shifting the bulb. */
+#status:not(.result) {
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+}
 .table-only #storage-warning {position:absolute;bottom:100%;background:#711;color:white}
 
 /* Keep the action row in flow so opening the pop-up cannot resize the felt. */

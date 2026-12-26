@@ -2,14 +2,14 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.26.0-174fc5413ca7';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.26.0-174fc5413ca7';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.26.0-174fc5413ca7';
-import { copy, languageNames, rules } from './strings.js?v=0.18.0';
+import { copy, languageNames, rules } from './strings.js?v=0.20.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.26.0-174fc5413ca7';
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.26.0-174fc5413ca7';
-import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js?v=0.19.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.19.0';
-import { chooseMove } from './bot.js?v=0.19.0';
+import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits } from './engine.js?v=0.20.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.20.0';
+import { chooseMove } from './bot.js?v=0.20.0';
 import { lesson as message } from './lessons.js?v=0.19.0';
-import { advise, openingHand } from './advisor.js?v=0.19.0';
+import { advise, openingHand } from './advisor.js?v=0.20.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -116,6 +116,9 @@ const number = value => value.toLocaleString(language);
 let game = deal(6);
 let timer;
 let handTransition;
+let latestSeat = null;
+const validPace = value => [1, 2, 3, 5].includes(value);
+let botPace = validPace(storedProfile?.botPace) ? storedProfile.botPace : 2;
 const { catalogue } = GamesChestThemeGallery;
 const rewards = { garden: 10, tropics: 15, beach: 20, 'orange-grove': 25, copper: 35, 'starry-sky': 50 };
 const skins = Object.fromEntries([...(catalogue.selectableIds ?? catalogue.standardIds), ...catalogue.scenicIds].map(id => [id, {
@@ -235,13 +238,14 @@ function opponentCard(value, covered) {
     : GamesChestPlayingCard.face(cardData(value), 'hand', { exposed: true });
 }
 
-function actionLabel(player) {
+function actionLabel(player, street) {
   if (player.folded) return t('fold');
-  if (player.stack === 0) return 'All-in';
+  if (player.stack === 0) return 'All-in' + (player.bet ? ' ' + number(player.bet) : '');
   switch (player.action?.type) {
     case 'check': return t('check');
     case 'call': return t('call') + ' ' + number(player.action.amount);
-    case 'raise': return t('bet') + ' ' + number(player.action.amount);
+    case 'raise': return street === 'preflop' || player.action.increase
+      ? l('raiseTo', number(player.action.amount)) : t('bet') + ' ' + number(player.action.amount);
     default: return player.bet ? t('bet') + ' ' + number(player.bet) : '';
   }
 }
@@ -261,26 +265,26 @@ function tablePortrait(seat) {
   return portrait;
 }
 
-function seatPanel(seat) {
-  const player = game.players[seat];
+function seatPanel(seat, table) {
+  const player = table.players[seat];
   const node = make('div', seat ? 'seat' : 'hero');
-  if (seat) node.dataset.position = tableSeats[game.players.length - 2][seat - 1];
+  if (seat) node.dataset.position = tableSeats[table.players.length - 2][seat - 1];
   node.classList.toggle('folded', player.folded);
-  const won = game.street === 'done' && game.payouts.some(payout => payout.seat === seat && !payout.returned);
+  const won = table.street === 'done' && table.payouts.some(payout => payout.seat === seat && !payout.returned);
   node.classList.toggle('winner', won);
   const badges = make('span', 'poker-badges');
   for (const [role, label] of [['dealer', 'D'], ['small', 'SB'], ['big', 'BB']]) {
-    if (seat === game[role]) badges.append(make('span', 'badge', label));
+    if (seat === table[role]) badges.append(make('span', 'badge', label));
   }
-  const status = won ? l('win') : actionLabel(player);
+  const status = won ? l('win') : actionLabel(player, table.street);
   const playerSeat = createPlayerSeat({
     avatar: tablePortrait(seat), name: name(seat), value: number(player.stack),
     shortName: seat && !names[seat] ? 'B' + seat : undefined,
     valueLabel: [number(player.stack), status].filter(Boolean).join(' · '),
-    active: game.turn === seat, layout: 'grid', winner: won,
+    active: table.turn === seat, layout: 'grid', winner: won,
   });
   const cards = make('div', 'cards');
-  const visible = seat === 0 || (game.showdown && !player.folded);
+  const visible = seat === 0 || (table.showdown && !player.folded);
   if (seat === 0) {
     cards.style.setProperty('--gc-hand-size', 'var(--hand-size)');
     GamesChestCardHand.render(cards, player.cards.map(cardData), { face: 'full' });
@@ -289,7 +293,11 @@ function seatPanel(seat) {
   }
   node.append(playerSeat, cards);
   if (badges.childElementCount) node.append(badges);
-  if (status) node.append(make('span', 'stake', status));
+  if (status) {
+    const badge = make('span', 'stake', status);
+    badge.classList.toggle('latest-move', seat === latestSeat && table.street !== 'done');
+    node.append(badge);
+  }
   return node;
 }
 
@@ -524,11 +532,19 @@ $('coach-strategy').onchange = () => {
   renderCoach();
 };
 
+function renderSeats(table) {
+  $('opponents').closest('.table').classList.toggle('four-across', table.players.length === 9);
+  const focusedAvatar = document.activeElement?.closest('.table .table-portrait');
+  $('opponents').replaceChildren(...table.players.slice(1).map((_, index) => seatPanel(index + 1, table)));
+  $('hero').replaceChildren(seatPanel(0, table));
+  if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
+  $('pot').textContent = t('pot') + ' ' + number(pot(table));
+}
+
 function renderHandTransition() {
-  const { counts, seat, type, amount, check, call } = handTransition;
-  const move = type === 'fold' ? t('fold') : type === 'raise' ? l('raiseTo', number(amount))
-    : check ? t('check') : t('call') + ' ' + number(call);
-  const status = name(seat) + ' · ' + move;
+  const { counts, table } = handTransition;
+  renderSeats(table);
+  const status = name(latestSeat) + ' · ' + actionLabel(table.players[latestSeat], table.street);
   const count = counts[0];
   const street = count === 0 ? 'preflop' : count === 3 ? 'flop' : count === 4 ? 'turn' : 'river';
   $('street').textContent = t(street);
@@ -542,9 +558,12 @@ function renderHandTransition() {
   if (!tableStage.hidden && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     timer = setTimeout(() => {
       counts.shift();
-      if (!counts.length) handTransition = null;
+      if (!counts.length) {
+        handTransition = null;
+        latestSeat = null;
+      }
       render();
-    }, 850);
+    }, count === handTransition.previousCount && latestSeat > 0 ? botPace * 1000 : 850);
   }
 }
 
@@ -556,15 +575,10 @@ function render() {
     renderHandTransition();
     return;
   }
-  $('opponents').closest('.table').classList.toggle('four-across', game.players.length === 9);
-  const focusedAvatar = document.activeElement?.closest('.table .table-portrait');
-  $('opponents').replaceChildren(...game.players.slice(1).map((_, index) => seatPanel(index + 1)));
-  $('hero').replaceChildren(seatPanel(0));
-  if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
+  renderSeats(game);
   $('street').textContent = t(game.street);
   $('street-help').textContent = l(game.street);
   $('position-help').textContent = positionHelp(game);
-  $('pot').textContent = t('pot') + ' ' + number(pot(game));
   renderBoard();
   $('status').textContent = summary();
   $('status').classList.toggle('result', game.street === 'done');
@@ -583,8 +597,7 @@ function render() {
   $('raise-open').textContent = allInOnly ? 'All-in · ' + number(legal.max) : t(game.target ? 'raise' : 'bet');
   if (allInOnly) $('raise-open').removeAttribute('aria-expanded');
   if (!tableStage.hidden && !$('coach-dialog').open && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
-    const botActions = actions(game);
-    const delay = botActions.call ? 800 + Math.random() * 650 : 650 + Math.random() * 450;
+    const delay = botPace * 1000;
     timer = setTimeout(() => {
       const move = chooseMove(botView(game));
       submit(...move);
@@ -606,14 +619,16 @@ function submit(type, amount) {
   const seat = game.turn;
   const previousStreet = game.street;
   const previousCount = game.board.length;
-  const legal = actions(game);
-  if (!act(game, type, amount)) return;
+  let players;
+  if (!act(game, type, amount, snapshot => { players = snapshot; })) return;
+  latestSeat = seat;
   if (seat === 0) game.analyticsMarker = analytics.move(game.analyticsMarker, analyticsRound());
   if (previousStreet !== 'done' && game.street === 'done') appearance.hands++;
   if (game.street !== previousStreet) {
     const counts = [previousCount];
     if (game.showdown) counts.push(...[3, 4, 5].filter(count => count > previousCount));
-    handTransition = { counts, seat, type, amount, check: legal.check, call: legal.call };
+    handTransition = { counts, previousCount, table: { players, street: previousStreet, turn: null,
+      dealer: game.dealer, small: game.small, big: game.big } };
   }
   save();
   if (game.street === 'done') analytics.finish(game.analyticsMarker, analyticsRound());
@@ -766,6 +781,7 @@ betPanel.onsubmit = event => {
 };
 $('next').onclick = () => {
   analytics.abandon();
+  latestSeat = null;
   game = deal(game.players.length, game);
   save();
   render();
@@ -819,6 +835,8 @@ $('game-picker').addEventListener('close', render);
 $('game-picker-button').addEventListener('click', () => clearTimeout(timer));
 const settings = $('avatar-settings');
 const settingsButton = $('open-settings');
+const paceControl = $('bot-pace');
+paceControl.value = String(botPace);
 const lockAvatarEditing = $('lock-avatar-editing');
 const settingsUI = mountSettingsDialog(settings, {
   sharedWindow: true,
@@ -833,6 +851,13 @@ const settingsUI = mountSettingsDialog(settings, {
 settingsUI.render(language);
 $('lock-avatar-editing-label').textContent = avatarEditingText('label', 'pl');
 $('lock-avatar-editing-note').textContent = avatarEditingText('detail', 'pl');
+paceControl.onchange = () => {
+  const next = Number(paceControl.value);
+  const saved = validPace(next) && saveProfile({ botPace: next });
+  if (saved) botPace = next;
+  paceControl.value = String(botPace);
+  settingsUI.showSaveResult(saved);
+};
 lockAvatarEditing.onchange = () => {
   settingsUI.showSaveResult(saveEditingLock(lockAvatarEditing.checked));
   lockAvatarEditing.checked = editingLocked;
@@ -843,7 +868,7 @@ function profile() {
   return {
     theme: appearance.theme, large: largeText, language, contrast, hands: appearance.hands, editingLocked,
     names: Array.from(names, value => value ?? ''),
-    strategy: $('coach-strategy').value, mutedLessons: [...mutedLessons]
+    botPace, strategy: $('coach-strategy').value, mutedLessons: [...mutedLessons]
   };
 }
 
@@ -855,7 +880,7 @@ function saveProfile(changes = {}) {
 }
 
 const backup = settingsUI.backup;
-const schema = {
+const legacySchema = {
   game: 'texas-holdem', languages: Object.keys(copy),
   options: {
     editingLocked: value => typeof value === 'boolean',
@@ -868,6 +893,7 @@ const schema = {
   validProgress: value => value && Object.keys(value).length === 1 &&
     Number.isSafeInteger(value.hands) && value.hands >= 0
 };
+const schema = { ...legacySchema, options: { ...legacySchema.options, botPace: validPace } };
 backup.exportButton.onclick = () => {
   try {
     const current = profile();
@@ -896,7 +922,10 @@ backup.file.onchange = async () => {
     if (file.size > GamesChestBackup.maxBytes) throw Error('size');
     const text = await file.text();
     if (generation !== importGeneration || !settings.open) return;
-    pendingImport = GamesChestBackup.parse(text, schema);
+    // Older backups have an exact options schema without a pace preference.
+    const options = JSON.parse(text)?.configuration?.options;
+    pendingImport = GamesChestBackup.parse(text, options && Object.hasOwn(options, 'botPace')
+      ? schema : legacySchema);
     openImportConfirmation({ opener: backup.importButton, heading: t('restoreTitle'), closeLabel: t('close') });
   } catch {
     if (generation === importGeneration && settings.open) {
@@ -914,7 +943,7 @@ confirmSettingsImport.addEventListener('close', () => {
       theme: canUseTheme ? preferences.theme : appearance.theme, large: preferences.large,
       language: preferences.language ?? language, contrast: preferences.contrast === true, hands,
       editingLocked: preferences.editingLocked, names: preferences.names,
-      strategy: preferences.strategy, mutedLessons: preferences.mutedLessons
+      botPace: preferences.botPace ?? botPace, strategy: preferences.strategy, mutedLessons: preferences.mutedLessons
     };
     if (saveProfile(next)) {
       appearance = { theme: next.theme, hands };
@@ -922,6 +951,8 @@ confirmSettingsImport.addEventListener('close', () => {
       language = next.language;
       contrast = next.contrast;
       editingLocked = next.editingLocked;
+      botPace = next.botPace;
+      paceControl.value = String(botPace);
       names = next.names;
       mutedLessons = new Set(next.mutedLessons);
       $('coach-strategy').value = next.strategy;
@@ -979,6 +1010,7 @@ function replaceTable(count) {
   clearTimeout(timer);
   analytics.abandon();
   handTransition = null;
+  latestSeat = null;
   game = deal(count);
   save();
   render();
@@ -1094,6 +1126,8 @@ function refreshInterface() {
   refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: currentTableStarted() });
   refreshHelp({ heading: t('help'), closeLabel: t('close') });
   $('help-rules').replaceChildren(...rules[language].map(text => make('p', '', text)));
+  const seconds = new Intl.NumberFormat(language, { style: 'unit', unit: 'second', unitDisplay: 'short' });
+  for (const option of paceControl.options) option.textContent = seconds.format(Number(option.value));
   settingsUI.render(language);
   $('lock-avatar-editing-label').textContent = avatarEditingText('label', language);
   $('lock-avatar-editing-note').textContent = avatarEditingText('detail', language);

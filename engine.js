@@ -151,7 +151,7 @@ export function botView(game) {
   };
 }
 
-export function act(game, type, amount) {
+export function act(game, type, amount, beforeAdvance) {
   const legal = actions(game);
   if (!legal) return false;
   const seat = game.turn;
@@ -166,6 +166,7 @@ export function act(game, type, amount) {
       context = 'vsOpen';
     }
   }
+  const raisedBet = type === 'raise' && game.target > 0;
   const fullRaise = type === 'raise' && amount - game.target >= game.minRaise;
   const player = game.players[seat];
   if (type === 'fold') player.folded = true;
@@ -184,9 +185,13 @@ export function act(game, type, amount) {
   if (game.street === 'preflop' && type === 'call' && !legal.check) player.enteredPot = true;
   player.actedAt = game.target;
   player.action = { type: type === 'call' && legal.check ? 'check' : type, amount: type === 'raise' ? amount : legal.call };
+  if (raisedBet && game.street !== 'preflop') player.action.increase = true;
   if (game.street === 'preflop' && game.preflopActions) {
     game.preflopActions.push({ seat, ...player.action, fullRaise });
   }
+  // The next street clears actions and settlement credits the winners immediately.
+  // Capture the just-completed move for display without delaying either operation.
+  beforeAdvance?.(game.players.map(player => ({ ...player })));
   continueFrom(game, seat);
   return true;
 }

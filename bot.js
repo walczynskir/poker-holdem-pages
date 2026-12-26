@@ -1,5 +1,5 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { bestHand } from './engine.js?v=0.19.0';
+import { bestHand } from './engine.js?v=0.20.0';
 
 export function chooseMove({ cards, board, target, legal, pot, preflopStage, opponents = [], committed = false, early = false }, random = Math.random) {
   const values = cards.map(card => card % 13 + 2).sort((a, b) => b - a);

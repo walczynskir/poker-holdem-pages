@@ -12,7 +12,7 @@
 <title>Texas Hold’em · Games Chest</title>
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-palettes.css?v=1.26.0-174fc5413ca7">
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-theme-components.css?v=1.26.0-174fc5413ca7">
-<link rel="stylesheet" href="style.css?v=0.19.0">
+<link rel="stylesheet" href="style.css?v=0.20.0">
 <script defer src="vendor/games-chest-ui/shared-welcome.js?v=1.26.0-174fc5413ca7"></script>
 
 <script defer src="vendor/games-chest-ui/shared-preferences.js?v=1.26.0-174fc5413ca7"></script>
@@ -57,7 +57,7 @@
 <script defer src="vendor/games-chest-ui/card-hand.js?v=1.26.0-174fc5413ca7"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.26.0-174fc5413ca7" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.26.0-174fc5413ca7">
-<script id="game-entry" type="module" src="app.js?v=0.19.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.26.0-174fc5413ca7" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.26.0-174fc5413ca7"></script>
+<script id="game-entry" type="module" src="app.js?v=0.20.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.26.0-174fc5413ca7" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.26.0-174fc5413ca7"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="main">
@@ -119,7 +119,7 @@
     <p id="proposal" hidden><span data-lesson-text="proposal">Tutor proponuje</span> <strong id="coach-action"></strong></p>
  </div>
   <div id="moves" class="moves" data-gc-button-frames>
-   <button id="fold" type="button">Pas</button>
+   <button id="fold" type="button" data-copy="fold">Pas</button>
    <button id="call" type="button">Sprawdź</button>
    <button id="raise-open" class="primary" type="button" aria-expanded="false" aria-controls="raise-panel">Podbij</button>
   </div>
@@ -200,7 +200,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.19.0</span>
+    <span id="footer-version" translate="no">v0.20.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
@@ -226,6 +226,23 @@
    <h2 id="avatar-settings-title">Ustawienia</h2>
   </header>
   <div class="settings-body">
+   <fieldset class="settings-section">
+    <legend data-copy="playSettings">Rozgrywka</legend>
+    <div class="setting-item">
+     <div class="setting-row" data-gc-info-for="bot-pace-note">
+      <label for="bot-pace"><span class="setting-caption"><span class="setting-name" data-copy="botPace">Przerwa między ruchami botów</span> <small class="setting-timing" data-copy="now">Działa od razu</small></span></label>
+     </div>
+     <div class="setting-select">
+      <select id="bot-pace">
+       <option value="1">1 s</option>
+       <option value="2" selected>2 s</option>
+       <option value="3">3 s</option>
+       <option value="5">5 s</option>
+      </select>
+     </div>
+     <p id="bot-pace-note" class="setting-description" data-copy="botPaceNote" hidden></p>
+    </div>
+   </fieldset>
    <fieldset class="settings-section">
     <legend data-copy="display">Wygląd i informacje</legend>
     <div class="setting-item">
