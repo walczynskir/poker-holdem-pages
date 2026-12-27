@@ -107,11 +107,6 @@ a{color:var(--accent)}
 }
 .poker-badges { position:absolute;display:flex;gap:2px;left:calc(var(--gc-player-avatar-size) - 13px);top:-4px;pointer-events:none;z-index:2 }
 .badge {background:#fff2cd;color:#302410;border-radius:12px;padding:2px 4px;font-size:11px;font-weight:800;box-shadow:0 1px 3px #0007}
-.community {--gc-index-size:calc(var(--board-size)*.4)}
-.seat.folded .cards {visibility:hidden}
-.cards:not(.gc-card-hand) { display:flex;justify-content:center;align-items:center }
-.seat:not(.revealed) .cards {--gc-card-size:min(var(--rival-size),52%);justify-content:flex-start}
-.seat:not(.revealed) .cards > * + * {margin-left:-17%}
 .stake {
   position:absolute;
   bottom:-3px;
@@ -131,7 +126,14 @@ a{color:var(--accent)}
 .round {justify-content:center;flex-wrap:wrap;gap:0 .65rem;font-weight:700;line-height:1.2;margin-bottom:4px}
 #pot {color:#ffe598;background:#12211df2;border-radius:20px;padding:2px 12px}
 #street {text-shadow:0 1px 3px #000}
-.community {gap:4px;--gc-card-size:min(var(--board-size),calc((100% - 16px)/5))}
+.community {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  --gc-index-size:calc(var(--board-size)*.4);
+  --gc-card-size:min(var(--board-size),calc((100% - 16px)/5));
+}
 .card.empty {width:var(--gc-card-size);aspect-ratio:100/148;border-radius:var(--gc-card-radius);background:#0002;border:1px dashed #ffffff80}
 .decision {display:flex;align-items:baseline;justify-content:center;gap:0 1rem;flex-wrap:wrap;text-align:center}
 #proposal {margin:0}
@@ -319,6 +321,9 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 .table-only .seat {--rival-size:min(5.3dvmax,15cqh,58px)}
 .table-only .hero {--hand-size:min(7dvmax,18cqh,82px)}
 .table-only .bet-row {
+  /* Share the top inset with a two-line result so it cannot shrink the table. */
+  min-block-size:48px;
+  align-items:end;
   display:grid;
   grid-template-columns:minmax(0,2fr) minmax(0,3fr);
   gap:6px;
@@ -327,7 +332,7 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 .table-only .bet-row:has(#next-panel:not([hidden])) {grid-template-columns:minmax(0,1fr) fit-content(45%)}
 .table-only #controls {
   position:relative;
-  padding:4px 8px;
+  padding:0 8px 4px;
   margin:0;
 }
 .table-only .decision {

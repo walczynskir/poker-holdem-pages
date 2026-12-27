@@ -261,6 +261,19 @@ function tablePortrait(seat) {
   return portrait;
 }
 
+// card-hand builds its fan from faces. Prepare the slots once, off the
+// table, with public placeholders so a covered hand never receives card IDs.
+function makeCoveredPair() {
+  const pair = make('div', 'cards');
+  GamesChestCardHand.render(pair, [cardData(0), cardData(1)], { face: 'full' });
+  for (const slot of pair.querySelectorAll('.gc-hand-slot')) {
+    slot.removeAttribute('data-card');
+    slot.replaceChildren(GamesChestPlayingCard.face({}, 'back'));
+  }
+  return pair;
+}
+const coveredPair = makeCoveredPair();
+
 function seatPanel(seat, table) {
   const player = table.players[seat];
   const node = make('div', seat ? 'seat' : 'hero');
@@ -279,14 +292,13 @@ function seatPanel(seat, table) {
     valueLabel: [number(player.stack), status].filter(Boolean).join(' · '),
     active: table.turn === seat, layout: 'grid', winner: won,
   });
-  const cards = make('div', 'cards');
   const revealed = seat !== 0 && table.showdown && !player.folded;
   node.classList.toggle('revealed', revealed);
+  const covered = seat !== 0 && !revealed && !player.folded;
+  const cards = covered ? coveredPair.cloneNode(true) : make('div', 'cards');
+  cards.style.setProperty('--gc-hand-size', seat ? 'min(var(--rival-size), 52cqw)' : 'var(--hand-size)');
   if (seat === 0 || revealed) {
-    cards.style.setProperty('--gc-hand-size', revealed ? 'min(var(--rival-size), 52cqw)' : 'var(--hand-size)');
     GamesChestCardHand.render(cards, player.cards.map(cardData), { face: 'full' });
-  } else {
-    cards.append(...player.cards.map(() => player.folded ? emptyCard() : GamesChestPlayingCard.face({}, 'back')));
   }
   node.append(playerSeat, cards);
   if (badges.childElementCount) node.append(badges);
