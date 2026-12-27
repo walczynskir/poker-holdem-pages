@@ -142,8 +142,84 @@ a{color:var(--accent)}
 .hero .stake {grid-column:1 / 3;inset-inline:auto 2px;pointer-events:none}
 .hero .stake:has(.wager-label) {display:flex;gap:.25em;white-space:nowrap;padding-inline:4px}
 .wager-label {overflow:hidden;text-overflow:ellipsis}
-.center {grid-area:2/4/3/10;min-width:0;width:100%;text-align:center}
-.round {justify-content:center;flex-wrap:wrap;gap:0 .65rem;font-weight:700;line-height:1.2;margin-bottom:4px}
+/* The felt has two fixed lanes for bets. Keep the board and seats still
+   even when nobody has bet yet. The centre spans the middle six columns. */
+.center {
+  --chip-size:clamp(16px,2.1vw,24px);
+  --chip-type:clamp(11px,1.45vw,15px);
+  --lane:calc(1.05 * var(--chip-size) + var(--chip-type) + 5px);
+  --side-space:max(38px,3.8 * var(--chip-type),min(4.6vw,56px));
+  grid-area:2/4/3/10;position:relative;
+  min-width:0;width:100%;text-align:center;
+  padding-bottom:var(--lane);
+}
+.round {justify-content:center;flex-wrap:wrap;gap:0 .65rem;font-weight:700;line-height:1.2;min-height:var(--lane)}
+.table:has(.seat[data-position="north"]) .round {
+  display:grid;grid-template-columns:1fr calc(var(--chip-size)*2.5) 1fr;
+  gap:0 6px;line-height:1.05;justify-items:center;
+}
+.table:has(.seat[data-position="north"]) #street {grid-area:1/1;align-self:end}
+.table:has(.seat[data-position="north"]) #table-blinds {grid-area:2/1;align-self:start}
+.table:has(.seat[data-position="north"]) #pot {grid-area:1/3/3/4;justify-self:center}
+#wagers {position:absolute;inset:0;pointer-events:none}
+.wager {
+  position:absolute;left:var(--x);top:calc(var(--lane)/2);transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:var(--lane);gap:2px;
+}
+.wager[data-position="northwest"] {--x:-8%}
+.wager[data-position="southwest"] {--x:4%}
+.wager[data-position="northeast"] {--x:108%}
+.wager[data-position="southeast"] {--x:96%}
+.four-across .wager[data-position="northwest"] {--x:-23%}
+.four-across .wager[data-position="northeast"] {--x:123%}
+.wager[data-position="north-west"] {--x:clamp(7%,50% - 164px,21%)}
+.wager[data-position="north-east"] {--x:clamp(79%,50% + 164px,93%)}
+.wager[data-position="north"],.wager[data-position="south"] {--x:50%}
+.wager[data-position^="south"] {top:calc(100% - var(--lane)/2)}
+.wager:is([data-position="west"],[data-position="east"]) {
+  top:50%;
+  --chip-size:min(var(--side-space)*.39,22px);
+}
+.wager[data-position="west"] {--x:calc(var(--side-space) / 2)}
+.wager[data-position="east"] {--x:calc(100% - var(--side-space) / 2)}
+.chip-amount {
+  font-size:var(--chip-type);font-weight:750;line-height:1.05;
+  color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 2px #000,0 0 3px #001910;
+}
+.chip-stacks {
+  font-size:var(--chip-size);display:flex;align-items:end;justify-content:center;
+  filter:drop-shadow(0 1px 1px #000a);
+}
+.chip-stack {display:flex;flex-direction:column-reverse}
+.chip-stack + .chip-stack {margin-left:-.32em}
+.chip-stack[data-value="1"] {--face:#1680ce}
+.chip-stack[data-value="5"] {--face:#dc2433}
+.chip-stack[data-value="25"] {--face:#00955d}
+.chip-stack[data-value="100"] {--face:#23283b}
+.chip-stack[data-value="500"] {--face:#9946c7}
+.chip-stack[data-value="1000"] {--face:#ee9315}
+.chip {
+  position:relative;width:1em;height:.6em;border-radius:50%;
+  background:repeating-conic-gradient(var(--face) 0deg 30deg,#fff8e4 30deg 45deg);
+  box-shadow:0 1px 0 color-mix(in srgb,var(--face) 70%,black),0 2px 0 #161119;
+}
+.chip + .chip {margin-bottom:-.49em}
+.chip::after {
+  content:"";position:absolute;inset:15%;border-radius:50%;
+  background:linear-gradient(150deg,#fff4,transparent 58%),var(--face);
+  box-shadow:inset 0 0 0 1px #fff9;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .chip-stacks {animation:post-chips .16s ease-out}
+  @keyframes post-chips {from {transform:scale(.7);opacity:.5}}
+  .table:has(.seat[data-position="north"]) #wagers {--pot-x:78%}
+  #wagers.collect .wager {animation:collect-chips .22s ease-in calc(var(--pause) - .22s) forwards}
+  @keyframes collect-chips {
+    to {left:var(--pot-x,50%);top:calc(var(--lane)/2);opacity:0;transform:translate(-50%,-50%) scale(.6)}
+  }
+}
 #pot {color:#ffe598;background:#12211df2;border-radius:20px;padding:2px 12px}
 #street {text-shadow:0 1px 3px #000}
 .community {
@@ -152,7 +228,7 @@ a{color:var(--accent)}
   align-items:center;
   gap:4px;
   --gc-index-size:calc(var(--board-size)*.4);
-  --gc-card-size:min(var(--board-size),calc((100% - 16px)/5));
+  --gc-card-size:min(var(--board-size),calc((100% - 16px - 2 * var(--side-space))/5));
 }
 .card.empty {width:var(--gc-card-size);aspect-ratio:100/148;border-radius:var(--gc-card-radius);background:#0002;border:1px dashed #ffffff80}
 .decision {display:flex;align-items:baseline;justify-content:center;gap:0 1rem;flex-wrap:wrap;text-align:center}
@@ -317,7 +393,6 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
     transform-origin:top left;
     transform:rotate(90deg);
   }
-  .table-only .table {row-gap:4px}
   .table-only .seat,.table-only .hero {padding-block:1px}
   #controls .moves button {padding-inline:3px}
   .table-only .round {font-size:clamp(14px,4vw,18px)}
@@ -333,13 +408,34 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 }
 .table-only .table {
   min-height:0;
-  grid-template-rows:1fr auto 1fr;
-  padding:5px 7px;
+  grid-template-rows:minmax(min-content,1fr) auto minmax(min-content,1fr);
+  padding:4px 7px;
+  row-gap:1px;
   container-type:size;
 }
-.table-only .center {--board-size:min(8.7dvmax,18cqh,115px)}
+.table-only .center {
+  --board-size:min(8.7dvmax,18cqh,115px);
+  --chip-size:clamp(14px,5.1cqh,28px);
+  --chip-type:clamp(11px,3.8cqh,16px);
+  --lane:clamp(26px,10.6cqh,62px);
+  --side-space:max(38px,3.8 * var(--chip-type),min(5dvmax,62px));
+}
+@container (height < 310px) {
+  .table-only .center {--board-size:min(8.7dvmax,16cqh);--lane:27px}
+}
+@container (height < 310px) or (width < 820px) {
+  .table-only .round {font-size:clamp(12px,min(2.15cqw,4.9cqh),14px);gap:0 6px;margin-bottom:0}
+  .table-only #pot {padding-inline:4px}
+}
 .table-only .seat {--rival-size:min(5.3dvmax,15cqh,58px)}
 .table-only .hero {--hand-size:min(7dvmax,18cqh,82px)}
+@container (height < 245px) {
+  .table-only .center {--board-size:min(8.7dvmax,15cqh);--lane:26px;--chip-size:13px}
+  .table-only .hero {--hand-size:min(7dvmax,16cqh)}
+}
+@media (max-height:360px), (max-width:360px) {
+  .table-only #moves button {padding-block:1px;line-height:1.1}
+}
 .table-only .bet-row {
   /* Share the top inset with a two-line result so it cannot shrink the table. */
   min-block-size:48px;

@@ -568,19 +568,71 @@ const strategyOptions = mountSettingsRadio($('coach-strategy'), {
   }
 });
 
-function renderSeats(table) {
+// The exact total is printed below a compact sample of the chip stacks.
+const chipValues = [1000, 500, 100, 25, 5, 1];
+function chipStacks(amount) {
+  const stacks = make('span', 'chip-stacks');
+  stacks.setAttribute('aria-hidden', 'true');
+  for (const value of chipValues) {
+    const count = Math.floor(amount / value);
+    if (!count) continue;
+    amount %= value;
+    const stack = make('span', 'chip-stack');
+    stack.dataset.value = value;
+    for (let i = 0; i < Math.min(count, 5); i++) stack.append(make('i', 'chip'));
+    stacks.append(stack);
+    if (!amount || stacks.childElementCount === 3) break;
+  }
+  return stacks;
+}
+
+function renderWagers(table, showBets) {
+  const layer = $('wagers');
+  layer.classList.remove('collect');
+  if (!showBets) {
+    layer.replaceChildren();
+    return;
+  }
+  const positions = tableSeats[table.players.length - 2];
+  const pending = new Map(Array.from(layer.children, node => [node.dataset.position, node]));
+  table.players.forEach(({ bet }, seat) => {
+    // Folded players' chips stay committed until this street closes.
+    if (!bet) return;
+    const position = seat ? positions[seat - 1] : 'south';
+    const wager = pending.get(position) ?? make('div', 'wager');
+    pending.delete(position);
+    wager.dataset.position = position;
+    wager.setAttribute('role', 'img');
+    wager.setAttribute('aria-label', [name(seat), l('total'), number(bet)].join(' · '));
+    // Keep an unchanged stack in place while other players act.
+    if (wager.dataset.amount !== String(bet)) {
+      wager.dataset.amount = bet;
+      wager.replaceChildren(chipStacks(bet), make('bdi', 'chip-amount', number(bet)));
+    } else {
+      wager.lastElementChild.textContent = number(bet);
+    }
+    if (!wager.parentNode) layer.append(wager);
+  });
+  for (const wager of pending.values()) wager.remove();
+}
+
+function renderSeats(table, showBets = table.street !== 'done') {
   $('opponents').closest('.table').classList.toggle('four-across', table.players.length === 9);
   const focusedAvatar = document.activeElement?.closest('.table .table-portrait');
   $('opponents').replaceChildren(...table.players.slice(1).map((_, index) => seatPanel(index + 1, table)));
   $('hero').replaceChildren(seatPanel(0, table));
   if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
+  renderWagers(table, showBets);
   $('table-blinds').textContent = blindLabel(game.bigBlind);
   $('pot').textContent = t('pot') + ' ' + number(pot(table));
 }
 
 function renderHandTransition() {
   const { counts, table } = handTransition;
-  renderSeats(table);
+  // The snapshot shows the last action. Later all-in reveals share it,
+  // but the chips have already been collected.
+  const closingStreet = counts[0] === handTransition.previousCount;
+  renderSeats(table, closingStreet);
   const status = name(latestSeat) + ' · ' + actionLabel(table.players[latestSeat], table.street);
   const count = counts[0];
   const street = count === 0 ? 'preflop' : count === 3 ? 'flop' : count === 4 ? 'turn' : 'river';
@@ -593,6 +645,11 @@ function renderHandTransition() {
   for (const id of ['fold', 'call', 'raise-open']) $(id).disabled = true;
   renderCoach();
   if (!tableStage.hidden && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+    const pause = closingStreet && latestSeat > 0 ? botPace * 1000 : 850;
+    if (closingStreet) {
+      $('wagers').style.setProperty('--pause', pause + 'ms');
+      $('wagers').classList.add('collect');
+    }
     timer = setTimeout(() => {
       counts.shift();
       if (!counts.length) {
@@ -600,7 +657,7 @@ function renderHandTransition() {
         latestSeat = null;
       }
       render();
-    }, count === handTransition.previousCount && latestSeat > 0 ? botPace * 1000 : 850);
+    }, pause);
   }
 }
 
