@@ -6,8 +6,21 @@ const suit = card => Math.floor(card / 13);
 const runs = Array.from({length:10}, (_, i) =>
   Array.from({length:5}, (_, j) => i + j === 0 ? 14 : i + j + 1));
 
-function raiseTo(legal, amount) {
-  return ['raise', Math.min(legal.max, Math.max(legal.min, Math.round(amount)))];
+// Round the street total only after the bot has decided to bet or raise.
+// Keep deliberate minimums, all-ins and already clean blind multiples exact.
+function raiseTo(view, amount, random) {
+  const { min, max } = view.legal;
+  const total = Math.min(max, Math.max(min, Math.round(amount)));
+  const smallBlind = tableBlind(view) / 2;
+  if (total === min || total === max || total % smallBlind === 0) return ['raise', total];
+
+  const roll = random();
+  if (roll >= .95) return ['raise', total];
+  const decimalStep = total >= 1000 ? 100 : 10;
+  const step = roll < .80 ? smallBlind : decimalStep;
+  const rounded = Math.round(total / step) * step;
+  // Rounding up must never commit the last chip by accident.
+  return ['raise', rounded >= max ? total : Math.max(min, rounded)];
 }
 
 function texture(cards, board) {
@@ -97,10 +110,10 @@ function postflop(view, aggression, random) {
     // Limit semi-bluffs to a first, modest bet. Never reopen a closed raise.
     if (room && draw && extra <= 1 && legal.call === target && legal.min === 2 * target && 3 * target <= pot) {
       const chance = (.14 + .10 * aggression) * (extra ? .45 : 1);
-      if (random() < chance) return raiseTo(legal, 3 * target);
+      if (random() < chance) return raiseTo(view, 3 * target, random);
     }
     if (hand.strong && legal.raise && legal.call === target && price <= .33 &&
-        random() < .32 + .15 * aggression - danger) return raiseTo(legal, 3 * target);
+        random() < .32 + .15 * aggression - danger) return raiseTo(view, 3 * target, random);
     // Compare the cost of a call with one card to come. Discount dirty
     // outs on coordinated boards and allow a little implied value on the flop.
     const drawPrice = !outs ? 0 : outs / (52 - cards.length - board.length) + (flop ? .045 : 0)
@@ -135,7 +148,7 @@ function postflop(view, aggression, random) {
   const fraction = bluff || (draw && !hand.bet)
     ? (random() < .55 ? .4 : .65)
     : .45 + .15 * aggression + (hand.top && draw ? .10 : 0);
-  return raiseTo(legal, pot * fraction);
+  return raiseTo(view, pot * fraction, random);
 }
 
 export function chooseMove(view, random = Math.random) {
@@ -152,18 +165,18 @@ export function chooseMove(view, random = Math.random) {
     // Raise first in, or isolate limpers. Rare traps always call, never fold.
     if (random() >= .98 + .02 * aggression) return ['call'];
     const size = (aggressive ? 3 : 2.5) + (preflopStage === 'limp' ? view.limpers || 1 : 0);
-    return raiseTo(legal, size * tableBlind(view));
+    return raiseTo(view, size * tableBlind(view), random);
   }
   // Continue with premiums against an ordinary first raise.
   // Leave short all-ins and reraises to the separate price/pressure rules.
   if (premium && preflopStage === 'open' && !committed && target <= 4 * tableBlind(view)) {
     if (!legal.raise || random() >= .80 + .15 * aggression) return ['call'];
-    return raiseTo(legal, 3 * target);
+    return raiseTo(view, 3 * target, random);
   }
   // The best starting hand can never be priced out before the flop.
   if (high === 14 && low === 14) {
     if (!legal.raise || random() >= .85 + .1 * aggression) return ['call'];
-    return raiseTo(legal, 3 * target);
+    return raiseTo(view, 3 * target, random);
   }
   const strength = high === low ? .43 + high / 32 : (high + low) / 39 + (suited ? .08 : 0);
   const pressure = { open: .07, reraise: .12, limp: .025 }[preflopStage] ?? 0;
@@ -193,7 +206,7 @@ export function chooseMove(view, random = Math.random) {
     if (opening && aggressive) size = 3 * target;
     if (isolate) size = (3 + (view.limpers || 1)) * target;
     if (threeBet) size = Math.max(3 * target, size);
-    return raiseTo(legal, size);
+    return raiseTo(view, size, random);
   }
   const discount = widen ? (speculative ? .13 : .05) : 0;
   if (legal.check || estimate + discount > .32 + .7 * (legal.call / (pot + legal.call)) - .04 * aggression) return ['call'];

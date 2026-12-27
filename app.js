@@ -7,7 +7,7 @@ import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/s
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.34.0-93d401e7d39b';
 import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.29.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.29.0';
-import { chooseMove } from './bot.js?v=0.36.0';
+import { chooseMove } from './bot.js?v=0.37.0';
 import { lesson as message } from './lessons.js?v=0.34.0';
 import { advise, openingHand, recommendBlind } from './advisor.js?v=0.30.0';
 
