@@ -2,7 +2,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.32.0-2a6da623b9dd';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.32.0-2a6da623b9dd';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.32.0-2a6da623b9dd';
-import { copy, languageNames, rules } from './strings.js?v=0.29.0';
+import { copy, languageNames, rules } from './strings.js?v=0.29.1';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.32.0-2a6da623b9dd';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.32.0-2a6da623b9dd';
 import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.29.0';
@@ -1095,6 +1095,12 @@ document.addEventListener('gc-welcome-close', () => {
 
 const newTableDialog = $('new-game-dialog');
 const openNewTable = GamesChestNewGameDialog.mount(newTableDialog, { sharedWindow: true });
+// Use the shared compact header and footer on short landscape screens.
+const shortDialog = matchMedia('(orientation: landscape) and (max-height: 360px)');
+function sizeTableDialog() {
+  newTableDialog.toggleAttribute('data-gc-dialog-fixed-height', shortDialog.matches);
+}
+shortDialog.addEventListener('change', sizeTableDialog);
 const seatSlider = GamesChestLevelSlider.mount($('seat-count'), { id: 'seat-slider', min: 2 });
 const stakeNames = ['lowStakes', 'standardStakes', 'highStakes'];
 const stakeOptions = stakes.map((bb, index) => {
@@ -1106,10 +1112,12 @@ const stakeOptions = stakes.map((bb, index) => {
   const tile = make('span', 'gc-new-game-dialog__option');
   const name = make('span', '', 'VIP');
   if (stakeNames[index]) name.dataset.lessonText = stakeNames[index];
-  const blinds = make('bdi', 'stake-blinds');
-  const depth = make('bdi', 'gc-new-game-dialog__option-accent');
+  const blinds = document.createElement('bdi');
+  const depth = make('bdi', 'stake-depth gc-new-game-dialog__option-accent');
   blinds.dir = depth.dir = 'ltr';
-  tile.append(name, blinds, depth);
+  const price = document.createElement('strong');
+  price.append(blinds);
+  tile.append(name, price, depth);
   label.append(input, tile);
   $('stake-choices').append(label);
   return { bb, input, blinds, depth };
@@ -1150,16 +1158,18 @@ function showNewTable(opener) {
   }
   previewStakes();
   $('chip-choices').hidden = chips === buyIn;
-  $('chip-label').textContent = t('startingChips') + (chips === buyIn ? ' · ' + number(chips) : '');
+  $('starting-amount').hidden = chips !== buyIn;
+  $('starting-amount').textContent = number(chips);
   $('keep-amount').textContent = number(chips);
   $('reset-amount').textContent = number(buyIn);
   seatSlider.set({
-    value: game.players.length, label: t('players'), help: t('playerHelp'), helpLabel: t('playerHelp'),
+    value: game.players.length, label: make('strong', '', t('players')), help: t('playerHelp'), helpLabel: t('playerHelp'),
     levels: Array.from({ length: 8 }, (_, index) => {
       const value = index + 2;
       return { value, label: new Intl.NumberFormat(language).format(value) };
     }),
   });
+  sizeTableDialog();
   openNewTable({ opener });
   newTableDialog.querySelector('.gc-new-game-dialog__body').scrollTop = 0;
 }

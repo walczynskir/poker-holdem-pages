@@ -24,20 +24,20 @@ const rows = {
 
 // Same locale order as languageNames.
 const settingsCopy = {
-  startingChips: "Twoje żetony przed zakładami w ciemno|Your chips before blinds|Deine Chips vor den Blinds|Tus fichas antes de las ciegas|Tes jetons avant les blindes|Le tue fiches prima dei bui|Ваші фішки до блайндів|رقاقاتك قبل الرهانات الإجبارية|ब्लाइंड से पहले आपकी चिप|下盲注前的筹码".split("|"),
+  startingChips: "Żetony na start|Starting chips|Startchips|Fichas iniciales|Jetons de départ|Fiches iniziali|Початкові фішки|رقاقات البداية|शुरुआती चिप|起始筹码".split("|"),
   keepChips: "Zachowaj żetony|Keep my chips|Chips behalten|Conservar fichas|Garder mes jetons|Mantieni le fiches|Зберегти фішки|الاحتفاظ برقاقاتي|मेरी चिप रखें|保留筹码".split("|"),
   resetChips: "Zacznij od nowa|Start fresh|Neu anfangen|Empezar de cero|Repartir à neuf|Ricomincia|Почати заново|البدء من جديد|नई शुरुआत|重新开始".split("|"),
   chipHelp: [
-    "Domyślnie zabierasz ze sobą swoje żetony. Możesz zacząć od 2000 tylko przy tym stole. Jeśli zabraknie Ci żetonów, dostaniesz 2000 automatycznie.",
-    "You keep your chips by default. You can start fresh with 2,000 for this table only. If you run out, you automatically get 2,000.",
-    "Du behältst deine Chips. Nur für diesen Tisch kannst du mit 2.000 neu anfangen. Ohne Chips erhältst du automatisch 2.000.",
-    "Conservas tus fichas por defecto. Puedes empezar con 2000 solo en esta mesa. Si te quedas sin fichas, recibes 2000 automáticamente.",
-    "Tu gardes tes jetons par défaut. Tu peux repartir avec 2 000 à cette table uniquement. À court de jetons, tu en reçois automatiquement 2 000.",
-    "Di norma mantieni le tue fiches. Puoi ripartire da 2000 solo per questo tavolo. Se finisci le fiches, ne ricevi automaticamente 2000.",
-    "За замовчуванням ви зберігаєте фішки. Можна почати з 2000 лише за цим столом. Якщо фішки закінчаться, ви автоматично отримаєте 2000.",
-    "تحتفظ برقاقاتك تلقائيًا. يمكنك البدء بـ ٢٠٠٠ رقاقة لهذه الطاولة فقط. إذا نفدت رقاقاتك تحصل على ٢٠٠٠ تلقائيًا.",
-    "आम तौर पर आपकी चिप आपके पास रहती हैं। आप सिर्फ़ इस मेज़ पर 2000 चिप से नई शुरुआत कर सकते हैं। चिप खत्म होने पर आपको अपने आप 2000 चिप मिलती हैं।",
-    "默认保留筹码。你可以仅在本桌选择从 2000 筹码重新开始。筹码用完后会自动补充 2000。"
+    "Kwoty podano przed zakładami w ciemno. Domyślnie zabierasz ze sobą swoje żetony. Możesz zacząć od 2000 tylko przy tym stole. Jeśli zabraknie Ci żetonów, dostaniesz 2000 automatycznie.",
+    "Amounts are shown before posting the blinds. You keep your chips by default. You can start fresh with 2,000 for this table only. If you run out, you automatically get 2,000.",
+    "Die Beträge gelten vor dem Setzen der Blinds. Du behältst deine Chips. Nur für diesen Tisch kannst du mit 2.000 neu anfangen. Ohne Chips erhältst du automatisch 2.000.",
+    "Las cantidades se muestran antes de poner las ciegas. Conservas tus fichas por defecto. Puedes empezar con 2000 solo en esta mesa. Si te quedas sin fichas, recibes 2000 automáticamente.",
+    "Les montants sont indiqués avant de payer les blindes. Tu gardes tes jetons par défaut. Tu peux repartir avec 2 000 à cette table uniquement. À court de jetons, tu en reçois automatiquement 2 000.",
+    "Gli importi sono indicati prima di pagare i bui. Di norma mantieni le tue fiches. Puoi ripartire da 2000 solo per questo tavolo. Se finisci le fiches, ne ricevi automaticamente 2000.",
+    "Суми вказано до внесення блайндів. За замовчуванням ви зберігаєте фішки. Можна почати з 2000 лише за цим столом. Якщо фішки закінчаться, ви автоматично отримаєте 2000.",
+    "تظهر المبالغ قبل دفع الرهانات الإجبارية. تحتفظ برقاقاتك تلقائيًا. يمكنك البدء بـ ٢٠٠٠ رقاقة لهذه الطاولة فقط. إذا نفدت رقاقاتك تحصل على ٢٠٠٠ تلقائيًا.",
+    "रकम ब्लाइंड लगाने से पहले की है। आम तौर पर आपकी चिप आपके पास रहती हैं। आप सिर्फ़ इस मेज़ पर 2000 चिप से नई शुरुआत कर सकते हैं। चिप खत्म होने पर आपको अपने आप 2000 चिप मिलती हैं।",
+    "金额为下盲注前的筹码数。默认保留筹码。你可以仅在本桌选择从 2000 筹码重新开始。筹码用完后会自动补充 2000。"
   ],
   playSettings: "Rozgrywka|Gameplay|Spielablauf|Partida|Partie|Partita|Гра|اللعب|खेल|对局".split("|"),
   botPace: "Przerwa między ruchami botów|Time between bot moves|Pause zwischen Bot-Zügen|Pausa entre jugadas de los bots|Pause entre les coups des bots|Pausa tra le mosse dei bot|Пауза між ходами ботів|الوقت بين حركات الروبوتات|बॉट की चालों के बीच विराम|电脑行动间隔".split("|"),
