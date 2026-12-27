@@ -1152,8 +1152,21 @@ const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').ma
 const smallTouchScreen = touch && Math.min(screen.width, screen.height) <= 600;
 const phone = navigator.userAgentData?.mobile || /Mobi|iPhone|iPod/i.test(navigator.userAgent) ||
   (smallTouchScreen && (display.installed || devicePixelRatio > 1 || navigator.maxTouchPoints > 1));
+// An older installation can still launch with the pre-0.26 landscape
+// default. unlock() restores that same default. Override it for this window.
+async function allowPhoneRotation() {
+  if (!display.installed || document.hidden || portrait.matches || !screen.orientation?.lock) return;
+  try {
+    await screen.orientation.lock('any');
+  } catch {
+    // When the platform rejects orientation requests, follow its viewport.
+  }
+}
 let lastPortrait;
 function followOrientation() {
+  // A manually rotated table is a fallback while upright. Once the phone
+  // actually turns sideways, returning upright should show the regular page.
+  if (phone && lastPortrait && !portrait.matches && fullscreen) automaticTable = true;
   lastPortrait = portrait.matches;
   if (phone && !lastPortrait && !fullscreen) {
     automaticTable = true;
@@ -1178,12 +1191,16 @@ if (phone) {
   window.addEventListener('focus', () => {
     if (!portrait.matches && !fullscreen) followOrientation();
   });
+  function resumePhone() {
+    if (document.hidden) return;
+    allowPhoneRotation();
+    followOrientation();
+  }
   window.addEventListener('pageshow', event => {
-    if (event.persisted) followOrientation();
+    if (event.persisted) resumePhone();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) followOrientation();
-  });
+  document.addEventListener('visibilitychange', resumePhone);
+  allowPhoneRotation();
 }
 followOrientation();
 
