@@ -29,14 +29,11 @@ a{color:var(--accent)}
   min-block-size:44px; block-size:100%; font-variant-numeric:tabular-nums;
 }
 .table-choices strong { font-size:1.125em; }
-.stake-depth { font-size:.875em; }
+#stake-preview { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 @media (max-width:360px), (max-height:360px) {
   .table-choices label > span { line-height:1.2; padding-block:4px; }
 }
 #stake-warning { text-align:center; font-weight:bold; }
-@media (min-width:540px) {
-  #stake-choices { grid-template-columns:repeat(4,minmax(0,1fr)); }
-}
 #table-blinds { white-space:nowrap; text-shadow:0 1px 3px #000; }
 .table {
   --felt:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--palette-accent) 52%,var(--gc-theme-panel)),var(--gc-theme-panel));

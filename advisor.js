@@ -1,7 +1,13 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.29.0';
+import { lesson } from './lessons.js?v=0.30.0';
 import { copy } from './strings.js?v=0.29.0';
-import { bestHand, compare, ranks, tableBlind } from './engine.js?v=0.29.0';
+import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.29.0';
+
+// New opponents sit down with 100 BB. Keep the lower stakes on a tie.
+export function recommendBlind(chips) {
+  const distance = bb => Math.abs(chips / bb - 100);
+  return stakes.reduce((best, bb) => distance(bb) < distance(best) ? bb : best);
+}
 
 const deck = Array.from({length:52}, (_, index) => index);
 const percent = value => Math.round(value * 100) + '%';

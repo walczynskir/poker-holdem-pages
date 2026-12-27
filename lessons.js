@@ -5,17 +5,64 @@ export const messages = {
   lowStakes: ["Niskie", "Low", "Niedrig", "Bajas", "Faibles", "Basse", "Низькі", "منخفضة", "कम", "低额"],
   standardStakes: ["Standard", "Standard", "Standard", "Estándar", "Standard", "Standard", "Звичайні", "عادية", "सामान्य", "标准"],
   highStakes: ["Wysokie", "High", "Hoch", "Altas", "Élevés", "Alte", "Високі", "مرتفعة", "ऊँचे", "高额"],
+  vipStakes: Array(languages.length).fill('VIP'),
+  stakeDepth: [
+    "Zaczniesz z {0}.", "You’ll start with {0}.", "Du startest mit {0}.", "Empezarás con {0}.",
+    "Vous commencerez avec {0}.", "Inizierai con {0}.", "Ви почнете з {0}.", "ستبدأ بمقدار {0}.",
+    "आप {0} से शुरू करेंगे।", "你将以 {0} 开局。"
+  ],
+  stakeSuggestion: [
+    "Polecam {0}", "Suggested stakes · {0}", "Empfehlung · {0}", "Te recomiendo {0}",
+    "Suggestion · {0}", "Ti consiglio {0}", "Раджу {0}", "أقترح {0}",
+    "सुझाव · {0}", "建议选择 {0}"
+  ],
+  stakeEqual: [
+    "Przy tej stawce wszyscy zaczynają z taką samą liczbą żetonów.",
+    "At these stakes everyone starts with the same number of chips.",
+    "Bei diesem Einsatz starten alle mit gleich vielen Chips.",
+    "Con estas ciegas todos empiezan con las mismas fichas.",
+    "Avec ces blindes, tout le monde commence avec le même nombre de jetons.",
+    "Con questi bui tutti iniziano con lo stesso numero di fiches.",
+    "За цих ставок усі починають з однаковою кількістю фішок.",
+    "عند هذا المستوى يبدأ الجميع بالعدد نفسه من الرقاقات.",
+    "इन दाँवों पर सभी बराबर चिप के साथ शुरू करते हैं।",
+    "在这个级别，每个人的起始筹码相同。"
+  ],
+  stakeReason: [
+    "Przy tej stawce masz najbliżej do 100 BB, z którymi zaczynają rywale.",
+    "This gets you closest to the bots’ starting stack of 100 BB.",
+    "So kommst du den 100 BB der Bots am nächsten.",
+    "Así te acercas más a las 100 BB iniciales de tus rivales.",
+    "C’est le montant le plus proche des 100 BB de vos adversaires.",
+    "È il valore più vicino ai 100 BB iniziali degli avversari.",
+    "Так Ви матимете найближчу до суперників кількість фішок. Вони починають зі 100 BB.",
+    "هذا أقرب رصيد إلى 100 BB التي يبدأ بها خصومك.",
+    "यह आपके विरोधियों के शुरुआती 100 BB के सबसे करीब है।",
+    "这最接近对手的初始筹码量 100 BB。"
+  ],
+  stakeLowest: [
+    "Tu zakłady w ciemno zabierają najmniej Twoich żetonów.",
+    "The lowest stakes give you the most big blinds for your chips.",
+    "Beim niedrigsten Einsatz reichen deine Chips für die meisten Big Blinds.",
+    "Con las apuestas más bajas, tus fichas cubren más ciegas grandes.",
+    "Les mises les plus basses vous donnent le plus de grosses blindes.",
+    "Con le poste più basse, le tue fiches coprono più grandi bui.",
+    "За найнижчих ставок Ваших фішок вистачить на найбільшу кількість великих блайндів.",
+    "عند أدنى مستوى تغطي رقاقاتك أكبر عدد من الرهانات الإجبارية الكبيرة.",
+    "सबसे कम दाँव पर आपकी चिप से सबसे ज़्यादा बिग ब्लाइंड मिलते हैं।",
+    "最低盲注级别让你的筹码能支付最多次大盲注。"
+  ],
   stakeHelp: [
-    "Pierwsza liczba to mały zakład w ciemno, druga to duży (BB). Poniżej widzisz, na ile dużych zakładów wystarczy Ci żetonów. Każdy nowy bot zaczyna ze 100 BB.",
-    "The first number is the small blind, the second is the big blind (BB). Below them you can see how many big blinds your chips cover. New bots start with 100 BB.",
-    "Die erste Zahl ist der Small Blind, die zweite der Big Blind (BB). Darunter siehst du, wie viele Big Blinds deine Chips wert sind. Neue Bots starten mit 100 BB.",
-    "La primera cifra es la ciega pequeña y la segunda la grande (BB). Debajo ves cuántas ciegas grandes cubren tus fichas. Los bots nuevos empiezan con 100 BB.",
-    "Le premier montant est la petite blinde, le second la grosse blinde (BB). En dessous, tu vois ce que valent tes jetons en grosses blindes. Les nouveaux bots commencent avec 100 BB.",
-    "La prima cifra è il piccolo buio, la seconda il grande buio (BB). Sotto vedi quanti grandi bui coprono le tue fiches. I nuovi bot iniziano con 100 BB.",
-    "Перше число — малий блайнд, друге — великий (BB). Нижче показано, скільки великих блайндів покриють ваші фішки. Нові боти починають зі 100 BB.",
-    "الرقم الأول هو الرهان الإجباري الصغير والثاني هو الكبير (BB). يظهر أسفلهما عدد الرهانات الكبيرة التي تغطيها رقاقاتك. يبدأ كل خصم جديد بمئة رهان كبير.",
-    "पहला अंक स्मॉल ब्लाइंड है और दूसरा बिग ब्लाइंड (BB)। नीचे आपकी चिप की कीमत बिग ब्लाइंड में दिखती है। नए बॉट 100 BB से शुरू करते हैं।",
-    "第一个数字是小盲注，第二个是大盲注（BB）。下方显示你的筹码相当于多少个大盲注。新对手从 100 BB 开始。"
+    "Pierwsza liczba to mały zakład w ciemno, druga to duży (BB). Podziel liczbę żetonów przez duży zakład. Przy stawkach 10/20 Twoje 2000 żetonów to 100 BB, tyle co u rywali. Przy 50/100 masz tylko 20 BB, więc jedno podbicie pochłonie większą część Twoich żetonów.",
+    "The numbers are the small and big blinds (BB). Divide your chips by the big blind. At 10/20, 2,000 chips give you 100 BB, just like the bots. At 50/100, you have only 20 BB, so a raise costs a larger share of your stack.",
+    "Die Zahlen sind Small und Big Blind (BB). Teile deine Chips durch den Big Blind. Bei 10/20 sind 2.000 Chips 100 BB, wie bei den Bots. Bei 50/100 sind es nur 20 BB. Eine Erhöhung kostet dann einen größeren Teil deiner Chips.",
+    "Las cifras son la ciega pequeña y la grande (BB). Divide tus fichas por la ciega grande. Con 10/20, 2000 fichas son 100 BB, como las de tus rivales. Con 50/100 son solo 20 BB y una subida cuesta una mayor parte de tus fichas.",
+    "Les nombres indiquent la petite et la grosse blinde (BB). Divisez vos jetons par la grosse blinde. À 10/20, 2 000 jetons valent 100 BB, comme pour vos adversaires. À 50/100, ils ne valent que 20 BB et une relance coûte une plus grande part de vos jetons.",
+    "I numeri indicano il piccolo e il grande buio (BB). Dividi le fiches per il grande buio. A 10/20, 2000 fiches valgono 100 BB, come per gli avversari. A 50/100 valgono solo 20 BB e un rilancio costa una parte maggiore delle tue fiches.",
+    "Перше число — малий блайнд, друге — великий (BB). Поділіть кількість фішок на великий блайнд. За ставок 10/20 Ваші 2000 фішок — це 100 BB, як у суперників. За 50/100 це лише 20 BB, тому підвищення забере більшу частку фішок.",
+    "الرقمان هما الرهان الإجباري الصغير والكبير (BB). اقسم رقاقاتك على الرهان الكبير. عند 10/20 تعادل 2000 رقاقة 100 BB مثل خصومك. عند 50/100 تعادل 20 BB فقط، فتستهلك الزيادة نسبة أكبر من رصيدك.",
+    "पहला अंक स्मॉल ब्लाइंड और दूसरा बिग ब्लाइंड (BB) है। अपनी चिप की संख्या को बिग ब्लाइंड से भाग दें। 10/20 पर 2000 चिप आपके विरोधियों की तरह 100 BB हैं। 50/100 पर ये केवल 20 BB हैं, इसलिए दाँव बढ़ाने में आपकी चिप का बड़ा हिस्सा लगता है।",
+    "两个数字分别是小盲注和大盲注（BB）。用筹码数除以大盲注。盲注为 10/20 时，2000 筹码相当于 100 BB，与对手一样。盲注为 50/100 时，只剩 20 BB，一次加注就会占用更大比例的筹码。"
   ],
   stakeWarning: [
     "Uwaga, masz mniej niż 20 BB.",

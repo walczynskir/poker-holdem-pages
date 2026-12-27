@@ -8,8 +8,8 @@ import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './ven
 import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.29.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.29.0';
 import { chooseMove } from './bot.js?v=0.29.0';
-import { lesson as message } from './lessons.js?v=0.29.0';
-import { advise, openingHand } from './advisor.js?v=0.29.0';
+import { lesson as message } from './lessons.js?v=0.30.0';
+import { advise, openingHand, recommendBlind } from './advisor.js?v=0.30.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -1102,39 +1102,35 @@ function sizeTableDialog() {
 }
 shortDialog.addEventListener('change', sizeTableDialog);
 const seatSlider = GamesChestLevelSlider.mount($('seat-count'), { id: 'seat-slider', min: 2 });
-const stakeNames = ['lowStakes', 'standardStakes', 'highStakes'];
-const stakeOptions = stakes.map((bb, index) => {
-  const label = document.createElement('label');
-  const input = document.createElement('input');
-  input.type = 'radio';
-  input.name = 'big-blind';
-  input.value = bb;
-  const tile = make('span', 'gc-new-game-dialog__option');
-  const name = make('span', '', 'VIP');
-  if (stakeNames[index]) name.dataset.lessonText = stakeNames[index];
-  const blinds = document.createElement('bdi');
-  const depth = make('bdi', 'stake-depth gc-new-game-dialog__option-accent');
-  blinds.dir = depth.dir = 'ltr';
-  const price = document.createElement('strong');
-  price.append(blinds);
-  tile.append(name, price, depth);
-  label.append(input, tile);
-  $('stake-choices').append(label);
-  return { bb, input, blinds, depth };
-});
+const stakeSlider = GamesChestLevelSlider.mount($('stakes'), { id: 'stake-slider' });
+const stakeNames = { 10: 'lowStakes', 20: 'standardStakes', 50: 'highStakes', 100: 'vipStakes' };
+function stakeLevel(bb) {
+  const name = stakeNames[bb];
+  const blinds = isolated(blindLabel(bb));
+  return { value: bb, label: name ? l(name) + ' · ' + blinds : blinds };
+}
+function isolated(text) {
+  return language === 'ar' ? '\u2066' + text + '\u2069' : text;
+}
 bindSettingsInfo(newTableDialog);
 function confirmNewTable() {
   return handStarted(game) || chipsForNewTable(game) < 20 * game.bigBlind;
 }
-function selectedBlind() {
-  return stakeOptions.find(option => option.input.checked).bb;
-}
 function previewStakes() {
   const chips = $('reset-chips').checked ? buyIn : chipsForNewTable(game);
-  for (const { bb, depth } of stakeOptions) depth.textContent = number(chips / bb) + ' BB';
-  $('stake-warning').hidden = chips >= 20 * selectedBlind();
+  const selected = stakeSlider.value;
+  const suggested = recommendBlind(chips);
+  const depth = bb => isolated(number(chips / bb) + ' BB');
+  $('stake-depth').textContent = l('stakeDepth', depth(selected));
+  const reason = chips === 100 * suggested ? 'stakeEqual' : chips < 100 * stakes[0] ? 'stakeLowest' : 'stakeReason';
+  $('stake-suggestion').textContent = l('stakeSuggestion', isolated(blindLabel(suggested))) +
+    (selected === suggested ? '' : ' · ' + depth(suggested));
+  $('stake-reason').textContent = l(reason);
+  $('stake-warning').hidden = chips >= 20 * selected;
 }
-newTableDialog.addEventListener('change', previewStakes);
+stakeSlider.input.setAttribute('aria-describedby', 'stake-preview');
+stakeSlider.input.addEventListener('input', previewStakes);
+$('chip-choices').addEventListener('change', previewStakes);
 function replaceTable(count, reset = false, blind = game.bigBlind) {
   clearTimeout(timer);
   analytics.abandon();
@@ -1152,10 +1148,10 @@ function showNewTable(opener) {
   $('reset-warning').hidden = !handStarted(game);
   $('reset-warning').textContent = t('warning') + (committed ? ' ' + l('leavePot', number(committed)) : '');
   $('keep-chips').checked = true;
-  for (const { bb, input, blinds } of stakeOptions) {
-    input.checked = bb === game.bigBlind;
-    blinds.textContent = blindLabel(bb);
-  }
+  stakeSlider.set({
+    value: game.bigBlind, label: make('strong', '', l('stakes')), levels: stakes.map(stakeLevel),
+    help: l('stakeHelp'), helpLabel: t('help'),
+  });
   previewStakes();
   $('chip-choices').hidden = chips === buyIn;
   $('starting-amount').hidden = chips !== buyIn;
@@ -1163,7 +1159,7 @@ function showNewTable(opener) {
   $('keep-amount').textContent = number(chips);
   $('reset-amount').textContent = number(buyIn);
   seatSlider.set({
-    value: game.players.length, label: make('strong', '', t('players')), help: t('playerHelp'), helpLabel: t('playerHelp'),
+    value: game.players.length, label: make('strong', '', t('players')), help: t('playerHelp'), helpLabel: t('help'),
     levels: Array.from({ length: 8 }, (_, index) => {
       const value = index + 2;
       return { value, label: new Intl.NumberFormat(language).format(value) };
@@ -1180,7 +1176,7 @@ const refreshNewTable = GamesChestNewGame.mount($('new-game-controls'), {
 });
 const refreshToolbar = GamesChestToolbar.mount(toolbar);
 newTableDialog.addEventListener('close', () => {
-  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, $('reset-chips').checked, selectedBlind());
+  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, $('reset-chips').checked, stakeSlider.value);
   else render();
 });
 const coachDialog = $('coach-dialog');
