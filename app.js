@@ -5,11 +5,11 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.32.
 import { copy, languageNames, rules } from './strings.js?v=0.26.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.32.0-2a6da623b9dd';
 import { mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.32.0-2a6da623b9dd';
-import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.22.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.23.0';
-import { chooseMove } from './bot.js?v=0.22.0';
-import { lesson as message } from './lessons.js?v=0.22.0';
-import { advise, openingHand } from './advisor.js?v=0.22.0';
+import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.27.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.27.0';
+import { chooseMove } from './bot.js?v=0.27.0';
+import { lesson as message } from './lessons.js?v=0.27.0';
+import { advise, openingHand } from './advisor.js?v=0.27.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';

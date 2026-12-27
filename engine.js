@@ -83,9 +83,13 @@ export function tableStyles(count, saved, random = Math.random) {
   if (Array.isArray(saved) && saved.length === count && saved.every(s => styles.includes(s))) {
     return saved.slice();
   }
-  const lineup = styles.slice();
+  // Reserve a risk-taker before shuffling, even with just one or two bots.
+  if (!count) return [];
+  const lineup = ['aggressive'];
+  if (count === 2) lineup.push(random() < .5 ? 'neutral' : 'defensive');
+  if (count >= 3) lineup.push('neutral', 'defensive');
   while (lineup.length < count) lineup.push(styles[Math.floor(random() * styles.length)]);
-  return shuffle(lineup, random).slice(0, count);
+  return shuffle(lineup, random);
 }
 
 export function deal(seats, previous, random = Math.random) {
@@ -158,14 +162,19 @@ export function actions(game) {
 
 // The bot receives a snapshot without the deck or other players' cards.
 export function botView(game) {
+  const preflop = preflopContext(game);
+  const opponents = game.players.filter((p, seat) => seat !== game.turn && !p.folded && p.stack > 0);
   return {
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
     cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
     target: game.target, legal: actions(game), pot: pot(game),
-    preflopStage: preflopContext(game).stage,
+    preflopStage: preflop.stage,
+    raisedLastPreflop: preflop.aggressor?.seat === game.turn,
+    limpers: preflop.stage === 'limp' ? opponents.filter(p => p.enteredPot).length : 0,
+    largestOpponentStack: Math.max(0, ...opponents.map(p => p.stack)),
+    checkedAround: opponents.length > 0 && opponents.every(p => p.action?.type === 'check'),
     committed: game.players.some(p => !p.folded && p.stack === 0),
-    opponents: game.players.filter((p, seat) => seat !== game.turn && !p.folded && p.stack > 0)
-      .map(p => p.profile),
+    opponents: opponents.map(p => p.profile),
     early: preflopPosition(game, game.turn) < game.players.length - 4
   };
 }
