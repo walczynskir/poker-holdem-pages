@@ -1,5 +1,5 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { bestHand, compare, tableBlind } from './engine.js?v=0.29.0';
+import { bestHand, compare, tableBlind } from './engine.js?v=0.40.0';
 
 const rank = card => card % 13 + 2;
 const suit = card => Math.floor(card / 13);

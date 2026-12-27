@@ -5,11 +5,12 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.34.
 import { copy, languageNames, rules } from './strings.js?v=0.35.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.34.0-93d401e7d39b';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.34.0-93d401e7d39b';
-import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.29.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.29.0';
-import { chooseMove } from './bot.js?v=0.39.0';
-import { lesson as message } from './lessons.js?v=0.39.0';
-import { advise, openingHand, recommendBlind } from './advisor.js?v=0.39.0';
+import { act, actions, botView, buyIn, chipsForNewTable, deal, handStarted, newTable, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.40.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.40.0';
+import { chooseMove } from './bot.js?v=0.40.0';
+import { lesson as message } from './lessons.js?v=0.40.0';
+import { tutorView } from './tutor-view.js?v=0.40.0';
+import { advise, openingHand, recommendBlind } from './advisor.js?v=0.40.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -396,7 +397,7 @@ function renderTableLesson(view, advice) {
   $('table-lesson-title').textContent = t(game.street) + ' · ' + l(question);
   const context = $('table-lesson-context');
   const options = $('table-lesson-options');
-  const spot = advice.limp || advice.facingOpen;
+  const spot = advice.limp || advice.facingOpen || advice.raised;
   if (spot) {
     $('table-lesson-title').textContent = t('preflop') + ' · ' + view.cards.map(card => cardData(card).label).join(' ');
     colorDescriptionSuits($('table-lesson-title'));
@@ -450,9 +451,11 @@ function chartCode(first, second) {
   return ranks[high] + ranks[low] + (high === low ? '' : Math.floor(first / 13) === Math.floor(second / 13) ? 's' : 'o');
 }
 
+const chartGroup = count => count === 1 ? 1 : count <= 2 ? 2 : count <= 4 ? 4 : 8;
+
 function renderOpeningGrid() {
   const behind = Number(openingPosition);
-  const group = chartView.playersBehind <= 2 ? 2 : chartView.playersBehind <= 4 ? 4 : 8;
+  const group = chartGroup(chartView.playersBehind);
   const currentStyle = adviceCache.result.openingStyle;
   const style = behind === group || currentStyle === 'short' ? currentStyle : 'base';
   const note = style === 'wide' ? l('openWide') : style === 'tight' ? l('openTight') : '';
@@ -498,7 +501,7 @@ const chartWindow = GamesChestDialogWindow.mount(chart, { accentHeader: true,
   restoreFocus: () => $('opening-chart-button').focus() });
 let openingPosition = '2';
 const positions = mountSettingsRadio($('opening-position'), {
-  id: 'opening-position', values: ['2', '4', '8'],
+  id: 'opening-position', values: ['1', '2', '4', '8'],
   onChange(value) {
     openingPosition = value;
     renderOpeningGrid();
@@ -506,10 +509,10 @@ const positions = mountSettingsRadio($('opening-position'), {
 });
 function renderPositions() {
   positions.render({ label: l('behind'), timing: '', value: openingPosition,
-    labels: ['1–2 · ' + l('late'), '3–4 · ' + l('middle'), '5–8 · ' + l('early')] });
+    labels: ['1 · SB', '2 · ' + l('late'), '3–4 · ' + l('middle'), '5–8 · ' + l('early')] });
 }
 $('opening-chart-button').onclick = () => {
-  openingPosition = chartView.playersBehind <= 2 ? '2' : chartView.playersBehind <= 4 ? '4' : '8';
+  openingPosition = String(chartGroup(chartView.playersBehind));
   renderPositions();
   renderOpeningGrid();
   chartWindow.open();
@@ -523,53 +526,8 @@ function renderCoach() {
   $('proposal').hidden = $('coach-result').hidden = !visible;
   $('lesson-restore').hidden = !mutedLessons.size;
   if (!visible) return;
-  const hero = game.players[0];
-  const rivals = game.players.slice(1).filter(player => !player.folded);
-  const hasAction = player => !player.folded && player.stack > 0 &&
-    (player.actedAt === null || player.bet < game.target);
-  const playersBehind = rivals.filter(hasAction).length;
-  const bothBlindsBehind = playersBehind === 2 && game.small !== 0 && game.big !== 0 &&
-    hasAction(game.players[game.small]) && hasAction(game.players[game.big]);
-  const position = seat => (seat - game.dealer - 1 + game.players.length) % game.players.length;
-  const inPosition = game.players.every((player, seat) =>
-    seat === 0 || player.folded || !player.stack || position(seat) < position(0));
-  const legal = actions(game);
-  const unopened = game.street === 'preflop' && game.target === game.bigBlind &&
-    game.players.every(player => !player.enteredPot && !player.lastRaiseStreet &&
-      player.action?.type !== 'call' && player.action?.type !== 'raise');
-  const potCap = hero.total + hero.stack;
-  const eligiblePot = game.players.reduce((sum, player) => sum + Math.min(player.total, potCap), 0);
-  const preflop = preflopContext(game);
-  const pendingRaise = game.players.some((player, seat) => seat !== 0 &&
-    hasAction(player) && canRaise(game, seat));
-  const history = game.preflopActions ?? [];
-  const firstIn = history.find(action => action.type !== 'fold');
-  const ranges = rivals.map(player => {
-    const seat = game.players.indexOf(player);
-    const lastRaise = history.findLast(action => action.seat === seat && action.type === 'raise');
-    const raiseLevel = lastRaise ? history.slice(0, history.indexOf(lastRaise) + 1)
-      .filter(action => action.fullRaise).length : 0;
-    const aggression = player.lastRaiseStreet ?? (player.action?.type === 'raise' ? game.street : null);
-    const called = player.action?.type === 'call';
-    return {
-      preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
-      current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
-      raiseLevel, stack: player.stack,
-      ...(lastRaise && lastRaise === firstIn && lastRaise.fullRaise ? {
-        name: name(seat), behindAtOpen: game.players.length - 1 - preflopPosition(game, seat)
-      } : {}),
-      early: preflopPosition(game, seat) < game.players.length - 4,
-      profile: player.profile ?? null
-    };
-  });
-  const view = {
-    cards: hero.cards.slice(), board: game.board.slice(), opponents: rivals.length, playersBehind, bothBlindsBehind,
-    bigBlind: game.bigBlind, legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
-    preflopStage: preflop.stage, dealer: game.dealer === 0,
-    cutoff: game.dealer === 1 && game.players.length >= 4,
-    effectiveStack: Math.min(hero.stack, Math.max(...rivals.map(player => player.stack))),
-    canBetLater: legal.call < hero.stack && rivals.some(player => player.stack > 0)
-  };
+  const view = tutorView(game, name);
+  const { legal, unopened } = view;
   chartView = view;
   const cacheKey = JSON.stringify([language, strategy, view]);
   if (adviceCache?.key !== cacheKey) {
@@ -582,7 +540,7 @@ function renderCoach() {
   $('coach-quick').textContent = $('coach-action').textContent = action;
   $('coach-numbers').hidden = !metrics;
   $('coach-numbers-title').textContent = metricsTitle;
-  $('coach-numbers-note').hidden = !!limp || !!facingOpen || (unopened && legal.call >= game.target && legal.raise);
+  $('coach-numbers-note').hidden = !!limp || !!facingOpen || !!adviceCache.result.raised || (unopened && legal.call >= game.target && legal.raise);
   $('coach-metrics').textContent = metrics;
   $('coach-reason').textContent = reason;
   colorDescriptionSuits($('coach-reason'));

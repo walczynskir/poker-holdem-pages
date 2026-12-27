@@ -1,3 +1,4 @@
+import { recordHand } from './preflop-reads.js?v=0.40.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
@@ -131,6 +132,7 @@ function createHand(seats, previous, random, heroChips, blind) {
   game.players = Array.from({ length: seats }, (_, seat) => ({
     stack: seat === 0 ? heroChips : previous?.players[seat].stack || 100 * blind,
     cards: [], bet: 0, total: 0, folded: false, actedAt: null, action: null,
+    ...(previous?.players[seat].reads ? { reads: { ...previous.players[seat].reads } } : {}),
     profile: previous?.players[seat].profile ? { ...previous.players[seat].profile } : null
   }));
   for (let round = 0; round < 2; round++) {
@@ -278,6 +280,7 @@ function continueFrom(game, seat) {
 
 function settle(game, showdown) {
   game.showdown = showdown;
+  recordHand(game, preflopPosition);
   const active = game.players.flatMap((player, seat) => inHand(player) ? [seat] : []);
   const score = game.players.map(player => showdown && inHand(player) ? bestHand([...player.cards, ...game.board]) : null);
   const levels = [...new Set(game.players.map(player => player.total))].filter(Boolean).sort((a, b) => a - b);
