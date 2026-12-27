@@ -1,5 +1,5 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.30.0';
+import { lesson } from './lessons.js?v=0.39.0';
 import { copy } from './strings.js?v=0.29.0';
 import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.29.0';
 
@@ -22,9 +22,16 @@ function rangeWeight(hand, board, range) {
   const { high, low, suited } = handShape(hand);
   const premium = high === low ? high >= 9 : high === 14 && low >= (suited ? 10 : 11) || high === 13 && low === 12;
   const playable = high === low || high === 14 || (high >= 11 && low >= 9) || (suited && high - low <= 2);
-  const narrowRaise = range.raiseLevel >= 2 || range.early;
-  const preflop = range.preflop === 'raise' ? premium ? 1 : playable ? (narrowRaise ? .20 : .35) : (narrowRaise ? .05 : .10)
-    : range.preflop === 'call' ? playable ? 1 : .30 : 1;
+  let preflop = range.preflop === 'call' && !playable ? .30 : 1;
+  if (range.preflop === 'raise') {
+    // Use public position, never a bot's private style or a sizing tell.
+    // Even a small weight on every off-chart combination adds up quickly.
+    const behind = range.behindAtOpen ?? (range.early ? 5 : 3);
+    if (range.raiseLevel >= 2) preflop = premium ? 1 : playable ? .06 : .005;
+    else if (!openingHand(hand, behind)) {
+      preflop = openingHand(hand, behind, 'wide') ? .25 : playable ? .035 : .003;
+    }
+  }
   if (range.current === 'wide' || !board.length) return preflop;
   const score = bestHand([...hand, ...board]);
   const [category, rank] = score;
@@ -38,6 +45,12 @@ function rangeWeight(hand, board, range) {
 }
 
 export function showdownEquity(cards, board, opponents, samples = 1024, ranges = []) {
+  // Equivalent preflop hands must give the same estimate regardless of
+  // card order or suit. Keep actual suits once there are community cards.
+  if (!board.length && ranges.some(range => range?.preflop === 'raise')) {
+    const { high, low, suited } = handShape(cards);
+    cards = [high - 2, low - 2 + (suited ? 0 : 13)];
+  }
   const known = new Set([...cards, ...board]);
   const available = deck.filter(card => !known.has(card));
   let seed = [...cards, ...board].reduce((hash, card) => Math.imul(hash ^ card, 16777619), 2166136261);
@@ -189,6 +202,44 @@ function afterLimp(view, strategy, l, t, language) {
     metricsTitle: l(raise ? 'isoMath' : 'callQ') };
 }
 
+// A single first-in raise and everyone else out. The last caller can see
+// the flop at a known price, but another bet can still force a fold later.
+function facingOpen(view, l, inPosition, action, amount, wouldCall, observations) {
+  const { cards, ranges: [opener], target, pot, legal: { call } } = view;
+  const { high, low, suited } = handShape(cards);
+  const behind = opener.behindAtOpen;
+  const context = l('firstRaise', opener.name, target) + ' ' + (behind >= 5
+    ? l('earlyOpen', behind) : behind <= 2 ? l('lateOpen') : l('middleOpen', behind));
+  const position = l('closeAction', call) + ' ' + l(inPosition ? 'last' : 'firstAfterFlop');
+  const rank = value => ranks[value - 2].replace('T', '10');
+  const reasons = [];
+  if (amount) {
+    reasons.push(l('value'));
+  } else if (wouldCall(0)) {
+    if (high === low) reasons.push(l('pair'));
+    else if (suited) reasons.push(l(high === 14 ? 'aceFlush' : 'suited'));
+    else if (low >= 10) reasons.push(l('high'));
+    reasons.push(l('defend', call, pot));
+  } else {
+    if (high !== low && high >= 5 && high < 14) {
+      // Hypothetical rainbow flop with no second pair, against an overpair.
+      const lower = [high - 2, 2, 3, 4].filter((r, i, all) =>
+        r < high && r !== low && all.indexOf(r) === i).slice(0, 2);
+      const flop = [high, ...lower].map(rank).join('–');
+      reasons.push(l('overpair', flop, rank(high + 1) + '–' + rank(high + 1)));
+    }
+    reasons.push(l('payAgain'));
+    const minimum = 2 * tableBlind(view);
+    const saving = target - minimum;
+    if (saving > 0 && wouldCall(saving)) reasons.push(l('smallerOpen', minimum, call - saving));
+  }
+  const total = pot + call;
+  const metrics = [l('price', call, pot, total), l('formula', call, total, percent(call / total)),
+    l('breakEven'), l('futureBet')].join(' ');
+  return { action, amount, facingOpen: { context, position }, metrics, metricsTitle: l('callPrice'),
+    reason: [...reasons, ...observations].join(' ') };
+}
+
 export function advise(view, strategy, language = 'pl') {
   const {
     cards, board, opponents, playersBehind, legal, pot, target, profiles = [], ranges = [],
@@ -212,8 +263,9 @@ export function advise(view, strategy, language = 'pl') {
   const futureStreets = board.length < 5 && canBetLater;
   const realization = futureStreets ? (inPosition ? .94 : .85) - Math.min(.09, (opponents - 1) * .025) : 1;
   const risk = raiseRisk ? .025 : 0;
-  const stackRisk = futureStreets && !inPosition && effectiveStack > 5 * pot ? .015 : 0;
-  let threshold = odds + risk + stackRisk;
+  const depthRisk = pool => futureStreets && !inPosition && effectiveStack > 5 * pool ? .015 : 0;
+  const stackRisk = depthRisk(pot);
+  let readRisk = 0;
   const explanation = [];
   if (futureStreets) explanation.push(l(inPosition ? 'last' : 'earlier'));
   if (raiseRisk) explanation.push(l('risk'));
@@ -221,6 +273,7 @@ export function advise(view, strategy, language = 'pl') {
     const situation = { open: 'open', reraise: 'reraise', 'short-all-in': 'short' }[preflopStage];
     if (situation) explanation.unshift(l(situation));
   }
+  const observations = [];
   const opening = unopened && legal.raise && !legal.check;
   let openingStyle = 'base';
   if (strategy === 'exploit' && opening) {
@@ -239,10 +292,15 @@ export function advise(view, strategy, language = 'pl') {
     if (observed.length) {
       const aggression = observed.reduce((sum, profile) => sum + profile.raises / profile.decisions, 0) / observed.length;
       const facingRaise = ranges.some(range => range.current === 'raise' || (!board.length && range.preflop === 'raise'));
-      if (legal.call && facingRaise) threshold += aggression < .12 ? .025 : aggression > .25 ? -.015 : 0;
-      explanation.push(l('observed', percent(aggression)));
-    } else explanation.push(l('base'));
+      if (legal.call && facingRaise) readRisk = aggression < .12 ? .025 : aggression > .25 ? -.015 : 0;
+      observations.push(l('observed', percent(aggression)));
+    } else observations.push(l('base'));
+    explanation.push(...observations);
   }
+  // A smaller opening reduces both the pot and the cost of the call.
+  const callThreshold = saving => (legal.call - saving) / (pot + legal.call - 2 * saving)
+    + risk + depthRisk(pot - saving) + readRisk;
+  const threshold = legal.call ? callThreshold(0) : risk + stackRisk;
   const depth = legal.max / tableBlind(view);
   if (opening && depth <= 8) openingStyle = 'short';
   const modeled = ranges.some(range => range.preflop !== 'wide' || range.current !== 'wide');
@@ -256,7 +314,14 @@ export function advise(view, strategy, language = 'pl') {
     legal.call && stackRisk && Number.isFinite(effectiveStack) && l('cost', effectiveStack),
   ].filter(Boolean).join(' ');
   const metricsTitle = l(useOpeningChart ? 'raiseQ' : legal.call ? 'callQ' : 'estimate');
-  const result = (action, reason, amount) => ({ action, metrics, metricsTitle, openingStyle, reason: [reason, ...explanation].join(' '), amount });
+  const result = (action, reason, amount) => {
+    if (!board.length && preflopStage === 'open' && opponents === 1 && canBetLater &&
+        legal.call && !pendingRaise && ranges[0]?.behindAtOpen && ranges[0].name) {
+      return facingOpen(view, l, inPosition, action, amount,
+        saving => equity * realization >= callThreshold(saving), observations);
+    }
+    return { action, metrics, metricsTitle, openingStyle, reason: [reason, ...explanation].join(' '), amount };
+  };
 
   if (opening) {
     const position = dealer ? l('dealer') : l('behind') + ' · ' + playersBehind + '.';

@@ -7,9 +7,9 @@ import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/s
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.34.0-93d401e7d39b';
 import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.29.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.29.0';
-import { chooseMove } from './bot.js?v=0.37.0';
-import { lesson as message } from './lessons.js?v=0.34.0';
-import { advise, openingHand, recommendBlind } from './advisor.js?v=0.38.0';
+import { chooseMove } from './bot.js?v=0.39.0';
+import { lesson as message } from './lessons.js?v=0.39.0';
+import { advise, openingHand, recommendBlind } from './advisor.js?v=0.39.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -56,6 +56,7 @@ const refreshProgress = GamesChestProgressOverview.mount({
 });
 
 const strategies = ['off', 'gto', 'exploit', 'small'];
+const strategyLabels = () => [t('off'), t('approx'), 'Exploitative', 'Small Ball'];
 function positionHelp(game) {
   if (game.street === 'done') return '';
   return [
@@ -395,11 +396,12 @@ function renderTableLesson(view, advice) {
   $('table-lesson-title').textContent = t(game.street) + ' · ' + l(question);
   const context = $('table-lesson-context');
   const options = $('table-lesson-options');
-  if (advice.limp) {
+  const spot = advice.limp || advice.facingOpen;
+  if (spot) {
     $('table-lesson-title').textContent = t('preflop') + ' · ' + view.cards.map(card => cardData(card).label).join(' ');
     colorDescriptionSuits($('table-lesson-title'));
-    context.textContent = advice.limp.context;
-    options.textContent = advice.limp.position;
+    context.textContent = spot.context;
+    options.textContent = spot.position;
   } else if (preflop && view.unopened && !legal.check) {
     const [first, second] = view.cards;
     const shape = first % 13 === second % 13 ? l('pair')
@@ -541,6 +543,7 @@ function renderCoach() {
   const pendingRaise = game.players.some((player, seat) => seat !== 0 &&
     hasAction(player) && canRaise(game, seat));
   const history = game.preflopActions ?? [];
+  const firstIn = history.find(action => action.type !== 'fold');
   const ranges = rivals.map(player => {
     const seat = game.players.indexOf(player);
     const lastRaise = history.findLast(action => action.seat === seat && action.type === 'raise');
@@ -552,6 +555,9 @@ function renderCoach() {
       preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
       current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
       raiseLevel, stack: player.stack,
+      ...(lastRaise && lastRaise === firstIn && lastRaise.fullRaise ? {
+        name: name(seat), behindAtOpen: game.players.length - 1 - preflopPosition(game, seat)
+      } : {}),
       early: preflopPosition(game, seat) < game.players.length - 4,
       profile: player.profile ?? null
     };
@@ -571,12 +577,12 @@ function renderCoach() {
     adviceCache = { key: cacheKey, result: advise(view, strategy, language) };
   }
   renderTableLesson(view, adviceCache.result);
-  const { action, metrics, metricsTitle, reason, limp } = adviceCache.result;
-  $('coach-pick').textContent = l('proposal') + ' · ' + action;
+  const { action, metrics, metricsTitle, reason, limp, facingOpen } = adviceCache.result;
+  $('coach-pick').textContent = l('proposal') + ' (' + strategyLabels()[strategies.indexOf(strategy)] + ') · ' + action;
   $('coach-quick').textContent = $('coach-action').textContent = action;
   $('coach-numbers').hidden = !metrics;
   $('coach-numbers-title').textContent = metricsTitle;
-  $('coach-numbers-note').hidden = !!limp || (unopened && legal.call >= game.target && legal.raise);
+  $('coach-numbers-note').hidden = !!limp || !!facingOpen || (unopened && legal.call >= game.target && legal.raise);
   $('coach-metrics').textContent = metrics;
   $('coach-reason').textContent = reason;
   colorDescriptionSuits($('coach-reason'));
@@ -1586,7 +1592,7 @@ function refreshInterface() {
   $('board').setAttribute('aria-label', t('board'));
   for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t(node.dataset.copy);
   strategyOptions.render({ label: t('coach'), timing: '', value: coachStrategy,
-    labels: [t('off'), t('approx'), 'Exploitative', 'Small Ball'] });
+    labels: strategyLabels() });
   coachWindow.render({ heading: t('coach'), closeLabel: t('close') });
   $('coach-open').title = t('coach');
   $('coach-open').setAttribute('aria-labelledby', 'coach-strategy-label coach-quick');

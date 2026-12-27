@@ -151,6 +151,15 @@ function postflop(view, aggression, random) {
   return raiseTo(view, pot * fraction, random);
 }
 
+// Draw a size only after deciding to raise. A given style uses the same
+// mix for its whole opening range, including premiums and isolation raises.
+function openingRaise(view, aggression, random) {
+  const roll = random();
+  const blinds = roll < .20 - .10 * aggression ? 2 : roll < .70 - .25 * aggression ? 2.5 : 3;
+  const limpers = view.preflopStage === 'limp' ? view.limpers || 1 : 0;
+  return raiseTo(view, (blinds + limpers) * tableBlind(view), random);
+}
+
 export function chooseMove(view, random = Math.random) {
   const { cards, board, target, legal, pot, preflopStage, opponents = [], committed = false, early = false, botStyle = 'neutral' } = view;
   const aggressive = botStyle === 'aggressive';
@@ -164,8 +173,7 @@ export function chooseMove(view, random = Math.random) {
     if (!legal.raise) return ['call'];
     // Raise first in, or isolate limpers. Rare traps always call, never fold.
     if (random() >= .98 + .02 * aggression) return ['call'];
-    const size = (aggressive ? 3 : 2.5) + (preflopStage === 'limp' ? view.limpers || 1 : 0);
-    return raiseTo(view, size * tableBlind(view), random);
+    return openingRaise(view, aggression, random);
   }
   // Continue with premiums against an ordinary first raise.
   // Leave short all-ins and reraises to the separate price/pressure rules.
@@ -202,9 +210,8 @@ export function chooseMove(view, random = Math.random) {
   const margin = opening ? (aggressive ? .11 : .055) : .025;
   const raiseChance = .58 + .15 * aggression + 2 * bias + (aggressive && opening ? .10 : 0);
   if (legal.raise && estimate + bonus > threshold - bias - margin * aggression && random() < raiseChance) {
+    if (preflopStage === 'unopened' || preflopStage === 'limp') return openingRaise(view, aggression, random);
     let size = target + Math.round(pot * (.45 + .15 * aggression));
-    if (opening && aggressive) size = 3 * target;
-    if (isolate) size = (3 + (view.limpers || 1)) * target;
     if (threeBet) size = Math.max(3 * target, size);
     return raiseTo(view, size, random);
   }
