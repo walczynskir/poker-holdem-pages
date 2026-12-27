@@ -106,6 +106,17 @@ export function openingHand(cards, playersBehind, style = 'base') {
   return suited && high >= 12 && low >= (playersBehind <= 4 ? 9 : 11) + shift;
 }
 
+// Round the entire street total once, before writing the hint or its math.
+// Keep exact legal limits and never turn a smaller suggestion into an all-in.
+function suggestedTotal(view, total) {
+  const { min, max } = view.legal;
+  if (total <= min) return min;
+  if (total >= max) return max;
+  const step = tableBlind(view) / 2;
+  const nearest = Math.round(total / step) * step;
+  return Math.max(min, nearest >= max ? nearest - step : nearest);
+}
+
 // A limp leaves the button and blinds free to fold, call or raise. Use separate
 // isolation and overlimp ranges instead of pricing a showdown against every seat.
 function afterLimp(view, strategy, l, t, language) {
@@ -125,7 +136,7 @@ function afterLimp(view, strategy, l, t, language) {
   const blind = legal.call < target;
   const late = !blind && (dealer || cutoff || inPosition || playersBehind <= 3);
   const base = strategy === 'small' ? 2.5 : 3;
-  const size = Math.min(legal.max, Math.max(legal.min, Math.round((base + count) * target)));
+  const size = suggestedTotal(view, (base + count) * target);
   const callerStack = callers.length === 1 ? (callers[0].stack ?? Infinity) + target : Infinity;
   const deep = Math.min(effectiveStack, legal.max, callerStack) >= 3 * size;
   const premium = pair ? high >= 10 : (ace && low >= 12) || (high === 13 && low === 12 && suited);
@@ -246,7 +257,6 @@ export function advise(view, strategy, language = 'pl') {
   ].filter(Boolean).join(' ');
   const metricsTitle = l(useOpeningChart ? 'raiseQ' : legal.call ? 'callQ' : 'estimate');
   const result = (action, reason, amount) => ({ action, metrics, metricsTitle, openingStyle, reason: [reason, ...explanation].join(' '), amount });
-  const clamp = amount => Math.max(legal.min, Math.min(legal.max, amount));
 
   if (opening) {
     const position = dealer ? l('dealer') : l('behind') + ' · ' + playersBehind + '.';
@@ -256,7 +266,7 @@ export function advise(view, strategy, language = 'pl') {
       if (openingStyle === 'short') {
         return result(l('raiseTo', legal.max), [position, l(strength), l('shortOpen', depth.toLocaleString(language))].join(' '), legal.max);
       }
-      const amount = clamp(Math.round(target * (depth <= 20 || strategy === 'small' ? 2 : 2.5)));
+      const amount = suggestedTotal(view, target * (depth <= 20 || strategy === 'small' ? 2 : 2.5));
       if (depth <= 20) explanation.push(l('compactOpen', depth.toLocaleString(language)));
       return result(l('raiseTo', amount), [position, l(strength), l('inRange', amount)].join(' '), amount);
     }
@@ -271,7 +281,7 @@ export function advise(view, strategy, language = 'pl') {
     legal.call ? .50 : 0);
   if (legal.raise && equity >= raiseThreshold) {
     const size = strategy === 'small' ? .30 : strategy === 'exploit' ? .55 : .50;
-    const amount = clamp(target + Math.round(pot * size));
+    const amount = suggestedTotal(view, target + pot * size);
     return result(legal.check ? t.bet + ' ' + amount : l('raiseTo', amount),
       l('value') + (strategy === 'small' ? ' ' + l('small') : ''), amount);
   }

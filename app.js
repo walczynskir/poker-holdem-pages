@@ -9,7 +9,7 @@ import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handSta
 import { betScale, betSizes } from './bet-sizes.js?v=0.29.0';
 import { chooseMove } from './bot.js?v=0.37.0';
 import { lesson as message } from './lessons.js?v=0.34.0';
-import { advise, openingHand, recommendBlind } from './advisor.js?v=0.30.0';
+import { advise, openingHand, recommendBlind } from './advisor.js?v=0.38.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
