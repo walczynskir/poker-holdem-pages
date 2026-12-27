@@ -2,7 +2,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.34.0-93d401e7d39b';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.34.0-93d401e7d39b';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.34.0-93d401e7d39b';
-import { copy, languageNames, rules } from './strings.js?v=0.29.1';
+import { copy, languageNames, rules } from './strings.js?v=0.35.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.34.0-93d401e7d39b';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.34.0-93d401e7d39b';
 import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.29.0';
@@ -121,6 +121,9 @@ let latestSeat = null;
 const paceSeconds = [1, 2, 3, 4, 5];
 const validPace = value => paceSeconds.includes(value);
 let botPace = validPace(storedProfile?.botPace) ? storedProfile.botPace : 2;
+const betLayouts = ['overlay', 'beside'];
+const validBetLayout = value => betLayouts.includes(value);
+let betLayout = validBetLayout(storedProfile?.betLayout) ? storedProfile.betLayout : 'overlay';
 const { catalogue } = GamesChestThemeGallery;
 const rewards = { garden: 10, tropics: 15, beach: 20, 'orange-grove': 25, copper: 35, 'starry-sky': 50 };
 const skins = Object.fromEntries([...(catalogue.selectableIds ?? catalogue.standardIds), ...catalogue.scenicIds].map(id => [id, {
@@ -817,34 +820,45 @@ const betPanel = $('raise-panel');
 const betPresets = $('bet-presets');
 const betMarks = $('bet-marks');
 let scale;
-let trackWidth;
+const peekButton = $('bet-peek');
+const resumeBet = $('bet-resume');
+let trackLength;
 
 function layoutBetSlider() {
   if (betPanel.hidden) return;
-  trackWidth = betMarks.clientWidth;
-  const widthInEm = trackWidth / parseFloat(getComputedStyle(betMarks).fontSize);
-  const capacity = Math.max(0, Math.floor((widthInEm - 2) / 3.5));
+  trackLength = betMarks.clientHeight;
+  const capacity = Math.max(0, Math.min(4, Math.floor(trackLength / 29) - 1));
   scale = betScale(Number(amount.min), Number(amount.max), capacity, game.bigBlind);
   betSlider.max = scale.limit;
   const segments = scale.marks.length + 1;
   betMarks.replaceChildren(...scale.marks.map((total, index) => {
     const mark = make('span', '');
     const label = make('bdi', '', number(total / game.bigBlind) + ' BB');
-    // A tap anywhere on the text should land exactly on its tick.
-    label.onclick = () => setBet(total);
+    mark.onclick = () => setBet(total);
     mark.append(label);
-    mark.style.insetInlineStart = (index + 1) * 100 / segments + '%';
+    mark.style.bottom = (index + 1) * 100 / segments + '%';
     return mark;
   }));
+  betMarks.dataset.min = Number(amount.min) === 2 * game.bigBlind ? number(2) + ' BB' : 'Min';
+  // The range and the stepper both operate on the exact street total.
   syncBetControls();
 }
 
 new ResizeObserver(() => {
-  if (betMarks.clientWidth !== trackWidth) layoutBetSlider();
+  if (betMarks.clientHeight !== trackLength) layoutBetSlider();
 }).observe(betMarks);
+
+function peekTable(visible) {
+  resumeBet.hidden = !visible;
+  betPanel.inert = visible;
+  betPanel.classList.toggle('peeking', visible);
+}
 
 function closeBet() {
   betPanel.hidden = true;
+  betPanel.classList.remove('looking');
+  peekTable(false);
+  tableStage.classList.remove('sizing');
   $('raise-open').setAttribute('aria-expanded', 'false');
 }
 
@@ -861,6 +875,10 @@ function syncBetControls() {
   const cost = total - hero.bet;
   betSlider.value = scale.position(Number.isFinite(total) ? total : min);
   const chips = scale.chips(betSlider.valueAsNumber);
+  betMarks.style.setProperty('--fill', 100 * betSlider.valueAsNumber / scale.limit + '%');
+  for (const button of betPresets.children) {
+    button.classList.toggle('matches-amount', valid && Number(button.value) === total);
+  }
   scale.marks.forEach((mark, index) => {
     betMarks.children[index].classList.toggle('selected', valid && total === mark);
   });
@@ -893,10 +911,14 @@ $('raise-open').onclick = () => {
     const button = make('button', total === legal.max ? 'all-in' : '');
     button.type = 'button';
     button.value = total;
-    const caption = label === 'pot' ? t('pot') : label === 'coach' ? ''
+    const caption = label === 'Min' && total === game.bigBlind * 2 ? number(2) + ' BB'
+      : label === 'pot' ? t('pot') : label === 'coach' ? ''
       : ['⅓', '½', '¾'].includes(label) ? label + ' ' + t('potPart')
       : label;
     const title = make('span', '', caption);
+    if (['⅓', '½', '¾'].includes(label)) {
+      title.replaceChildren(label, make('i', 'pot-unit', t('potPart')));
+    }
     if (recommended) {
       const bulb = $('coach-open').querySelector('svg').cloneNode(true);
       title.prepend(bulb);
@@ -907,23 +929,24 @@ $('raise-open').onclick = () => {
     button.onclick = () => placeBet(total);
     return button;
   }));
+  tableStage.classList.add('sizing');
+  $('bet-heading').textContent = t(game.target ? 'raise' : 'bet');
   betPanel.hidden = false;
   $('raise-open').setAttribute('aria-expanded', 'true');
   amount.value = suggested ?? legal.min;
   layoutBetSlider();
   betPresets.firstElementChild.focus({ preventScroll: true });
 };
-betSlider.oninput = () => setBet(scale.drag(betSlider.valueAsNumber, trackWidth, amount.valueAsNumber));
-// A native horizontal range can ignore vertical finger movement when the
-// fullscreen table is rotated 90°. The tick strip spans the thumb's travel.
+betSlider.oninput = () => setBet(scale.drag(betSlider.valueAsNumber, trackLength, amount.valueAsNumber));
+// The portrait fallback rotates the entire stage clockwise. Up the felt is
+// then right on screen, regardless of the interface language.
 function slideRotated(event) {
   if (!portrait.matches || betPanel.hidden || event.touches.length !== 1) return;
-  const { top, height } = betMarks.getBoundingClientRect();
-  if (!height) return;
+  const { left, width } = betMarks.getBoundingClientRect();
+  if (!width) return;
   event.preventDefault();
-  const fraction = Math.max(0, Math.min(1, (event.touches[0].clientY - top) / height));
-  const position = document.documentElement.dir === 'rtl' ? 1 - fraction : fraction;
-  setBet(scale.drag(position * scale.limit, height, amount.valueAsNumber));
+  const fraction = Math.max(0, Math.min(1, (event.touches[0].clientX - left) / width));
+  setBet(scale.drag(fraction * scale.limit, width, amount.valueAsNumber));
 }
 betSlider.addEventListener('touchstart', slideRotated, { passive: false });
 betSlider.addEventListener('touchmove', slideRotated, { passive: false });
@@ -957,11 +980,41 @@ betPanel.onkeydown = event => {
     cancelBet();
   }
 };
+// A hold reveals the obscured seats only until release. A tap leaves them
+// visible until the user returns. Neither path touches the pending amount.
+let peekStart;
+peekButton.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  peekStart = event.timeStamp;
+  peekButton.setPointerCapture(event.pointerId);
+  betPanel.classList.add('looking');
+};
+peekButton.onpointerup = event => {
+  if (!event.isPrimary) return;
+  betPanel.classList.remove('looking');
+  if (event.timeStamp - peekStart < 300 && peekButton.contains(document.elementFromPoint(event.clientX, event.clientY))) {
+    peekTable(true);
+    resumeBet.focus({ preventScroll: true });
+  }
+};
+peekButton.onpointercancel = peekButton.onlostpointercapture = () => betPanel.classList.remove('looking');
+peekButton.oncontextmenu = event => event.preventDefault();
+peekButton.onclick = event => {
+  if (event.detail === 0 && !betPanel.hidden) {
+    peekTable(true);
+    resumeBet.focus({ preventScroll: true });
+  }
+};
+resumeBet.onclick = () => {
+  peekTable(false);
+  peekButton.focus({ preventScroll: true });
+};
+resumeBet.onkeydown = event => { if (event.key === 'Escape') resumeBet.click(); };
 document.addEventListener('pointerdown', event => {
-  if (!betPanel.hidden && !betPanel.contains(event.target)) closeBet();
+  if (!betPanel.hidden && !betPanel.contains(event.target) && !resumeBet.contains(event.target)) closeBet();
 });
 function placeBet(total) {
-  if (!betPanel.hidden && game.turn === 0 && !handTransition) submit('raise', total);
+  if (!betPanel.hidden && !betPanel.inert && game.turn === 0 && !handTransition) submit('raise', total);
 }
 betPanel.onsubmit = event => {
   event.preventDefault();
@@ -973,9 +1026,10 @@ const nextButton = $('next');
 // could otherwise hit the control that just replaced it. Mouse and keyboard
 // activation continue to use the same button handlers.
 let actionTouch;
-let dealTap;
+let openingTap;
+betPanel.addEventListener('input', () => { openingTap = null; });
 const actionRow = document.querySelector('#controls .bet-row');
-const actionButton = target => target.closest(':is(#moves, #next-panel, #raise-panel) button');
+const actionButton = target => target.closest(':is(#moves, #next-panel, #raise-panel) button:not(#bet-peek)');
 const tapTolerance = 24;
 function cancelActionTouch() {
   actionTouch = null;
@@ -1017,10 +1071,13 @@ actionRow.addEventListener('touchend', event => {
     !event.touches.length && staysOnButton(touch);
   cancelActionTouch();
   if (!valid) return;
-  // A second tap on Next must not bet in the newly dealt hand.
-  const previous = dealTap;
-  dealTap = button === nextButton ? { start, end: touch, time: event.timeStamp } : null;
-  if (previous && button.closest('#moves') && event.timeStamp - previous.time < 350 &&
+  // A double tap on Next or Raise must not play the action appearing
+  // under the same fingertip. Other targets stay responsive immediately.
+  const previous = openingTap;
+  openingTap = button === nextButton || button === $('raise-open')
+    ? { button, start, end: touch, time: event.timeStamp } : null;
+  if (previous && (previous.button === nextButton ? button.closest('#moves') : button === $('bet-custom')) &&
+      event.timeStamp - previous.time < 350 &&
       [previous.start, previous.end].some(point =>
         Math.hypot(touch.clientX - point.clientX, touch.clientY - point.clientY) <= tapTolerance)) return;
   button.click();
@@ -1094,6 +1151,40 @@ function renderPaceSlider() {
   });
 }
 const lockAvatarEditing = $('lock-avatar-editing');
+const layoutHost = $('bet-layout-setting');
+const layoutRadio = mountSettingsRadio(layoutHost, {
+  id: 'bet-layout', values: betLayouts, onChange: chooseBetLayout
+});
+const layoutRow = make('div', 'setting-row');
+layoutRow.dataset.gcInfoFor = 'bet-layout-note';
+layoutRow.append(layoutHost.querySelector('.setting-caption'));
+const layoutNote = make('p', 'setting-description');
+layoutNote.id = 'bet-layout-note';
+layoutNote.hidden = true;
+layoutHost.prepend(layoutRow);
+layoutHost.append(layoutNote);
+
+function renderBetLayout() {
+  tableStage.dataset.betLayout = betLayout;
+  layoutRadio.render({ label: t('betLayout'), timing: t('now'), value: betLayout, labels: betLayouts.map(t) });
+  layoutNote.textContent = t('betLayoutNote');
+  peekButton.hidden = betLayout !== 'overlay';
+  const alternate = t(betLayout === 'overlay' ? 'beside' : 'overlay');
+  for (const [id,label] of [['bet-layout-toggle', t('betLayout') + ' · ' + alternate],
+    ['bet-peek',t('peek')], ['bet-cancel',t('cancel')]]) {
+    $(id).title = label;
+    $(id).setAttribute('aria-label', label);
+  }
+}
+
+function chooseBetLayout(next) {
+  const saved = saveProfile({ betLayout: next });
+  if (saved) betLayout = next;
+  renderBetLayout();
+  if (settings.open) settingsUI.showSaveResult(saved);
+  else if (!saved) $('storage-warning').hidden = false;
+}
+$('bet-layout-toggle').onclick = () => chooseBetLayout(betLayout === 'overlay' ? 'beside' : 'overlay');
 const settingsUI = mountSettingsDialog(settings, {
   sharedWindow: true,
   opener: settingsButton,
@@ -1124,7 +1215,7 @@ function profile() {
   return {
     theme: appearance.theme, large: largeText, language, contrast, hands: appearance.hands, editingLocked,
     names: Array.from(names, value => value ?? ''),
-    botPace, strategy: coachStrategy, mutedLessons: [...mutedLessons]
+    botPace, betLayout, strategy: coachStrategy, mutedLessons: [...mutedLessons]
   };
 }
 
@@ -1149,7 +1240,8 @@ const legacySchema = {
   validProgress: value => value && Object.keys(value).length === 1 &&
     Number.isSafeInteger(value.hands) && value.hands >= 0
 };
-const schema = { ...legacySchema, options: { ...legacySchema.options, botPace: validPace } };
+const paceSchema = { ...legacySchema, options: { ...legacySchema.options, botPace: validPace } };
+const schema = { ...paceSchema, options: { ...paceSchema.options, betLayout: validBetLayout } };
 backup.exportButton.onclick = () => {
   try {
     const current = profile();
@@ -1178,10 +1270,11 @@ backup.file.onchange = async () => {
     if (file.size > GamesChestBackup.maxBytes) throw Error('size');
     const text = await file.text();
     if (generation !== importGeneration || !settings.open) return;
-    // Older backups have an exact options schema without a pace preference.
+    // Older backups use exact option sets from before the layout or pace setting.
     const options = JSON.parse(text)?.configuration?.options;
-    pendingImport = GamesChestBackup.parse(text, options && Object.hasOwn(options, 'botPace')
-      ? schema : legacySchema);
+    const format = Object.hasOwn(options ?? {}, 'betLayout') ? schema
+      : Object.hasOwn(options ?? {}, 'botPace') ? paceSchema : legacySchema;
+    pendingImport = GamesChestBackup.parse(text, format);
     openImportConfirmation({ opener: backup.importButton, heading: t('restoreTitle'), closeLabel: t('close') });
   } catch {
     if (generation === importGeneration && settings.open) {
@@ -1199,7 +1292,8 @@ confirmSettingsImport.addEventListener('close', () => {
       theme: canUseTheme ? preferences.theme : appearance.theme, large: preferences.large,
       language: preferences.language ?? language, contrast: preferences.contrast === true, hands,
       editingLocked: preferences.editingLocked, names: preferences.names,
-      botPace: preferences.botPace ?? botPace, strategy: preferences.strategy, mutedLessons: preferences.mutedLessons
+      botPace: preferences.botPace ?? botPace, betLayout: preferences.betLayout ?? betLayout,
+      strategy: preferences.strategy, mutedLessons: preferences.mutedLessons
     };
     if (saveProfile(next)) {
       appearance = { theme: next.theme, hands };
@@ -1208,6 +1302,7 @@ confirmSettingsImport.addEventListener('close', () => {
       contrast = next.contrast;
       editingLocked = next.editingLocked;
       botPace = next.botPace;
+      betLayout = next.betLayout;
       names = next.names;
       mutedLessons = new Set(next.mutedLessons);
       coachStrategy = next.strategy;
@@ -1500,6 +1595,7 @@ function refreshInterface() {
   refreshHelp({ heading: t('help'), closeLabel: t('close') });
   $('help-rules').replaceChildren(...rules[language].map(text => make('p', '', text)));
   renderPaceSlider();
+  renderBetLayout();
   settingsUI.render(language);
   $('lock-avatar-editing-label').textContent = avatarEditingText('label', language);
   $('lock-avatar-editing-note').textContent = avatarEditingText('detail', language);

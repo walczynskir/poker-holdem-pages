@@ -12,7 +12,7 @@
 body{margin:0}
 a{color:var(--accent)}
 .gc-game-page { --gc-page-max-width: 1140px; --gc-page-inline-inset: 14px; }
-:is(#moves,#next-panel,#raise-panel,.coach) :is(button,input:not([type="radio"])) {
+:is(#moves,#next-panel,.coach) :is(button,input:not([type="radio"])) {
   font: inherit; color: var(--ink); border: 1px solid var(--edge);
   border-radius: var(--palette-control-radius); background: var(--paper);
   min-height: 44px; padding: .45rem .75rem;
@@ -406,41 +406,41 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   --control-gap:clamp(4px,.8cqw,10px);
 }
 html[data-large-text] .table-only {--control-type:clamp(13px,2.1cqw,21px)}
-.table-only .table {
+:is(.table-only,.sizing) .table {
   height:100%;padding:0;gap:0;container-type:size;
   grid-template-rows:22.5% 48% 29.5%;
   background:radial-gradient(ellipse at 50% 33%,#203845,#071118 76%);
 }
-.table-only .table::before {
+:is(.table-only,.sizing) .table::before {
   inset:7% 3.5% 5%;
   border:clamp(4px,.75cqw,10px) solid #352523;
   box-shadow:0 0 0 2px #aa8758,0 1.15cqw 1.5cqw #000a,inset 0 0 0 2px #cdab71,inset 0 0 2.7cqw #00170ede;
 }
-.table-only .seat {
+:is(.table-only,.sizing) .seat {
   --rival-size:min(5.3dvmax,11.2cqh,58px);
   width:96%;padding:1px 2px;
   font-size:clamp(11px,1.58cqw,16px);
 }
-.table-only .table-portrait {border-radius:min(.7cqw,8px)}
-.table-only .seat[data-position^="north"] {top:.55cqh}
-.table-only .four-across .seat[data-position="northwest"] {left:2cqw}
-.table-only .four-across .seat[data-position="northeast"] {right:2cqw}
-.table-only .seat[data-position="north-west"] {left:.7cqw}
-.table-only .seat[data-position="north-east"] {right:.7cqw}
-.table-only .seat:is([data-position="west"],[data-position="east"]) {top:-4cqh}
-.table-only .seat[data-position^="south"] {top:-15.25cqh}
-.table-only .seat[data-position="southwest"] {right:8cqw}
-.table-only .seat[data-position="southeast"] {left:8cqw}
-.table-only #hero {
+:is(.table-only,.sizing) .table-portrait {border-radius:min(.7cqw,8px)}
+:is(.table-only,.sizing) .seat[data-position^="north"] {top:.55cqh}
+:is(.table-only,.sizing) .four-across .seat[data-position="northwest"] {left:2cqw}
+:is(.table-only,.sizing) .four-across .seat[data-position="northeast"] {right:2cqw}
+:is(.table-only,.sizing) .seat[data-position="north-west"] {left:.7cqw}
+:is(.table-only,.sizing) .seat[data-position="north-east"] {right:.7cqw}
+:is(.table-only,.sizing) .seat:is([data-position="west"],[data-position="east"]) {top:-4cqh}
+:is(.table-only,.sizing) .seat[data-position^="south"] {top:-15.25cqh}
+:is(.table-only,.sizing) .seat[data-position="southwest"] {right:8cqw}
+:is(.table-only,.sizing) .seat[data-position="southeast"] {left:8cqw}
+:is(.table-only,.sizing) #hero {
   --hand-size:min(7.7dvmax,17.2cqh,82px);
   width:30.5cqw;align-self:end;margin-bottom:2.5cqh;
 }
-.table-only .hero {
+:is(.table-only,.sizing) .hero {
   --gc-player-avatar-size:clamp(34px,6.1cqw,64px);
   padding:1px 2px;
 }
-.table-only .hero .stake {bottom:0;inset-inline-end:.8cqw}
-.table-only .center {
+:is(.table-only,.sizing) .hero .stake {bottom:0;inset-inline-end:.8cqw}
+:is(.table-only,.sizing) .center {
   --chip-size:clamp(13px,min(2.05cqw,4.6cqh),28px);
   --chip-type:clamp(11px,min(1.55cqw,3.8cqh),16px);
   --side-space:max(4.15 * var(--chip-type),min(5.9cqw,72px));
@@ -448,29 +448,29 @@ html[data-large-text] .table-only {--control-type:clamp(13px,2.1cqw,21px)}
   --lane:clamp(28px,10.3cqh,70px);
   height:100%;padding:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);
 }
-.table-only .round {align-self:end;font-size:clamp(12px,1.94cqw,19px);margin:0;gap:0 min(1.15cqw,12px)}
-.table-only .community {width:102.4%;margin-left:-1.2%}
-.table-only .wager {top:calc((48cqh - min(var(--board-size), (51.2cqw - 16px - 2 * var(--side-space))/5) * 1.48)/4)}
-.table-only .wager[data-position^="south"] {top:calc(100% - var(--lane)/2)}
-.table-only .wager:is([data-position="west"],[data-position="east"]) {top:50%}
-.table-only .wager[data-position="west"] {--x:calc(var(--side-space)/2 - 1.2%)}
-.table-only .wager[data-position="east"] {--x:calc(101.2% - var(--side-space)/2)}
-.table-only .four-across .wager[data-position="northwest"] {--x:-20%}
-.table-only .four-across .wager[data-position="northeast"] {--x:120%}
-.table-only .wager[data-position="southwest"] {--x:8%}
-.table-only .wager[data-position="southeast"] {--x:92%}
+:is(.table-only,.sizing) .round {align-self:end;font-size:clamp(12px,1.94cqw,19px);margin:0;gap:0 min(1.15cqw,12px)}
+:is(.table-only,.sizing) .community {width:102.4%;margin-left:-1.2%}
+:is(.table-only,.sizing) .wager {top:calc((48cqh - min(var(--board-size), (51.2cqw - 16px - 2 * var(--side-space))/5) * 1.48)/4)}
+:is(.table-only,.sizing) .wager[data-position^="south"] {top:calc(100% - var(--lane)/2)}
+:is(.table-only,.sizing) .wager:is([data-position="west"],[data-position="east"]) {top:50%}
+:is(.table-only,.sizing) .wager[data-position="west"] {--x:calc(var(--side-space)/2 - 1.2%)}
+:is(.table-only,.sizing) .wager[data-position="east"] {--x:calc(101.2% - var(--side-space)/2)}
+:is(.table-only,.sizing) .four-across .wager[data-position="northwest"] {--x:-20%}
+:is(.table-only,.sizing) .four-across .wager[data-position="northeast"] {--x:120%}
+:is(.table-only,.sizing) .wager[data-position="southwest"] {--x:8%}
+:is(.table-only,.sizing) .wager[data-position="southeast"] {--x:92%}
 @container (height < 350px) or (width < 820px) {
-  .table-only .round {font-size:clamp(12px,min(2.15cqw,4.5cqh),15px);gap:0 5px}
-  .table-only #pot {padding-inline:4px;gap:3px}
-  .table-only .seat {
+  :is(.table-only,.sizing) .round {font-size:clamp(12px,min(2.15cqw,4.5cqh),15px);gap:0 5px}
+  :is(.table-only,.sizing) #pot {padding-inline:4px;gap:3px}
+  :is(.table-only,.sizing) .seat {
     padding:0;--action-height:calc(1.15em + 4px);
     grid-template-rows:max(var(--gc-player-avatar-size),calc(2.3em + 10px)) var(--action-height);
   }
-  .table-only .four-across .seat[data-position^="north"] {left:auto;right:auto}
-  .table-only .seat[data-position^="south"] {top:-16.25cqh}
-  .table-only #hero {--hand-size:min(7dvmax,16cqh)}
-  .table-only .hero {grid-template-columns:calc(var(--gc-player-avatar-size) + 4px) minmax(0,1fr) calc(var(--hand-size)*2)}
-  .table-only .seat .stake {padding-inline:4px}
+  :is(.table-only,.sizing) .four-across .seat[data-position^="north"] {left:auto;right:auto}
+  :is(.table-only,.sizing) .seat[data-position^="south"] {top:-16.25cqh}
+  :is(.table-only,.sizing) #hero {--hand-size:min(7dvmax,16cqh)}
+  :is(.table-only,.sizing) .hero {grid-template-columns:calc(var(--gc-player-avatar-size) + 4px) minmax(0,1fr) calc(var(--hand-size)*2)}
+  :is(.table-only,.sizing) .seat .stake {padding-inline:4px}
 }
 
 /* Independent corner groups leave the centre free for the player's hand. */
@@ -561,124 +561,224 @@ html[data-large-text] .table-only {--control-type:clamp(13px,2.1cqw,21px)}
 .table-only #status.before-flop svg {width:min(13cqw,28cqh,150px)}
 .table-only #status.before-flop small {display:block;font-size:.65em}
 
-/* Keep the betting panel out of the table layout. */
-.bet-row:has(#raise-panel:not([hidden])) > :is(.decision,#moves) {visibility:hidden}
+/* The drawer is anchored to the physical right of the felt, even in RTL.
+   The stage owns its width, the felt is its own size container. */
+#table-stage {
+  --panel-width:clamp(180px,25cqw,345px);
+  --felt-height:clamp(300px,46cqw,510px);
+  --drawer-gold:#ffe19b;
+  --drawer-line:#526975;
+  --drawer-ink:#fffaf0;
+  --drawer-bg:linear-gradient(148deg,#192f38,#0f202a 60%,#0b1922);
+  --preset-bg:linear-gradient(#263e49,#182b36);
+  --danger-bg:linear-gradient(#662f3b,#4e2631);
+  --submit-bg:linear-gradient(#21815e,#146143);
+  --muted-bet:#c9d8db;
+  --rail:#47606a;
+  position:relative;
+}
+#table-stage:not(.table-only) {container-type:inline-size}
+#table-stage:not(.table-only) .table {height:var(--felt-height)}
+#table-stage.table-only {--felt-height:100cqh}
+#table-stage.sizing :is(#controls,.bet-row) {position:static}
+#table-stage.sizing :is(.decision,#moves) {visibility:hidden}
+#table-stage.sizing[data-bet-layout="beside"] .table {
+  width:calc(100% - var(--panel-width));margin-right:auto;margin-left:0;
+}
+#table-stage[data-bet-layout="overlay"].sizing .table-portrait {pointer-events:none}
 #controls #raise-panel {
-  position:absolute;
-  inset-inline:0;
-  bottom:0;
-  z-index:4;
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(5em,.49fr);
-  grid-template-areas:"custom slider cancel";
-  gap:5px;
-  font-variant-numeric:tabular-nums;
+  position:absolute;right:0;top:0;z-index:4;
+  width:var(--panel-width);height:var(--felt-height);container-type:size;
+  display:grid;grid-template-columns:minmax(0,1fr) max(64px,33%);
+  grid-template-areas:"heading heading" "presets track" "stepper stepper" "submit submit";
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  --gap:clamp(4px,.75cqw,10px);gap:var(--gap);padding:0 var(--gap) var(--gap);
+  background:var(--drawer-bg);color:var(--drawer-ink);direction:ltr;
+  border-left:1px solid var(--drawer-line);box-shadow:-4px 0 16px #0412134d;
+  font:650 clamp(13px,1.8cqw,21px)/1.1 system-ui;font-variant-numeric:tabular-nums;
 }
+html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
+#table-stage[data-bet-layout="overlay"] #raise-panel {border-radius:14px 0 0 14px}
+#controls #raise-panel.looking {opacity:0}
+#controls #raise-panel.peeking {visibility:hidden}
+#controls #bet-resume {
+  position:absolute;right:1.55cqw;top:calc(var(--felt-height) - 55px);
+  min-height:46px;width:min(31cqw,320px);background:var(--drawer-bg);color:var(--drawer-gold);
+  border:1px solid currentColor;border-radius:8px;font:700 clamp(12px,1.8cqw,20px)/1.15 system-ui;cursor:pointer;
+}
+#raise-panel :is(button,input) {
+  font:inherit;min-width:0;min-height:0;margin:0;padding:0;
+  color:inherit;background:var(--preset-bg);border-radius:8px;border:1px solid var(--drawer-line);
+  text-align:center;
+}
+#raise-panel button {cursor:pointer}
+#raise-panel button:active:not(:disabled) {box-shadow:inset 0 0 0 2px var(--drawer-gold)}
+#raise-panel :focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+.bet-header {grid-area:heading;display:flex;align-items:center;height:clamp(40px,12cqh,60px)}
+#bet-heading {flex:1;min-width:0;overflow-wrap:anywhere}
+#raise-panel .bet-header button {
+  display:grid;place-items:center;flex:none;width:clamp(40px,20cqw,52px);height:100%;
+  border:0;background:transparent;
+}
+.bet-header svg {width:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#raise-panel #bet-peek {color:var(--drawer-gold);touch-action:none;-webkit-touch-callout:none}
+[data-bet-layout="beside"] #bet-layout-toggle svg {transform:scaleX(-1)}
 #bet-presets {
-  position:absolute;
-  bottom:100%;
-  inset-inline-end:0;
-  width:min(24.5%,18rem);
-  display:flex;
-  /* Smallest bet next to the opener, largest at the top. */
-  flex-flow:row-reverse wrap-reverse;
-  padding:4px;
-  gap:4px;
-  background:var(--paper);
-  border:1px solid var(--edge);
-  border-radius:var(--palette-control-radius);
-  box-shadow:0 -4px 16px #0006;
+  grid-area:presets;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:minmax(0,1fr);gap:var(--gap);min-height:0;
 }
-.table-only #controls #bet-presets button {padding:1px}
-@media (prefers-reduced-motion:no-preference) {
-  #bet-presets {animation:open-sizes .14s ease-out}
-  /* Keep the whole button hittable from the first frame. */
-  @keyframes open-sizes {from {opacity:.75} to {opacity:1}}
+#bet-presets button {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;
+  font-size:clamp(11px,7cqw,1em);font-weight:740;line-height:1.1;overflow-wrap:anywhere;
 }
-#raise-panel button {cursor:pointer;line-height:1.1;min-width:0;padding:3px}
-#bet-presets button {flex:1 0 calc(50% - 2px);display:grid;place-content:center;gap:2px;padding-inline:1px}
-#bet-presets span {display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:.81em}
-#bet-presets svg {width:1em;height:1em}
-#bet-presets .all-in {border:2px solid currentColor}
-#bet-presets .all-in:nth-child(odd) {grid-auto-flow:column;gap:.5em}
-#bet-presets .recommended {background:var(--palette-wash);box-shadow:inset 0 0 0 2px var(--accent)}
-#bet-presets button:active {background:var(--palette-primary-bg);color:var(--palette-primary-ink)}
-#bet-presets strong {font-variant-numeric:tabular-nums}
-#raise-panel :focus-visible {outline:2px solid currentColor;outline-offset:-4px}
-.bet-slider {grid-area:slider;display:flex;align-items:center;gap:5px;min-width:0}
-.bet-slider button {flex:0 0 44px;font-size:1.25em}
+#bet-presets button span {white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:2px}
+#bet-presets svg {width:1em;height:1em;flex:none;color:var(--drawer-gold)}
+#bet-presets strong {font-weight:550;color:var(--muted-bet);font-size:.92em}
+#bet-presets button.all-in {
+  white-space:nowrap;
+  order:-1;grid-column:span 2;flex-direction:row;gap:.45em;
+  color:#ffe1e2;background:var(--danger-bg);border-color:#98505b;
+}
+#bet-presets .all-in strong {color:inherit;font-weight:780;font-size:1em}
+#bet-presets button:nth-last-child(2):nth-child(odd) {grid-column:span 2}
+#bet-presets .matches-amount {border-color:var(--drawer-gold);color:var(--drawer-gold);box-shadow:inset 0 0 0 1px var(--drawer-gold)}
+.bet-slider {
+  grid-area:stepper;display:grid;grid-template-columns:max(44px,25%) 1fr max(44px,25%);
+  border-radius:8px;border:1px solid var(--drawer-line);background:#0b1c25;
+  height:clamp(44px,15cqh,68px);
+}
+#raise-panel .bet-slider :is(button,input) {width:100%;height:100%;background:transparent;border:0;font-size:1.35em}
+#raise-panel #amount {font-size:clamp(16px,7cqw,20px);font-weight:760;color:var(--drawer-gold);appearance:textfield}
+#amount::-webkit-inner-spin-button {appearance:none}
 .bet-track {
-  flex:1;min-width:0;position:relative;
-  background:var(--paper);color:var(--ink);border-radius:var(--palette-control-radius);
+  grid-area:track;min-height:0;position:relative;
+  --knob:clamp(26px,12.5cqw,38px);
+  --edge:calc(var(--knob)/2 + 5px);
 }
 #raise-panel #bet-slider {
-  width:100%;height:44px;display:block;padding:0 4px;margin:0;touch-action:none;
-  appearance:none;accent-color:var(--accent);background:transparent;border:0;cursor:pointer;
+  position:absolute;right:0;top:5px;width:40px;height:calc(100% - 10px);z-index:1;
+  appearance:none;writing-mode:vertical-lr;direction:rtl;background:transparent;border:0;
+  touch-action:none;cursor:pointer;
 }
-#raise-panel .bet-track:has(#bet-marks:not(:empty)) #bet-slider {padding-top:16px}
-/* Inset by track padding plus half the thumb so ticks line up with the thumb centre. */
-#bet-marks {
-  position:absolute;inset:2px 15px auto;pointer-events:none;
-  font-size:.75em;font-weight:650;line-height:1.1;
-}
-#bet-marks bdi {pointer-events:auto;cursor:pointer;user-select:none}
-#bet-marks .selected bdi {
-  color:var(--palette-primary-ink);background:var(--palette-primary-bg);
-  box-shadow:0 0 0 2px var(--palette-primary-bg);border-radius:2px;
-}
-#bet-marks .selected::after {width:4px}
-#bet-marks span {position:absolute;white-space:nowrap;transform:translateX(-50%)}
-[dir=rtl] #bet-marks span {transform:translateX(50%)}
-#bet-marks span::after {content:"";display:block;width:2px;height:7px;background:currentColor;margin:1px auto 0}
-#bet-cancel [aria-hidden] {display:block;font-size:1.5em}
-#bet-cancel [data-copy] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#bet-slider::-webkit-slider-runnable-track {height:5px;border-radius:4px;background:var(--muted)}
 #bet-slider::-webkit-slider-thumb {
-  appearance:none;width:22px;height:22px;margin-top:-8.5px;border-radius:50%;
-  border:2px solid var(--paper);background:var(--ink);
+  appearance:none;width:var(--knob);height:var(--knob);border-radius:50%;
+  border:2px solid #ffedbe;background:linear-gradient(#ffebae,#dca640);
+  box-shadow:0 2px 6px #0008,0 0 0 3px #dfb05136,inset 0 0 0 4px #e6b95d;
 }
-#raise-panel #amount {width:5em;min-width:0;padding-inline:3px;text-align:center;appearance:textfield}
-#amount::-webkit-inner-spin-button {appearance:none}
-#bet-custom {grid-area:custom;display:grid;place-content:center;gap:2px}
-#bet-custom small {font-size:.78em}
-#bet-custom.all-in {box-shadow:inset 0 0 0 2px currentColor}
-#bet-cancel {grid-area:cancel;overflow-wrap:anywhere}
-@media (max-aspect-ratio: 1/1), (max-width:710px) {
-  #controls #raise-panel {grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) 44px}
-  #raise-panel #amount {width:4em}
-  #bet-presets span {font-size:.73em}
-  #bet-presets strong {font-size:.9em}
-  #bet-custom small {font-size:.72em}
-  .bet-slider {gap:4px}
-  #bet-marks {font-size:.68em}
+#bet-slider::-moz-range-thumb {width:var(--knob);height:var(--knob);background:var(--drawer-gold);border-radius:50%}
+#bet-marks {
+  position:absolute;inset:var(--edge) 0;color:var(--muted-bet);
+  font-size:clamp(10px,5.25cqw,17px);font-weight:650;
+  background:linear-gradient(to top,#efbe5b var(--fill),var(--rail) var(--fill)) right 17.5px top/5px 100% no-repeat;
+}
+#bet-marks span,#bet-marks::before,#bet-marks::after {
+  position:absolute;right:36px;white-space:nowrap;line-height:1.1;
+}
+#bet-marks::before {content:"Max";top:0;transform:translateY(-50%)}
+#bet-marks::after {content:attr(data-min);bottom:0;transform:translateY(50%)}
+#bet-marks span {transform:translateY(50%);padding-block:7px;cursor:pointer}
+#bet-marks span::after {content:"";position:absolute;left:calc(100% + 12px);width:8px;height:8px;top:calc(50% - 4px);border-radius:50%;background:currentColor}
+#bet-marks .selected {color:var(--drawer-gold);font-weight:850}
+#controls #bet-custom {
+  grid-area:submit;display:grid;place-content:center;gap:2px;
+  min-height:clamp(46px,15cqh,76px);padding:3px;line-height:1.1;
+  color:white;background:var(--submit-bg);border-color:#4eac85;
+}
+#controls #bet-custom.all-in {background:var(--danger-bg)}
+#bet-action {font-size:1.13em}
+#bet-cost {font-size:.82em;font-weight:520}
+[dir=rtl] #bet-custom,[dir=rtl] #bet-heading,[dir=rtl] #bet-presets button {direction:rtl}
+#bet-presets .pot-unit {font-style:normal}
+#bet-presets button.recommended span {color:var(--drawer-gold)}
+@container (width < 255px) {
+  #bet-presets .pot-unit {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #bet-presets button.recommended {font-size:clamp(10px,6.1cqw,1em)}
+}
+@container (width < 215px) {
+  #bet-heading {font-size:.9em}
+  #raise-panel .bet-header button {width:36px}
+  #bet-cost {font-size:11px}
+  #bet-action {font-size:1em}
+}
+@container (height < 350px) {
+  #bet-presets:has(button:nth-child(6)) button {font-size:clamp(11px,.82em,14px)}
+  #bet-presets button {gap:0}
+}
+@container (height < 290px) {
+  .bet-header {height:34px}
+  #controls #bet-custom {min-height:40px}
+  .bet-slider {height:36px}
+}
+[data-theme="contrast"] #table-stage {
+  --drawer-ink:white;--drawer-bg:#000;--drawer-line:white;--preset-bg:#000;
+  --drawer-gold:#ffec63;--danger-bg:#58061a;--submit-bg:#005d3f;--muted-bet:white;--rail:white;
 }
 
-/* Open the slider and presets in the two corners, clear of the player's cards. */
-.table-only #controls #raise-panel {
-  bottom:6px;pointer-events:none;align-items:end;
-  grid-template-columns:min(32.4cqw,345px) 1fr minmax(0,min(32.4cqw - 49px,300px)) 44px;
-  grid-template-areas:"slider . presets presets" "slider . custom cancel";
+/* The narrow felt uses smaller fans and keeps a separate line above
+   the round for the bets of the players along the top edge. */
+#table-stage.sizing[data-bet-layout="beside"] .seat {--rival-size:min(3.9dvmax,10.6cqh,53px)}
+#table-stage.sizing[data-bet-layout="beside"] #hero {--hand-size:min(5dvmax,15cqh,78px)}
+@container (width < 560px) {
+  #table-stage .table .seat {
+    --gc-player-avatar-size:clamp(22px,6.1cqw,30px);
+    grid-template-columns:calc(var(--gc-player-avatar-size) + 2px) minmax(0,1fr) min(8.7cqw,42%);
+    font-size:clamp(10px,2.1cqw,12px);
+  }
+  #table-stage .table #hero {width:37cqw}
+  #table-stage .table .hero {
+    grid-template-columns:30px minmax(0,1fr) calc(var(--hand-size)*1.95);
+    grid-template-rows:max(52px,calc(2.3em + 10px + var(--hand-size)*.7));
+    --gc-player-avatar-size:27px;font-size:12px;
+  }
+  #table-stage .table .hero .stake {bottom:-5px}
+  #table-stage .table .center {--side-space:37px;--chip-type:10px;--chip-size:12px}
+  #table-stage .table .round {font-size:11px;gap:3px;min-height:26px;margin-bottom:1px}
+  #table-stage .table .seat .stake {
+    max-width:calc(100% + 1.15 * var(--rival-size));text-overflow:ellipsis;
+    overflow:hidden;white-space:nowrap;padding-inline:1px
+  }
+  #table-stage .table .seat[data-position^="south"] {top:-11cqh}
+  #table-stage .table .seat[data-position="southwest"] {right:7.8cqw}
+  #table-stage .table .seat[data-position="southeast"] {left:7.8cqw}
+  #table-stage .table .wager[data-position^="north"] {top:11px}
+  #table-stage .table .wager[data-position^="south"] {top:calc(100% - 24px)}
+  #table-stage .table .seat {width:94%}
+  #table-stage .table .poker-badges {top:-7px;left:auto;right:3px}
+  #table-stage .table .badge {font-size:9px}
 }
-.table-only #raise-panel > * {pointer-events:auto}
-.table-only #bet-presets {
-  grid-area:presets;position:static;justify-self:end;
-  width:min(23cqw,18rem);max-height:calc(100cqh - 90px);overflow:auto;
+@container (width < 470px) {
+  #table-stage .table .seat {grid-template-columns:24px minmax(0,1fr) 8cqw}
+  #table-stage .table .round {font-size:10px}
+  #table-stage .table:has(.seat[data-position="north"]) .round {display:flex}
 }
-.table-only .bet-slider {
-  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
-  grid-template-areas:"track track track" "less amount more";
+/* Keep right-side bets visible beside the panel. When the rail is too
+   narrow, use the lower lane, ordered clockwise from the covered seats.
+   Looking at the whole table restores the original positions. */
+.sizing[data-bet-layout="overlay"]:has(#bet-resume[hidden]):not(:has(.looking)) {
+  & #wagers {
+    display:flex;align-items:flex-end;justify-content:flex-end;gap:1.55cqw;
+    padding-right:max(1cqw,var(--panel-width) - 25cqw + 1cqw);
+  }
+  & .wager:is([data-position="east"],[data-position="northeast"]) {position:static;transform:none}
+  & .wager[data-position="east"] {order:-1}
+  & .wager[data-position="southeast"] {order:-2}
+  & .wager[data-position="south"] {order:-3;margin-right:auto;margin-left:auto}
+  & .wager[data-position="southwest"] {order:-4;margin-right:auto}
+  & .wager[data-position^="south"] {position:static;transform:none}
 }
-.table-only .bet-track {grid-area:track}
-.table-only #bet-less {grid-area:less}
-.table-only #bet-more {grid-area:more}
-.table-only #raise-panel #amount {grid-area:amount;width:100%}
-.table-only #bet-marks {font-size:clamp(12px,.85em,15px)}
-.table-only #controls #bet-custom {
-  padding:2px 3px;line-height:1.13;
-  background:var(--palette-primary-bg);color:var(--palette-primary-ink);
+@container (width < 790px) {
+  .sizing[data-bet-layout="overlay"]:has(#bet-resume[hidden]):not(:has(.looking)) {
+    & .wager[data-position="north-east"] {position:static;transform:none}
+    & #wagers {gap:1cqw;--chip-type:11px;--chip-size:13px}
+  }
 }
-@container (height < 350px) or (width < 710px) {
-  .table-only #controls #bet-presets button {font-size:clamp(13px,.9em,16px)}
-  .table-only #bet-presets span {white-space:normal;line-height:1.05}
+
+.sizing[data-bet-layout="overlay"] .table:has(.seat[data-position="north"]) #pot {justify-self:start}
+@container (width < 700px) {
+  .sizing[data-bet-layout="overlay"] .table:has(.seat[data-position="north"]) #pot {
+    font-size:11px;gap:2px;padding-inline:3px;
+  }
 }
-.table-only #bet-cancel {align-self:stretch}
+@container (width < 640px) {
+  .sizing[data-bet-layout="overlay"] .table:has(.seat[data-position="north"]) #pot-chips {display:none}
+}

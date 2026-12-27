@@ -24,6 +24,23 @@ const rows = {
 
 // Same locale order as languageNames.
 const settingsCopy = {
+  betLayout: "Panel licytacji|Betting panel|Einsatzbereich|Panel de apuestas|Volet de mise|Pannello puntate|Панель ставок|لوحة الرهان|दाँव पैनल|下注面板".split("|"),
+  overlay: "Na stole|Over the table|Über dem Tisch|Sobre la mesa|Sur la table|Sul tavolo|На столі|فوق الطاولة|मेज़ के ऊपर|覆盖牌桌".split("|"),
+  beside: "Obok stołu|Beside the table|Neben dem Tisch|Junto a la mesa|À côté de la table|Accanto al tavolo|Поряд зі столом|بجانب الطاولة|मेज़ के बगल में|牌桌旁边".split("|"),
+  peek: "Pokaż cały stół|Show full table|Ganzen Tisch zeigen|Ver toda la mesa|Voir toute la table|Mostra tutto il tavolo|Показати весь стіл|عرض الطاولة كاملة|पूरी मेज़ देखें|查看整张牌桌".split("|"),
+  resumeBet: "Wróć do zakładu|Back to bet|Zurück zum Einsatz|Volver a la apuesta|Retour à la mise|Torna alla puntata|До ставки|العودة إلى الرهان|दाँव पर वापस जाएँ|返回下注".split("|"),
+  betLayoutNote: [
+    "Panel na stole zasłania miejsca z prawej strony. Dotknij oka, aby je zobaczyć. Panel obok stołu zwęża stół i pokazuje wszystkich graczy. Układ możesz też zmienić w samym panelu bez utraty wybranej kwoty.",
+    "The overlay covers the seats on the right. Tap the eye to see them. Placing the panel beside the table narrows the table so everyone stays visible. You can also switch in the panel without losing your amount.",
+    "Auf dem Tisch verdeckt der Bereich die rechten Plätze. Tippe auf das Auge, um sie zu sehen. Daneben wird der Tisch schmaler und alle bleiben sichtbar. Du kannst direkt im Bereich wechseln, ohne den Betrag zu verlieren.",
+    "El panel sobre la mesa tapa los asientos de la derecha. Toca el ojo para verlos. Al lado, la mesa se estrecha y ves a todos. También puedes cambiar la vista en el panel sin perder el importe.",
+    "Sur la table, le volet masque les places de droite. Touchez l’œil pour les voir. À côté, la table se rétrécit et tous les joueurs restent visibles. Vous pouvez changer la vue dans le volet en conservant le montant.",
+    "Sul tavolo il pannello copre i posti a destra. Tocca l’occhio per vederli. A lato, il tavolo si restringe e vedi tutti. Puoi cambiare vista dal pannello senza perdere l’importo.",
+    "Панель на столі закриває місця праворуч. Торкніться ока, щоб побачити їх. З панеллю поруч стіл вужчий і видно всіх. Вигляд можна змінювати на панелі без втрати суми.",
+    "تغطي اللوحة فوق الطاولة المقاعد على اليمين. اضغط على العين لرؤيتها. تصغر الطاولة عند وضع اللوحة بجانبها فيظهر الجميع. يمكنك التبديل من اللوحة مع الاحتفاظ بالمبلغ.",
+    "मेज़ पर पैनल दाईं सीटों को ढकता है। उन्हें देखने के लिए आँख पर टैप करें। बगल में रखने से मेज़ छोटी होती है और सभी खिलाड़ी दिखते हैं। पैनल से दृश्य बदलने पर भी रकम बनी रहती है।",
+    "面板覆盖牌桌时会挡住右侧座位，点击眼睛即可查看。面板放在旁边时，牌桌缩小，所有玩家都可见。也可在面板中切换，保留所选金额。"
+  ],
   startingChips: "Żetony na start|Starting chips|Startchips|Fichas iniciales|Jetons de départ|Fiches iniziali|Початкові фішки|رقاقات البداية|शुरुआती चिप|起始筹码".split("|"),
   keepChips: "Zachowaj żetony|Keep my chips|Chips behalten|Conservar fichas|Garder mes jetons|Mantieni le fiches|Зберегти фішки|الاحتفاظ برقاقاتي|मेरी चिप रखें|保留筹码".split("|"),
   resetChips: "Zacznij od nowa|Start fresh|Neu anfangen|Empezar de cero|Repartir à neuf|Ricomincia|Почати заново|البدء من جديد|नई शुरुआत|重新开始".split("|"),

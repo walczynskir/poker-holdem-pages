@@ -13,7 +13,7 @@
 <title>Texas Hold’em · Games Chest</title>
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-palettes.css?v=1.34.0-93d401e7d39b">
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-theme-components.css?v=1.34.0-93d401e7d39b">
-<link rel="stylesheet" href="style.css?v=0.34.0">
+<link rel="stylesheet" href="style.css?v=0.35.0">
 <script defer src="vendor/games-chest-ui/shared-welcome.js?v=1.34.0-93d401e7d39b"></script>
 
 <script defer src="vendor/games-chest-ui/shared-preferences.js?v=1.34.0-93d401e7d39b"></script>
@@ -58,7 +58,7 @@
 <script defer src="vendor/games-chest-ui/card-hand.js?v=1.34.0-93d401e7d39b"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.34.0-93d401e7d39b" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.34.0-93d401e7d39b">
-<script id="game-entry" type="module" src="app.js?v=0.34.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.34.0-93d401e7d39b" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.34.0-93d401e7d39b"></script>
+<script id="game-entry" type="module" src="app.js?v=0.35.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.34.0-93d401e7d39b" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.34.0-93d401e7d39b"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="main">
@@ -141,23 +141,35 @@
    <button id="call" type="button">Sprawdź</button>
    <button id="raise-open" class="primary" type="button" aria-expanded="false" aria-controls="raise-panel">Podbij</button>
   </div>
-  <form id="raise-panel" hidden>
+  <form id="raise-panel" aria-labelledby="bet-heading" hidden>
+   <div class="bet-header">
+    <strong id="bet-heading"></strong>
+    <button id="bet-layout-toggle" type="button">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M15 4v16M11 12H5m3-3-3 3 3 3"/></svg>
+    </button>
+    <button id="bet-peek" type="button">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg>
+    </button>
+    <button id="bet-cancel" type="button">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+    </button>
+   </div>
    <div id="bet-presets" data-gc-button-frames></div>
    <div class="bet-slider" data-gc-button-frames>
     <button id="bet-less" type="button" data-lesson-label="less">−</button>
-    <div class="bet-track">
-     <input id="bet-slider" type="range" min="0" step="1" data-lesson-label="total chips">
-     <div id="bet-marks" aria-hidden="true"></div>
-    </div>
-    <button id="bet-more" type="button" data-lesson-label="more">+</button>
     <input id="amount" type="number" step="1" inputmode="numeric" data-lesson-label="total chips" required>
+    <button id="bet-more" type="button" data-lesson-label="more">+</button>
+   </div>
+   <div class="bet-track">
+    <input id="bet-slider" type="range" min="0" step="1" aria-orientation="vertical" data-lesson-label="total chips">
+    <div id="bet-marks" aria-hidden="true"></div>
    </div>
    <button id="bet-custom" type="submit" class="primary">
     <strong id="bet-action"></strong>
     <small id="bet-cost" aria-live="polite"></small>
    </button>
-   <button id="bet-cancel" type="button"><span data-copy="cancel">Anuluj</span><span aria-hidden="true">×</span></button>
   </form>
+  <button id="bet-resume" type="button" data-copy="resumeBet" hidden></button>
   <div id="next-panel" class="next-panel" hidden>
    <button id="next" type="button" class="primary" data-copy="next">Następne rozdanie</button>
   </div>
@@ -210,7 +222,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.34.0</span>
+    <span id="footer-version" translate="no">v0.35.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
@@ -261,6 +273,7 @@
    <fieldset class="settings-section">
     <legend data-copy="playSettings">Rozgrywka</legend>
     <div id="bot-pace-setting" class="setting-item"></div>
+    <div id="bet-layout-setting"></div>
    </fieldset>
    <fieldset class="settings-section">
     <legend data-copy="display">Wygląd i informacje</legend>
