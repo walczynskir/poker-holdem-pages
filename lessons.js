@@ -1,6 +1,18 @@
 // Columns follow the language selector. Each row is a complete message or a label.
 const languages = ['pl', 'en', 'de', 'es', 'fr', 'it', 'uk', 'ar', 'hi', 'zh-Hans'];
 export const messages = {
+  leavePot: [
+    "Żetony już włożone do puli ({0}) zostaną przy tym stole.",
+    "The chips you put in the pot ({0}) stay at this table.",
+    "Deine Chips im Pot ({0}) bleiben an diesem Tisch.",
+    "Tus fichas en el bote ({0}) se quedan en esta mesa.",
+    "Tes jetons dans le pot ({0}) restent à cette table.",
+    "Le tue fiches nel piatto ({0}) restano a questo tavolo.",
+    "Ваші фішки в банку ({0}) залишаться за цим столом.",
+    "تبقى الرقاقات التي وضعتها في الوعاء ({0}) على هذه الطاولة.",
+    "आपने पॉट में जो चिप डाली हैं ({0}), वे इसी मेज़ पर रहेंगी।",
+    "你已投入底池的筹码（{0}）将留在本桌。"
+  ],
   hands: [
     "wysoka karta,para,dwie pary,trójka,strit,kolor,ful,kareta,poker",
     "high card,one pair,two pair,three of a kind,straight,flush,full house,four of a kind,straight flush",

@@ -20,6 +20,17 @@ a{color:var(--accent)}
 #controls button:disabled{opacity:.42;cursor:default}
 #controls .primary{background:var(--palette-primary-bg);color:var(--palette-primary-ink);border-color:var(--palette-primary-border)}
 .round,.next-panel{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip-heading { display:flex; align-items:center; gap:8px; margin-block:8px; }
+#chip-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 10rem),1fr)); gap:10px; }
+#chip-choices label { position:relative; cursor:pointer; }
+#chip-choices label > span { display:grid; align-content:center; text-align:center; gap:4px; padding:8px; height:100%; overflow-wrap:anywhere; }
+#chip-choices bdi { font-weight:bold; }
+@media (orientation:landscape) and (min-width:540px) and (max-height:460px) {
+  .table-options { display:grid; grid-template-columns:2fr 3fr; align-items:start; gap:16px; }
+  .chip-heading { margin-block:0 4px; justify-content:space-between; }
+  #chip-choices { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  #chip-choices label > span { padding:4px; gap:2px; }
+}
 .table {
   --felt:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--palette-accent) 52%,var(--gc-theme-panel)),var(--gc-theme-panel));
   --board-size:clamp(38px,min(8.7vw,13.8dvh),84px);

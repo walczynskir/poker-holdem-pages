@@ -1,5 +1,5 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { bestHand, bigBlind } from './engine.js?v=0.27.0';
+import { bestHand, bigBlind } from './engine.js?v=0.28.0';
 
 // Count only draws that use a hole card. Two distinct straight completions
 // include open-ended and double-gutshot draws, with aces high or low.

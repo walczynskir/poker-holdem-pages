@@ -92,21 +92,43 @@ export function tableStyles(count, saved, random = Math.random) {
   return shuffle(lineup, random);
 }
 
+export function handStarted(game) {
+  return game.street !== 'done' && (game.street !== 'preflop' || (game.preflopActions?.length ?? 0) > 0 ||
+    game.players.some(player => player.action || player.actedAt != null));
+}
+
+export function chipsForNewTable(game) {
+  if (!game) return buyIn;
+  const hero = game.players[0];
+  // Only an untouched deal can be cancelled with its blinds. Settlement already paid the winners.
+  const refundBlind = game.street === 'preflop' && !handStarted(game);
+  const chips = hero.stack + (refundBlind ? hero.total : 0);
+  return Number.isSafeInteger(chips) && chips > 0 ? chips : buyIn;
+}
+
+export function newTable(seats, previous, random = Math.random) {
+  return createHand(seats, null, random, chipsForNewTable(previous));
+}
+
 export function deal(seats, previous, random = Math.random) {
+  if (previous?.players.length !== seats) return newTable(seats, previous, random);
+  return createHand(seats, previous, random, previous.players[0].stack || buyIn);
+}
+
+function createHand(seats, previous, random, heroChips) {
   if (!Number.isInteger(seats) || seats < 2 || seats > 9) throw new RangeError('Expected 2–9 seats');
-  const sameTable = previous?.players.length === seats;
   const game = {
-    dealer: sameTable ? (previous.dealer + 1) % seats : 0,
-    hand: sameTable ? previous.hand + 1 : 1, players: [],
+    dealer: previous ? (previous.dealer + 1) % seats : 0,
+    hand: previous ? previous.hand + 1 : 1, players: [],
     deck: Array.from({ length: 52 }, (_, index) => index), board: [], preflopActions: [],
     street: 'preflop', turn: null, minRaise: bigBlind, target: bigBlind, payouts: [], showdown: false
   };
   shuffle(game.deck, random);
-  game.botStyles = tableStyles(seats - 1, sameTable && previous.botStyles, random);
+  game.botStyles = tableStyles(seats - 1, previous?.botStyles, random);
   game.players = Array.from({ length: seats }, (_, seat) => ({
-    stack: (sameTable && previous.players[seat].stack) || buyIn,
+    stack: seat === 0 ? heroChips : previous?.players[seat].stack || buyIn,
     cards: [], bet: 0, total: 0, folded: false, actedAt: null, action: null,
-    profile: sameTable && previous.players[seat].profile ? { ...previous.players[seat].profile } : null
+    profile: previous?.players[seat].profile ? { ...previous.players[seat].profile } : null
   }));
   for (let round = 0; round < 2; round++) {
     for (let offset = 1; offset <= seats; offset++) {

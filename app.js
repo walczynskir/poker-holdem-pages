@@ -2,14 +2,14 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.32.0-2a6da623b9dd';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.32.0-2a6da623b9dd';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.32.0-2a6da623b9dd';
-import { copy, languageNames, rules } from './strings.js?v=0.26.0';
+import { copy, languageNames, rules } from './strings.js?v=0.28.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.32.0-2a6da623b9dd';
-import { mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.32.0-2a6da623b9dd';
-import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.27.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.27.0';
-import { chooseMove } from './bot.js?v=0.27.0';
-import { lesson as message } from './lessons.js?v=0.27.0';
-import { advise, openingHand } from './advisor.js?v=0.27.0';
+import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.32.0-2a6da623b9dd';
+import { act, actions, bigBlind, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.28.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.28.0';
+import { chooseMove } from './bot.js?v=0.28.0';
+import { lesson as message } from './lessons.js?v=0.28.0';
+import { advise, openingHand } from './advisor.js?v=0.28.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -595,7 +595,7 @@ function renderHandTransition() {
 function render() {
   clearTimeout(timer);
   refreshProgressView();
-  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: currentTableStarted() });
+  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: handStarted(game) });
   if (handTransition) {
     renderHandTransition();
     return;
@@ -1084,21 +1084,27 @@ document.addEventListener('gc-welcome-close', () => {
 const newTableDialog = $('new-game-dialog');
 const openNewTable = GamesChestNewGameDialog.mount(newTableDialog, { sharedWindow: true });
 const seatSlider = GamesChestLevelSlider.mount($('seat-count'), { id: 'seat-slider', min: 2 });
-const currentTableStarted = () => game.street !== 'done' &&
-  (game.street !== 'preflop' || (game.preflopActions?.length ?? 0) > 0 ||
-    game.players.some(player => player.action || player.actedAt != null));
-function replaceTable(count) {
+bindSettingsInfo(newTableDialog);
+function replaceTable(count, reset = false) {
   clearTimeout(timer);
   analytics.abandon();
   handTransition = null;
   latestSeat = null;
-  game = deal(count);
+  game = newTable(count, reset ? null : game);
   save();
   render();
 }
 function showNewTable(opener) {
   clearTimeout(timer);
-  $('reset-warning').hidden = !currentTableStarted();
+  const chips = chipsForNewTable(game);
+  const committed = game.players[0].total;
+  $('reset-warning').hidden = !handStarted(game);
+  $('reset-warning').textContent = t('warning') + (committed ? ' ' + l('leavePot', number(committed)) : '');
+  $('keep-chips').checked = true;
+  $('chip-choices').hidden = chips === buyIn;
+  $('chip-label').textContent = t('startingChips') + (chips === buyIn ? ' · ' + number(chips) : '');
+  $('keep-amount').textContent = number(chips);
+  $('reset-amount').textContent = number(buyIn);
   seatSlider.set({
     value: game.players.length, label: t('players'), help: t('playerHelp'), helpLabel: t('playerHelp'),
     levels: Array.from({ length: 8 }, (_, index) => {
@@ -1110,12 +1116,12 @@ function showNewTable(opener) {
 }
 const refreshNewTable = GamesChestNewGame.mount($('new-game-controls'), {
   startId: 'new-game', optionsId: 'new-options', dialog: newTableDialog,
-  onStart: opener => currentTableStarted() ? showNewTable(opener) : replaceTable(game.players.length),
+  onStart: opener => handStarted(game) ? showNewTable(opener) : replaceTable(game.players.length),
   onOptions: showNewTable,
 });
 const refreshToolbar = GamesChestToolbar.mount(toolbar);
 newTableDialog.addEventListener('close', () => {
-  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value);
+  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, $('reset-chips').checked);
   else render();
 });
 const coachDialog = $('coach-dialog');
@@ -1262,7 +1268,7 @@ function refreshInterface() {
   $('coach-open').title = t('coach');
   $('coach-open').setAttribute('aria-labelledby', 'coach-strategy-label coach-quick');
   $('fullscreen-label').textContent = t(fullscreen ? 'leave' : 'fullscreen');
-  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: currentTableStarted() });
+  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: handStarted(game) });
   refreshHelp({ heading: t('help'), closeLabel: t('close') });
   $('help-rules').replaceChildren(...rules[language].map(text => make('p', '', text)));
   renderPaceSlider();
