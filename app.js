@@ -2,7 +2,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.31.1-495343508075';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.31.1-495343508075';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.31.1-495343508075';
-import { copy, languageNames, rules } from './strings.js?v=0.20.0';
+import { copy, languageNames, rules } from './strings.js?v=0.26.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.31.1-495343508075';
 import { mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.31.1-495343508075';
 import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.22.0';
@@ -850,8 +850,12 @@ nextButton.onclick = () => {
 const guide = $('strategy-guide');
 page.append(guide);
 guide.querySelector('.guide-heading').remove();
+function focusGuideOpener() {
+  const opener = tableStage.hidden ? 'portrait-guide' : fullscreen && !$('coach-dialog').open ? 'coach-open' : 'guide-button';
+  $(opener).focus({ preventScroll: true });
+}
 const guideWindow = GamesChestDialogWindow.mount(guide, { accentHeader: true,
-  restoreFocus: () => $('guide-button').focus() });
+  restoreFocus: focusGuideOpener });
 const lastLesson = guide.querySelectorAll('[data-lesson]').length - 1;
 let lesson = 0;
 
@@ -876,11 +880,8 @@ function openGuide() {
   guide.querySelector('article:not([hidden]) h3').focus();
 }
 
-$('guide-button').onclick = () => openGuide();
-guide.onclose = () => {
-  $('guide-button').focus();
-  render();
-};
+$('guide-button').onclick = $('portrait-guide').onclick = openGuide;
+guide.onclose = () => render();
 guide.querySelector('.guide-nav').onclick = event => {
   const button = event.target.closest('[data-guide]');
   if (button) showLesson(Number(button.dataset.guide), true);
@@ -1124,15 +1125,16 @@ function updateTableVisibility() {
   if (tableStage.hidden) clearTimeout(timer);
   else if (wasHidden && (game.turn > 0 || handTransition)) render();
 }
-portrait.addEventListener('change', updateTableVisibility);
-updateTableVisibility();
 // Forward the user gesture synchronously to the shared fullscreen controller.
 $('enter-landscape').onclick = () => $('fullscreen').click();
-bindGamePageFullscreen(page, {
+let automaticTable = false;
+const display = bindGamePageFullscreen(page, {
   button: $('fullscreen'),
-  lockLandscape: () => true,
+  // Only a user gesture can request native browser fullscreen.
+  useNative: () => !automaticTable,
   onChange(active) {
     fullscreen = active;
+    if (!active) automaticTable = false;
     tableStage.classList.toggle('table-only', active);
     if (active) coachWindow.body.append(coach);
     else {
@@ -1143,6 +1145,22 @@ bindGamePageFullscreen(page, {
     refreshInterface();
   },
 });
+
+// Keep desktop windows and manually selected fullscreen under user control.
+const phone = navigator.userAgentData?.mobile || /Mobi|iPhone|iPod/i.test(navigator.userAgent) ||
+  (display.installed && navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 600);
+function followOrientation() {
+  if (phone && !portrait.matches && !fullscreen) {
+    automaticTable = true;
+    $('fullscreen').click();
+  } else if (portrait.matches && automaticTable) {
+    $('fullscreen').click();
+  } else {
+    updateTableVisibility();
+  }
+}
+portrait.addEventListener('change', followOrientation);
+followOrientation();
 
 function refreshProgressView() {
   const entries = Object.entries(rewards);

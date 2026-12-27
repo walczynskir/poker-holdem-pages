@@ -51,16 +51,16 @@ const settingsCopy = {
 };
 
 const landscapePrompt = {
-  pl: 'Aby zagrać, włącz pełny ekran. Stół otworzy się w poziomie.',
-  en: 'Tap Fullscreen to play. The table will open in landscape.',
-  de: 'Tippe zum Spielen auf „Vollbild“. Der Tisch öffnet sich im Querformat.',
-  es: 'Activa la pantalla completa para jugar. La mesa se abrirá en horizontal.',
-  fr: 'Passez en plein écran pour jouer. La table s’affichera en mode paysage.',
-  it: 'Attiva lo schermo intero per giocare. Il tavolo si aprirà in orizzontale.',
-  uk: 'Увімкніть повноекранний режим для гри. Стіл відкриється горизонтально.',
-  ar: 'اضغط على زر ملء الشاشة للعب. ستظهر الطاولة بالوضع الأفقي.',
-  hi: 'खेलने के लिए फ़ुल स्क्रीन बटन दबाएँ। टेबल लैंडस्केप मोड में खुलेगी।',
-  'zh-Hans': '点击全屏按钮开始游戏，牌桌将横屏显示。'
+  pl: 'Obróć telefon do poziomu lub wybierz „Pełny ekran”, aby otworzyć stół.',
+  en: 'Turn your phone sideways or tap Fullscreen to open the table.',
+  de: 'Drehe dein Handy ins Querformat oder tippe auf „Vollbild“, um den Tisch zu öffnen.',
+  es: 'Gira el teléfono en horizontal o pulsa «Pantalla completa» para abrir la mesa.',
+  fr: 'Tournez votre téléphone à l’horizontale ou touchez « Plein écran » pour ouvrir la table.',
+  it: 'Ruota il telefono in orizzontale o tocca «Schermo intero» per aprire il tavolo.',
+  uk: 'Поверніть телефон горизонтально або натисніть «На весь екран», щоб відкрити стіл.',
+  ar: 'أدر الهاتف أفقيًا أو اضغط على «ملء الشاشة» لفتح الطاولة.',
+  hi: 'टेबल खोलने के लिए फ़ोन को आड़ा घुमाएँ या पूर्ण स्क्रीन पर टैप करें।',
+  'zh-Hans': '将手机横过来或点击“全屏”即可打开牌桌。'
 };
 
 export const copy = Object.fromEntries(Object.entries(rows).map(([locale, row]) =>
