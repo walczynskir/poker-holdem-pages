@@ -173,8 +173,8 @@ a{color:var(--accent)}
 .wager[data-position="southeast"] {--x:96%}
 .four-across .wager[data-position="northwest"] {--x:-23%}
 .four-across .wager[data-position="northeast"] {--x:123%}
-.wager[data-position="north-west"] {--x:clamp(7%,50% - 164px,21%)}
-.wager[data-position="north-east"] {--x:clamp(79%,50% + 164px,93%)}
+.wager[data-position="north-west"] {--x:clamp(5%,50% - 196px,18%)}
+.wager[data-position="north-east"] {--x:clamp(82%,50% + 196px,95%)}
 .wager[data-position="north"],.wager[data-position="south"] {--x:50%}
 .wager[data-position^="south"] {top:calc(100% - var(--lane)/2)}
 .wager:is([data-position="west"],[data-position="east"]) {
@@ -212,15 +212,26 @@ a{color:var(--accent)}
   box-shadow:inset 0 0 0 1px #fff9;
 }
 @media (prefers-reduced-motion:no-preference) {
-  .chip-stacks {animation:post-chips .16s ease-out}
+  .chip-stacks:not(.payout) {animation:post-chips .16s ease-out}
   @keyframes post-chips {from {transform:scale(.7);opacity:.5}}
-  .table:has(.seat[data-position="north"]) #wagers {--pot-x:78%}
   #wagers.collect .wager {animation:collect-chips .22s ease-in calc(var(--pause) - .22s) forwards}
   @keyframes collect-chips {
-    to {left:var(--pot-x,50%);top:calc(var(--lane)/2);opacity:0;transform:translate(-50%,-50%) scale(.6)}
+    to {left:var(--pot-x);top:var(--pot-y);opacity:0;transform:translate(-50%,-50%) scale(.6)}
   }
 }
-#pot {color:#ffe598;background:#12211df2;border-radius:20px;padding:2px 12px}
+#pot {
+  display:flex;align-items:center;gap:5px;white-space:nowrap;
+  color:#ffe598;background:#12211df2;border-radius:20px;padding:2px 9px;
+}
+#pot-chips {
+  --chip-size:clamp(12px,1em,22px);
+  display:grid;place-items:center;width:calc(2.36 * var(--chip-size));height:1.1em;
+}
+#pot-chips:empty {display:none}
+.payout {
+  --chip-size:clamp(16px,2.4dvmax,30px);
+  position:absolute;z-index:5;pointer-events:none;translate:-50% -50%;
+}
 #street {text-shadow:0 1px 3px #000}
 .community {
   display:flex;
@@ -425,7 +436,7 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 }
 @container (height < 310px) or (width < 820px) {
   .table-only .round {font-size:clamp(12px,min(2.15cqw,4.9cqh),14px);gap:0 6px;margin-bottom:0}
-  .table-only #pot {padding-inline:4px}
+  .table-only #pot {padding-inline:4px;gap:3px}
 }
 .table-only .seat {--rival-size:min(5.3dvmax,15cqh,58px)}
 .table-only .hero {--hand-size:min(7dvmax,18cqh,82px)}

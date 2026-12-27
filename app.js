@@ -279,6 +279,7 @@ const coveredPair = makeCoveredPair();
 function seatPanel(seat, table) {
   const player = table.players[seat];
   const node = make('div', seat ? 'seat' : 'hero');
+  node.dataset.seat = seat;
   if (seat) node.dataset.position = tableSeats[table.players.length - 2][seat - 1];
   node.classList.toggle('folded', player.folded);
   const won = table.street === 'done' && table.payouts.some(payout => payout.seat === seat && !payout.returned);
@@ -320,14 +321,20 @@ function seatPanel(seat, table) {
   return node;
 }
 
-function summary() {
-  if (game.street !== 'done') return game.turn === 0 ? t('yourTurn') : name(game.turn) + ' ' + t('thinking');
+// Combine main and side pots once per winner. Uncalled bets are refunds.
+function winnings() {
   const totals = new Map();
   for (const { seat, amount, score, returned } of game.payouts) {
     if (returned) continue;
     const previous = totals.get(seat);
     totals.set(seat, { amount: (previous?.amount ?? 0) + amount, score });
   }
+  return totals;
+}
+
+function summary() {
+  if (game.street !== 'done') return game.turn === 0 ? t('yourTurn') : name(game.turn) + ' ' + t('thinking');
+  const totals = winnings();
   const winners = [...totals].map(([seat, { amount, score }]) =>
     name(seat) + ' · +' + number(amount) + (score ? ' · ' + l('hands').split(',')[score[0]] : ''));
   if (!winners.length) return t('done');
@@ -570,13 +577,15 @@ const strategyOptions = mountSettingsRadio($('coach-strategy'), {
 
 // The exact total is printed below a compact sample of the chip stacks.
 const chipValues = [1000, 500, 100, 25, 5, 1];
-function chipStacks(amount) {
+function chipStacks(amount, mixed = false) {
   const stacks = make('span', 'chip-stacks');
   stacks.setAttribute('aria-hidden', 'true');
   for (const value of chipValues) {
-    const count = Math.floor(amount / value);
+    let count = Math.floor(amount / value);
+    // Break one large chip into smaller denominations for round-number pots.
+    if (mixed && value > 5 && count * value === amount && stacks.childElementCount < 2) count--;
     if (!count) continue;
-    amount %= value;
+    amount -= count * value;
     const stack = make('span', 'chip-stack');
     stack.dataset.value = value;
     for (let i = 0; i < Math.min(count, 5); i++) stack.append(make('i', 'chip'));
@@ -584,6 +593,51 @@ function chipStacks(amount) {
     if (!amount || stacks.childElementCount === 3) break;
   }
   return stacks;
+}
+
+const felt = tableStage.querySelector('.table');
+const potChips = $('pot-chips');
+
+function renderPot(table) {
+  const amount = pot(table);
+  $('pot-value').textContent = t('pot') + ' ' + number(amount);
+  const visible = table.street === 'done' ? 0 : amount;
+  if (potChips.dataset.amount === String(visible)) return;
+  potChips.dataset.amount = visible;
+  if (visible) potChips.replaceChildren(chipStacks(visible, true));
+  else potChips.replaceChildren();
+}
+
+// Layout coordinates stay in the table's axes even in rotated portrait mode.
+function chipCenter(node, parent = felt) {
+  let x = node.offsetWidth / 2;
+  let y = node.offsetHeight / 2;
+  for (; node && node !== parent; node = node.offsetParent) {
+    x += node.offsetLeft + node.clientLeft;
+    y += node.offsetTop + node.clientTop;
+  }
+  return { x, y };
+}
+
+function payWinners(from) {
+  for (const [seat, { amount }] of winnings()) {
+    const to = chipCenter(felt.querySelector(`[data-seat="${seat}"] .gc-player-value`));
+    const chips = chipStacks(amount, true);
+    chips.classList.add('payout');
+    chips.dataset.seat = seat;
+    chips.dataset.amount = amount;
+    chips.style.left = from.x + 'px';
+    chips.style.top = from.y + 'px';
+    felt.append(chips);
+    const arrive = `translate(${to.x - from.x}px, ${to.y - from.y}px)`;
+    const flight = chips.animate([
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.25)', offset: .18, easing: 'ease-in-out' },
+      { transform: arrive, opacity: 1, offset: .82 },
+      { transform: arrive + ' scale(.55)', opacity: 0 }
+    ], { duration: 850 });
+    flight.onfinish = flight.oncancel = () => chips.remove();
+  }
 }
 
 function renderWagers(table, showBets) {
@@ -624,7 +678,7 @@ function renderSeats(table, showBets = table.street !== 'done') {
   if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
   renderWagers(table, showBets);
   $('table-blinds').textContent = blindLabel(game.bigBlind);
-  $('pot').textContent = t('pot') + ' ' + number(pot(table));
+  renderPot(table);
 }
 
 function renderHandTransition() {
@@ -647,22 +701,31 @@ function renderHandTransition() {
   if (!tableStage.hidden && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     const pause = closingStreet && latestSeat > 0 ? botPace * 1000 : 850;
     if (closingStreet) {
-      $('wagers').style.setProperty('--pause', pause + 'ms');
-      $('wagers').classList.add('collect');
+      const layer = $('wagers');
+      const center = chipCenter(potChips, layer.offsetParent);
+      layer.style.setProperty('--pot-x', center.x + 'px');
+      layer.style.setProperty('--pot-y', center.y + 'px');
+      layer.style.setProperty('--pause', pause + 'ms');
+      layer.classList.add('collect');
     }
     timer = setTimeout(() => {
       counts.shift();
+      const award = !counts.length && game.street === 'done' && !tableStage.hidden &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const from = award && chipCenter(potChips);
       if (!counts.length) {
         handTransition = null;
         latestSeat = null;
       }
       render();
+      if (award) payWinners(from);
     }, pause);
   }
 }
 
 function render() {
   cancelActionTouch();
+  felt.querySelectorAll('.payout').forEach(chips => chips.remove());
   clearTimeout(timer);
   refreshProgressView();
   refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: confirmNewTable() });
