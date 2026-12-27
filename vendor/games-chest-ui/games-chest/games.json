@@ -5,14 +5,18 @@
     "pl": "Sudoku (krok po kroku)",
     "en": "Sudoku (step by step)",
     "icon": "sudoku-logo.svg",
-    "de": "Sudoku (Schritt für Schritt)",
     "es": "Sudoku (paso a paso)",
+    "de": "Sudoku (Schritt für Schritt)",
+    "zh-Hans": "Sudoku（循序渐进）",
+    "hi": "Sudoku (कदम दर कदम)",
     "fr": "Sudoku (pas à pas)",
+    "ar": "Sudoku (خطوة بخطوة)",
     "it": "Sudoku (passo dopo passo)",
     "uk": "Sudoku (крок за кроком)",
-    "ar": "Sudoku (خطوة بخطوة)",
-    "hi": "Sudoku (कदम दर कदम)",
-    "zh-Hans": "Sudoku（循序渐进）"
+    "categories": [
+      "board"
+    ],
+    "playMode": "solo"
   },
   {
     "id": "domino",
@@ -20,14 +24,18 @@
     "pl": "Domino",
     "en": "Domino",
     "icon": "domino-icon.png",
-    "de": "Domino",
     "es": "Dominó",
+    "de": "Domino",
+    "zh-Hans": "多米诺",
+    "hi": "डोमिनो",
     "fr": "Domino",
+    "ar": "دومينو",
     "it": "Domino",
     "uk": "Доміно",
-    "ar": "دومينو",
-    "hi": "डोमिनो",
-    "zh-Hans": "多米诺"
+    "categories": [
+      "board"
+    ],
+    "playMode": "computer"
   },
   {
     "id": "eight-aces",
@@ -35,14 +43,19 @@
     "pl": "Osiem Asów",
     "en": "Eight Aces",
     "icon": "eightaces-icon.png",
-    "de": "Acht Asse",
     "es": "Ocho ases",
+    "de": "Acht Asse",
+    "zh-Hans": "八张王牌",
+    "hi": "आठ इक्के",
     "fr": "Huit as",
+    "ar": "ثمانية آسات",
     "it": "Otto assi",
     "uk": "Вісім тузів",
-    "ar": "ثمانية آسات",
-    "hi": "आठ इक्के",
-    "zh-Hans": "八张王牌"
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
   },
   {
     "id": "garibaldka",
@@ -50,14 +63,18 @@
     "pl": "Garibaldka",
     "en": "Russian Bank",
     "icon": "garibaldka-icon.png",
-    "de": "Streitpatience",
     "es": "Crapé",
+    "de": "Streitpatience",
+    "zh-Hans": "双人接龙",
+    "hi": "दो खिलाड़ियों का सॉलिटेयर",
     "fr": "Crapette",
+    "ar": "طنج",
     "it": "Crapette",
     "uk": "Гарібальдка",
-    "ar": "طنج",
-    "hi": "दो खिलाड़ियों का सॉलिटेयर",
-    "zh-Hans": "双人接龙"
+    "categories": [
+      "cards"
+    ],
+    "playMode": "computer"
   },
   {
     "id": "piec-w-rzedzie",
@@ -72,7 +89,11 @@
     "ar": "خمسة على التوالي",
     "it": "Cinque in fila",
     "uk": "П’ять у ряд",
-    "icon": "gomoku-icon.png"
+    "icon": "gomoku-icon.png",
+    "categories": [
+      "board"
+    ],
+    "playMode": "computer"
   },
   {
     "id": "kierki",
@@ -87,7 +108,11 @@
     "ar": "باربو كينغ",
     "it": "Barbu",
     "uk": "Кєркі",
-    "icon": "kierki-icon.png"
+    "icon": "kierki-icon.png",
+    "categories": [
+      "cards"
+    ],
+    "playMode": "computer"
   },
   {
     "id": "pan",
@@ -102,7 +127,11 @@
     "ar": "بان — لعبة ورق بولندية",
     "hi": "पान — पोलिश ताश का खेल",
     "zh-Hans": "潘 — 波兰纸牌游戏",
-    "icon": "pan-icon.png"
+    "icon": "pan-icon.png",
+    "categories": [
+      "cards"
+    ],
+    "playMode": "computer"
   },
   {
     "id": "tysiac",
@@ -117,6 +146,245 @@
     "ar": "الألف",
     "hi": "हज़ार",
     "zh-Hans": "一千分",
-    "icon": "tysiac-icon.svg"
+    "icon": "tysiac-icon.svg",
+    "categories": [
+      "cards"
+    ],
+    "playMode": "computer"
+  },
+  {
+    "id": "dice-poker",
+    "url": "https://dice-poker.games-chest.com/",
+    "pl": "Poker kościany",
+    "en": "Dice Poker",
+    "de": "Würfelpoker",
+    "es": "Póquer de dados",
+    "fr": "Poker aux dés",
+    "it": "Poker con dadi",
+    "uk": "Покер на кубиках",
+    "ar": "بوكر النرد",
+    "hi": "पासा पोकर",
+    "zh-Hans": "骰子扑克",
+    "icon": "dice-poker-icon.svg",
+    "categories": [
+      "dice"
+    ],
+    "playMode": "computer"
+  },
+  {
+    "id": "358",
+    "url": "https://358.games-chest.com/",
+    "pl": "3–5–8",
+    "en": "3–5–8",
+    "icon": "358-icon.png",
+    "categories": [
+      "cards"
+    ],
+    "playMode": "computer",
+    "de": "3–5–8",
+    "es": "3–5–8",
+    "fr": "3–5–8",
+    "it": "3–5–8",
+    "uk": "3–5–8",
+    "ar": "3–5–8",
+    "hi": "3–5–8",
+    "zh-Hans": "3–5–8"
+  },
+  {
+    "id": "farkle",
+    "url": "https://walczynskir.github.io/farkle-pages/",
+    "pl": "Farkle",
+    "en": "Farkle",
+    "icon": "farkle-icon-192.png",
+    "categories": [
+      "dice"
+    ],
+    "playMode": "computer",
+    "de": "Farkle",
+    "es": "Farkle",
+    "fr": "Farkle",
+    "it": "Farkle",
+    "uk": "Farkle",
+    "ar": "Farkle",
+    "hi": "Farkle",
+    "zh-Hans": "Farkle"
+  },
+  {
+    "id": "peg-solitaire",
+    "url": "https://solitaire.games-chest.com/",
+    "pl": "Samotnik",
+    "en": "Peg Solitaire",
+    "es": "Solitario de clavijas",
+    "de": "Solitär",
+    "zh-Hans": "孔明棋",
+    "hi": "पेग सॉलिटेयर",
+    "fr": "Solitaire",
+    "ar": "سوليتير الأوتاد",
+    "it": "Solitario a pioli",
+    "uk": "Солітер",
+    "icon": "peg-solitaire-icon.png",
+    "categories": [
+      "board"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "bisley",
+    "url": "https://bisley.games-chest.com/",
+    "pl": "Bisley",
+    "en": "Bisley",
+    "icon": "bisley-icon.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo",
+    "de": "Bisley",
+    "es": "Bisley",
+    "fr": "Bisley",
+    "it": "Bisley",
+    "uk": "Bisley",
+    "ar": "Bisley",
+    "hi": "Bisley",
+    "zh-Hans": "Bisley"
+  },
+  {
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo",
+    "id": "demon",
+    "url": "https://demon.games-chest.com/",
+    "pl": "Demon",
+    "en": "Demon",
+    "icon": "demon-icon.png",
+    "de": "Demon",
+    "es": "Demon",
+    "fr": "Demon",
+    "it": "Demon",
+    "uk": "Demon",
+    "ar": "Demon",
+    "hi": "Demon",
+    "zh-Hans": "Demon"
+  },
+  {
+    "id": "grand-solitaire",
+    "url": "https://grand.games-chest.com/",
+    "pl": "Pasjans Wielki",
+    "en": "Grand Solitaire",
+    "de": "Große Patience",
+    "es": "Gran Solitario",
+    "fr": "Grande Patience",
+    "it": "Grande Solitario",
+    "uk": "Великий пасьянс",
+    "ar": "السوليتير الكبير",
+    "hi": "ग्रैंड सॉलिटेयर",
+    "zh-Hans": "大接龙",
+    "icon": "grand-solitaire-icon.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "fifteen-puzzle",
+    "url": "https://fifteen.games-chest.com/",
+    "pl": "Piętnastka",
+    "en": "15 Puzzle",
+    "de": "15-Puzzle",
+    "es": "Juego del 15",
+    "fr": "Taquin",
+    "it": "Gioco del 15",
+    "uk": "П’ятнашки",
+    "ar": "لغز 15",
+    "hi": "पहेली 15",
+    "zh-Hans": "十五拼图",
+    "icon": "fifteen-puzzle-koral.png",
+    "categories": [
+      "board"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "monte-carlo",
+    "url": "https://games-chest.com/monte-carlo/",
+    "pl": "Monte Carlo",
+    "en": "Monte Carlo",
+    "de": "Monte Carlo",
+    "es": "Monte Carlo",
+    "fr": "Monte Carlo",
+    "it": "Monte Carlo",
+    "uk": "Монте-Карло",
+    "ar": "مونت كارلو",
+    "hi": "मोंटे कार्लो",
+    "zh-Hans": "蒙特卡洛",
+    "icon": "monte-carlo-icon.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "flower-garden",
+    "url": "https://games-chest.com/flower-garden/",
+    "pl": "Ogródek",
+    "en": "Flower Garden",
+    "de": "Blumengarten",
+    "es": "Jardín de flores",
+    "fr": "Jardin fleuri",
+    "it": "Giardino fiorito",
+    "uk": "Квітник",
+    "ar": "حديقة الزهور",
+    "hi": "फूलों का बगीचा",
+    "zh-Hans": "花园接龙",
+    "icon": "flower-garden-icon.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "klondike",
+    "url": "https://games-chest.com/klondike/",
+    "pl": "Klondike",
+    "en": "Klondike",
+    "de": "Klondike",
+    "es": "Klondike",
+    "fr": "Klondike",
+    "it": "Klondike",
+    "uk": "Косинка",
+    "ar": "كلوندايك",
+    "hi": "क्लोंडाइक",
+    "zh-Hans": "经典接龙",
+    "icon": "klondike-icon.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "sir-tommy",
+    "url": "https://games-chest.com/sir-tommy/",
+    "pl": "Sir Tommy",
+    "en": "Sir Tommy",
+    "de": "Sir Tommy",
+    "es": "Sir Tommy",
+    "fr": "Sir Tommy",
+    "it": "Sir Tommy",
+    "uk": "Сер Томмі",
+    "ar": "السير تومي",
+    "hi": "सर टॉमी",
+    "zh-Hans": "汤米爵士",
+    "icon": "sir-tommy-icon.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
   }
 ]

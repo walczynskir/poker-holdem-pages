@@ -40,3 +40,23 @@ self.createGameManifestHandler = function (cacheName, files) {
     return true;
   };
 };
+
+// Shared by the games' classic workers. An explicit restart is handled by the
+// waiting worker, so only a fully installed release can accept the request.
+self.addEventListener('message', event => {
+  if (event.data !== 'game-update-restart' || !event.ports[0]) return;
+  const reply = result => event.ports[0].postMessage(result);
+  event.waitUntil((async () => {
+    const scope = self.registration.scope;
+    if (self.registration.waiting !== self.serviceWorker ||
+        event.source?.type !== 'window' || !event.source.url.startsWith(scope)) return reply('rejected');
+    // A waiting worker has no controlled clients yet. Ignore sibling games
+    // under the same origin, but include hidden tabs and installed app windows.
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (windows.some(client => client.id !== event.source.id && client.url.startsWith(scope))) {
+      return reply('busy');
+    }
+    await self.skipWaiting();
+    reply('accepted');
+  })().catch(() => reply('rejected')));
+});

@@ -1,10 +1,10 @@
-import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.26.0-174fc5413ca7';
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.26.0-174fc5413ca7';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.26.0-174fc5413ca7';
-import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.26.0-174fc5413ca7';
+import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.31.1-495343508075';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.31.1-495343508075';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.31.1-495343508075';
+import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.31.1-495343508075';
 import { copy, languageNames, rules } from './strings.js?v=0.20.0';
-import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.26.0-174fc5413ca7';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.26.0-174fc5413ca7';
+import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.31.1-495343508075';
+import { mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.31.1-495343508075';
 import { act, actions, bigBlind, botView, canRaise, deal, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.22.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.23.0';
 import { chooseMove } from './bot.js?v=0.22.0';
@@ -193,9 +193,10 @@ applyTextSize();
 
 const strategyKey = key + '-coach';
 let adviceCache;
+let coachStrategy = 'gto';
 try {
   const strategy = storedProfile?.strategy ?? localStorage.getItem(strategyKey);
-  if (strategies.includes(strategy)) $('coach-strategy').value = strategy;
+  if (strategies.includes(strategy)) coachStrategy = strategy;
 } catch {}
 
 
@@ -391,7 +392,7 @@ $('lesson-mute').onclick = () => {
 $('lesson-restore').onclick = () => {
   mutedLessons.clear();
   saveMutedLessons();
-  $('coach-strategy').focus();
+  document.querySelector('#coach-strategy input:checked').focus();
 };
 
 function chartCode(first, second) {
@@ -401,7 +402,7 @@ function chartCode(first, second) {
 }
 
 function renderOpeningGrid() {
-  const behind = Number($('opening-position').value);
+  const behind = Number(openingPosition);
   const group = chartView.playersBehind <= 2 ? 2 : chartView.playersBehind <= 4 ? 4 : 8;
   const style = behind === group ? adviceCache.result.openingStyle : 'base';
   const note = style === 'wide' ? l('openWide') : style === 'tight' ? l('openTight') : '';
@@ -445,16 +446,28 @@ const chart = $('opening-chart');
 chart.querySelector('form').remove();
 const chartWindow = GamesChestDialogWindow.mount(chart, { accentHeader: true,
   restoreFocus: () => $('opening-chart-button').focus() });
+let openingPosition = '2';
+const positions = mountSettingsRadio($('opening-position'), {
+  id: 'opening-position', values: ['2', '4', '8'],
+  onChange(value) {
+    openingPosition = value;
+    renderOpeningGrid();
+  }
+});
+function renderPositions() {
+  positions.render({ label: l('behind'), timing: '', value: openingPosition,
+    labels: ['1–2 · ' + l('late'), '3–4 · ' + l('middle'), '5–8 · ' + l('early')] });
+}
 $('opening-chart-button').onclick = () => {
-  $('opening-position').value = chartView.playersBehind <= 2 ? 2 : chartView.playersBehind <= 4 ? 4 : 8;
+  openingPosition = chartView.playersBehind <= 2 ? '2' : chartView.playersBehind <= 4 ? '4' : '8';
+  renderPositions();
   renderOpeningGrid();
   chartWindow.open();
 };
-$('opening-position').onchange = renderOpeningGrid;
 $('opening-chart').onclose = () => $('opening-chart-button').focus();
 
 function renderCoach() {
-  const strategy = $('coach-strategy').value;
+  const strategy = coachStrategy;
   const visible = !handTransition && game.turn === 0 && strategy !== 'off';
   $('coach-quick').textContent = '';
   $('proposal').hidden = $('coach-result').hidden = !visible;
@@ -522,11 +535,15 @@ function renderCoach() {
   colorDescriptionSuits($('coach-metrics'));
 }
 
-$('coach-strategy').onchange = () => {
-  closeBet();
-  saveProfile();
-  renderCoach();
-};
+const strategyOptions = mountSettingsRadio($('coach-strategy'), {
+  id: 'coach-strategy', values: strategies,
+  onChange(value) {
+    coachStrategy = value;
+    closeBet();
+    saveProfile();
+    renderCoach();
+  }
+});
 
 function renderSeats(table) {
   $('opponents').closest('.table').classList.toggle('four-across', table.players.length === 9);
@@ -920,7 +937,7 @@ function profile() {
   return {
     theme: appearance.theme, large: largeText, language, contrast, hands: appearance.hands, editingLocked,
     names: Array.from(names, value => value ?? ''),
-    botPace, strategy: $('coach-strategy').value, mutedLessons: [...mutedLessons]
+    botPace, strategy: coachStrategy, mutedLessons: [...mutedLessons]
   };
 }
 
@@ -1006,7 +1023,7 @@ confirmSettingsImport.addEventListener('close', () => {
       botPace = next.botPace;
       names = next.names;
       mutedLessons = new Set(next.mutedLessons);
-      $('coach-strategy').value = next.strategy;
+      coachStrategy = next.strategy;
       lockAvatarEditing.checked = editingLocked;
       refreshInterface();
       applyTextSize();
@@ -1151,10 +1168,7 @@ function refreshLessons() {
   for (const node of document.querySelectorAll('[data-lesson-label]')) {
     node.setAttribute('aria-label', labels(node.dataset.lessonLabel));
   }
-  const options = $('opening-position').options;
-  options[0].textContent = '1–2 · ' + l('late');
-  options[1].textContent = '3–4 · ' + l('middle');
-  options[2].textContent = '5–8 · ' + l('early');
+  renderPositions();
   guideWindow.render({ heading: t('guide'), closeLabel: t('close') });
   chartWindow.render({ heading: l('chartTitle'), closeLabel: t('close') });
 }
@@ -1170,9 +1184,11 @@ function refreshInterface() {
   toolbar.setAttribute('aria-label', t('toolbar'));
   $('board').setAttribute('aria-label', t('board'));
   for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t(node.dataset.copy);
+  strategyOptions.render({ label: t('coach'), timing: '', value: coachStrategy,
+    labels: [t('off'), t('approx'), 'Exploitative', 'Small Ball'] });
   coachWindow.render({ heading: t('coach'), closeLabel: t('close') });
   $('coach-open').title = t('coach');
-  $('coach-open').setAttribute('aria-labelledby', 'coach-title coach-quick');
+  $('coach-open').setAttribute('aria-labelledby', 'coach-strategy-label coach-quick');
   $('fullscreen-label').textContent = t(fullscreen ? 'leave' : 'fullscreen');
   refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: currentTableStarted() });
   refreshHelp({ heading: t('help'), closeLabel: t('close') });
@@ -1209,6 +1225,5 @@ for (const [kind, url] of Object.entries($('game-entry').dataset)) {
   if (kind !== 'pwaInstall' && kind !== 'pwaUpdate') continue;
   const script = document.createElement('script');
   script.src = url;
-  if (kind === 'pwaUpdate') script.dataset.versionUrl = 'version.json';
   document.head.append(script);
 }

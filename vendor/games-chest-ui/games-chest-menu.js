@@ -16,7 +16,7 @@
   if (!list.parentElement) picker.append(list);
   picker.append(footer);
   picker.classList.add('gc-game-picker');
-  const { close, open, render: renderDialog } = GamesChestDialogWindow.mount(picker, {
+  const { body, close, open, render: renderDialog } = GamesChestDialogWindow.mount(picker, {
     accentHeader: true,
     headingId,
     restoreFocus: () => {
@@ -39,6 +39,64 @@
     uk: ['Інші ігри', 'Закрити', 'Усі ігри', 'Вісім тузів', 'Гарібальдка'],
     zh: ['其他游戏', '关闭', '所有游戏', '八张王牌', '双人接龙']
   };
+  const filterLanguages = ['pl', 'en', 'es', 'de', 'zh', 'hi', 'fr', 'ar', 'it', 'uk'];
+  const filterLabels = {
+    all: ['Wszystkie', 'All', 'Todos', 'Alle', '全部', 'सभी', 'Tous', 'الكل', 'Tutti', 'Усі'],
+    cards: ['Karciane', 'Card games', 'Cartas', 'Kartenspiele', '纸牌游戏', 'ताश के खेल', 'Jeux de cartes', 'ألعاب الورق', 'Giochi di carte', 'Карткові ігри'],
+    solitaire: ['Pasjanse', 'Solitaire', 'Solitarios', 'Patiencen', '单人纸牌', 'सॉलिटेयर', 'Solitaire', 'سوليتير', 'Solitari', 'Пасьянси'],
+    board: ['Planszowe i logiczne', 'Board & puzzle', 'Tablero y lógica', 'Brett & Logik', '棋盘和益智', 'बोर्ड और पहेलियाँ', 'Plateau et réflexion', 'ألعاب اللوح والألغاز', 'Da tavolo e logica', 'Настільні й логічні'],
+    dice: ['Kości', 'Dice games', 'Dados', 'Würfelspiele', '骰子游戏', 'पासे के खेल', 'Jeux de dés', 'ألعاب النرد', 'Giochi di dadi', 'Ігри в кості']
+  };
+  const filterNames = ['Kategorie gier', 'Game categories', 'Categorías de juegos', 'Spielkategorien', '游戏类别', 'खेल की श्रेणियाँ', 'Catégories de jeux', 'فئات الألعاب', 'Categorie dei giochi', 'Категорії ігор'];
+  const filters = document.createElement('div');
+  filters.className = 'gc-game-picker__filters';
+  filters.setAttribute('role', 'group');
+  body.before(filters);
+  const status = document.createElement('span');
+  status.className = 'gc-game-picker__status';
+  status.setAttribute('role', 'status');
+  list.before(status);
+  let selectedCategory = 'all';
+  const categoryButtons = Object.keys(filterLabels).map(category => {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.dataset.category = category;
+    control.setAttribute('aria-controls', list.id);
+    control.addEventListener('click', () => {
+      if (selectedCategory === category) return;
+      selectedCategory = category;
+      render();
+      body.scrollTop = 0;
+    });
+    filters.append(control);
+    return control;
+  });
+
+  function matches(game, category) {
+    return category === 'all' || (Array.isArray(game.categories) && game.categories.includes(category));
+  }
+
+  function renderFilters(games, language) {
+    const index = filterLanguages.indexOf(language);
+    const column = index < 0 ? 1 : index;
+    filters.setAttribute('aria-label', filterNames[column]);
+    const focused = document.activeElement;
+    const available = categoryButtons.filter(control => {
+      const category = control.dataset.category;
+      control.textContent = filterLabels[category][column];
+      control.hidden = !games.some(game => matches(game, category));
+      return !control.hidden;
+    });
+    filters.hidden = available.length < 2;
+    if (!available.some(control => control.dataset.category === selectedCategory)) selectedCategory = 'all';
+    if (filters.contains(focused) && (filters.hidden || focused.hidden)) {
+      (filters.hidden ? close : available[0]).focus({ preventScroll: true });
+    }
+    for (const control of categoryButtons) {
+      control.setAttribute('aria-pressed', String(control.dataset.category === selectedCategory));
+    }
+  }
+
   const key = 'games-chest-recent';
   const scriptUrl = new URL(document.currentScript.src);
   const bundledUrl = new URL('games-chest/games.json', scriptUrl);
@@ -110,6 +168,7 @@
     allGamesLink.textContent = allGames;
 
     const otherGames = catalog.filter(game => game.id !== current);
+    renderFilters(otherGames, language);
     const ids = history(order);
     if (catalog.length) remember(ids);
     const recentGames = ids.map(id => otherGames.find(game => game.id === id)).filter(Boolean);
@@ -117,7 +176,11 @@
       ({ 'eight-aces': aces, garibaldka: bank })[game.id] ?? game.en;
     const orderedGames = [...recentGames, ...otherGames.filter(game => !recentGames.includes(game))];
     const focusedGame = list.contains(document.activeElement) && document.activeElement.dataset.game;
-    list.replaceChildren(...orderedGames.map(game => {
+    const visible = orderedGames.filter(game => matches(game, selectedCategory));
+    const selected = filters.querySelector('[aria-pressed="true"]');
+    const summary = selected.textContent + ' · ' + visible.length;
+    if (status.textContent !== summary) status.textContent = summary;
+    list.replaceChildren(...visible.map(game => {
       const item = document.createElement('li');
       const link = gameLink(game, name(game));
       link.toggleAttribute('data-gc-recent-game', recentGames.includes(game));
@@ -229,6 +292,7 @@
   }
 
   button.addEventListener('click', () => {
+    selectedCategory = 'all';
     render();
     open();
     ready.then(() => refresh());
@@ -240,7 +304,9 @@
   const catalogStorage = openCatalogStorage();
   const ready = (async () => {
     const stored = await restoreSnapshot();
-    catalog = stored ?? await fetchCatalog(bundledUrl).catch(() => []);
+    // Older snapshots predate categories. Keep their links and icons if the bundle is unavailable.
+    catalog = stored?.some(game => Array.isArray(game.categories)) ? stored :
+      await fetchCatalog(bundledUrl).catch(() => stored ?? []);
     render();
   })();
   ready.then(() => refresh());

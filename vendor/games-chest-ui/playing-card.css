@@ -173,6 +173,20 @@
   background: color-mix(in srgb, currentColor 7%, transparent);
   border-radius: var(--gc-card-radius);
 }
+.gc-pile-marker {
+  pointer-events: none;
+  user-select: none;
+  direction: ltr;
+  font-variant-emoji: text;
+}
+.gc-pile-marker[data-gc-suit],
+.gc-solitaire-empty [data-gc-suit] {
+  background: var(--palette-paper);
+  border-radius: .18em;
+  padding: .12em .16em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
 /* Keep resting shadows below selection, hints and keyboard focus. */
 :where(.gc-solitaire-empty, .playing-card.empty) {
   box-shadow: var(--gc-slot-empty-shadow, none);

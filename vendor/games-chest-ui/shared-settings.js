@@ -143,23 +143,9 @@ function fitSettingsSelects(dialog, body) {
   return refresh;
 }
 
-// Keep the same native inputs across translations, imports and renders.
-export function mountSettingsRadio(host, { id, values, onChange }) {
-  if (values.length < 2 || new Set(values).size !== values.length) {
-    throw new RangeError('Expected distinct settings options');
-  }
-  const doc = host.ownerDocument;
-  host.classList.add('setting-item', 'gc-settings-radio');
-  host.innerHTML = `<div class="setting-caption"><span></span><small class="setting-timing"></small></div>
-    <div class="gc-settings-radio__options" role="radiogroup"></div>`;
-  const label = host.querySelector('.setting-caption > span');
-  const timing = host.querySelector('.setting-timing');
-  const group = host.querySelector('[role="radiogroup"]');
-  label.id = id + '-label';
-  timing.id = id + '-timing';
-  group.setAttribute('aria-labelledby', label.id);
-  group.setAttribute('aria-describedby', timing.id);
-  const items = values.map(value => {
+function radioOptions(group, id, values, onChange) {
+  const doc = group.ownerDocument;
+  return values.map(value => {
     const option = doc.createElement('label');
     const input = doc.createElement('input');
     const text = doc.createElement('span');
@@ -171,6 +157,58 @@ export function mountSettingsRadio(host, { id, values, onChange }) {
     group.append(option);
     return { input, text };
   });
+}
+
+// Legacy games keep option values, translations and change handlers on the
+// backing field. Only explicitly marked short lists use this adapter.
+function mountChoiceField(select) {
+  const doc = select.ownerDocument;
+  const wrapper = select.parentElement;
+  const title = select.labels[0];
+  const group = doc.createElement('div');
+  group.className = 'gc-settings-radio__options';
+  group.setAttribute('role', 'radiogroup');
+  title.id ||= select.id + '-title';
+  group.setAttribute('aria-labelledby', title.id);
+  select.hidden = true;
+  wrapper.classList.remove('setting-select');
+  wrapper.append(group);
+  const items = radioOptions(group, select.id + '-choice',
+    Array.from(select.options, option => option.value), value => {
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  function sync() {
+    items.forEach(({ input, text }, i) => {
+      const option = select.options[i];
+      if (text.textContent !== option.textContent) text.textContent = option.textContent;
+      input.checked = option.selected;
+      input.disabled = select.disabled || option.disabled;
+    });
+  }
+  select.addEventListener('change', sync);
+  // Importing a profile or translating the settings may finish after render.
+  new MutationObserver(sync).observe(select, { childList: true, subtree: true,
+    characterData: true, attributes: true, attributeFilter: ['disabled', 'selected'] });
+  return sync;
+}
+
+// Keep the same native inputs across translations, imports and renders.
+export function mountSettingsRadio(host, { id, values, onChange }) {
+  if (values.length < 2 || new Set(values).size !== values.length) {
+    throw new RangeError('Expected distinct settings options');
+  }
+  host.classList.add('setting-item', 'gc-settings-radio');
+  host.innerHTML = `<div class="setting-caption"><span></span><small class="setting-timing"></small></div>
+    <div class="gc-settings-radio__options" role="radiogroup"></div>`;
+  const label = host.querySelector('.setting-caption > span');
+  const timing = host.querySelector('.setting-timing');
+  const group = host.querySelector('[role="radiogroup"]');
+  label.id = id + '-label';
+  timing.id = id + '-timing';
+  group.setAttribute('aria-labelledby', label.id);
+  group.setAttribute('aria-describedby', timing.id);
+  const items = radioOptions(group, id, values, onChange);
   return {
     render({ label: title, timing: when, labels, value }) {
       if (!values.includes(value) || labels.length !== items.length) {
@@ -426,7 +464,13 @@ export function mountSettingsDialog(dialog, {
   const renderSide = mountLandscapeControls(body.querySelector('[data-gc-settings-side]'), () => {
     saveError.hidden = false;
   });
-  const refreshSelects = fitSettingsSelects(dialog, body);
+  const choices = Array.from(body.querySelectorAll('select[data-gc-radio-options]'), mountChoiceField);
+  const fit = fitSettingsSelects(dialog, body);
+  function refreshSelects() {
+    fit();
+    for (const sync of choices) sync();
+  }
+  if (choices.length) dialog.addEventListener('change', () => queueMicrotask(refreshSelects));
   const header = dialog.querySelector('.settings-header');
   const heading = sharedWindow ? header.querySelector(':scope > h2') : dialog.querySelector('.settings-heading h2');
   let closeButton;

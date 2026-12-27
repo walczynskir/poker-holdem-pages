@@ -18,7 +18,7 @@
 .games-chest-menu .all-games { color: inherit; }
 
 .gc-game-picker {
-  --gc-dialog-window-width: 25rem;
+  --gc-dialog-window-width: 38rem;
   --gc-dialog-window-footer-padding: 0;
 }
 #game-picker ul {
@@ -29,7 +29,14 @@
   padding: 0;
   list-style: none;
 }
-#game-picker li { margin: 0; }
+#game-picker li { margin: 0; min-inline-size: 0; }
+#game-picker li > .game-picker-link span { max-inline-size: 100%; hyphens: auto; }
+#game-picker ul:not(:empty):not(:has(> li:nth-child(3))) {
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+}
+#game-picker ul:not(:has(> li:nth-child(3))) li { flex: 0 1 8em; }
 #game-picker ul:empty { display: none; }
 #game-picker li > .game-picker-link {
   box-sizing: border-box;
@@ -73,19 +80,19 @@
   font-weight: 650;
   text-underline-offset: .2em;
 }
+#game-picker .all-games::after { content: "↗" / ""; margin-inline-start: .4em; }
 #game-picker a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
 
-@media (orientation: landscape) and (min-width: 400px) {
-  .gc-game-picker { --gc-dialog-window-width: 38rem; }
+@container gc-picker (min-width: 374px) {
   #game-picker ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (orientation: landscape) and (min-width: 540px) {
-  #game-picker ul:has(> li:nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@container gc-picker (min-width: 514px) {
+  #game-picker ul:has(> li:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
-@media (orientation: landscape) and (max-height: 420px) {
+@container gc-picker (max-height: 394px) {
   .gc-game-picker .gc-dialog-window__body { padding-block: 8px; }
   #game-picker ul { gap: 4px 8px; }
   #game-picker li > .game-picker-link {
@@ -104,7 +111,7 @@
   }
   #game-picker a[data-game="sudoku"] > img { padding: 5px; }
 }
-@media (orientation: landscape) and (max-height: 270px) {
+@container gc-picker (max-height: 244px) {
   .gc-game-picker .gc-dialog-window__body { padding-block: 6px; }
   #game-picker ul { row-gap: 2px; }
   #game-picker li > .game-picker-link { gap: 3px; padding-block: 0; }
@@ -128,4 +135,71 @@ html[data-theme] #play-launch.toolbar-overflow,
 body .solitaire .game-toolbar.toolbar-overflow,
 body:is(.table-only, :not(.table-only)) .game-toolbar.toolbar-overflow {
   overflow-x: auto;
+}
+
+/* The shared dialog caps the height to the viewport. Only the results scroll. */
+:root dialog.gc-game-picker {
+  /* Measure the actual dialog after rotation, including safe-area insets. */
+  container: gc-picker / size;
+  block-size: 680px;
+}
+.gc-game-picker > .gc-dialog-window__body {
+  flex: 1 1 auto;
+}
+#game-picker .gc-game-picker__filters:not([hidden]) {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 10px;
+  border-block-end: 1px solid var(--gc-dialog-button-line);
+}
+#game-picker .gc-game-picker__filters button {
+  flex: 1 1 29%;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 4px;
+  border-radius: var(--palette-control-radius);
+  border: 1px solid var(--gc-dialog-button-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .85em;
+  font-weight: 650;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  cursor: pointer;
+}
+#game-picker .gc-game-picker__filters button[hidden] { display: none; }
+#game-picker .gc-game-picker__filters [data-category="board"] { flex-grow: 3; }
+#game-picker .gc-game-picker__filters button[aria-pressed="false"]:hover { background: var(--gc-dialog-button-wash); }
+#game-picker .gc-game-picker__filters [aria-pressed="true"] {
+  color: var(--gc-dialog-button-primary-ink);
+  background: var(--gc-dialog-button-primary);
+  border-color: var(--gc-dialog-button-primary-line);
+}
+#game-picker .gc-game-picker__filters button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+@container gc-picker (min-width: 474px) {
+  #game-picker .gc-game-picker__filters:not([hidden]) { flex-wrap: nowrap; padding: 5px; }
+  #game-picker .gc-game-picker__filters button { flex-basis: auto; }
+}
+@container gc-picker (max-height: 249px) or ((max-height: 394px) and (width < 474px)) {
+  #game-picker .gc-game-picker__filters:not([hidden]) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px;
+  }
+  #game-picker .gc-game-picker__filters button { flex: 1 0 max-content; padding-inline: 8px; }
+}
+.gc-game-picker__status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }

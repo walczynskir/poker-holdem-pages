@@ -12,7 +12,7 @@
 body{margin:0}
 a{color:var(--accent)}
 .gc-game-page { --gc-page-max-width: 1140px; --gc-page-inline-inset: 14px; }
-:is(#moves,#next-panel,#raise-panel,.coach) :is(button,select,input), :is(#strategy-guide,#opening-chart) select {
+:is(#moves,#next-panel,#raise-panel,.coach) :is(button,input:not([type="radio"])) {
   font: inherit; color: var(--ink); border: 1px solid var(--edge);
   border-radius: var(--palette-control-radius); background: var(--paper);
   min-height: 44px; padding: .45rem .75rem;
@@ -162,12 +162,17 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 #next {touch-action:pinch-zoom;user-select:none;cursor:pointer}
 #next:active {box-shadow:inset 0 0 0 2px currentColor}
 .coach{border:1px solid var(--edge);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--paper)}
-.coach-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-.coach-heading label{font-weight:650}
-#coach-strategy{block-size:44px;max-inline-size:100%}
+#coach-strategy .gc-settings-radio__options, #opening-position .gc-settings-radio__options {
+  grid-auto-flow: row;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+}
+@media (max-width: 700px) {
+  #coach-strategy .gc-settings-radio__options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #coach-pick {display:none}
 #coach-dialog .coach:has(#coach-result:not([hidden])) #coach-pick {display:block}
-#coach-dialog .coach:has(#coach-result:not([hidden])) #coach-title {
+#coach-dialog .coach:has(#coach-result:not([hidden])) #coach-strategy .setting-caption {
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
 #coach-result{border-top:1px solid var(--edge);margin-top:7px;padding-top:8px}
@@ -190,7 +195,6 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 #table-lesson{border-left:3px solid var(--accent);padding:.35rem .65rem;margin-bottom:.45rem}
 #table-lesson h2{margin:0}
 #lesson-mute,#lesson-restore,#opening-chart-button{margin-top:.35rem;min-height:44px}
-#opening-position{max-width:100%;margin:.35rem 0}
 .opening-chart-scroll{overflow-x:auto}
 #opening-grid{border-spacing:2px;width:100%;min-width:270px;table-layout:fixed;text-align:center;font-size:.78rem}
 #opening-grid td{background:var(--palette-wash);border-radius:3px}

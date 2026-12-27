@@ -85,3 +85,37 @@
 @keyframes gc-update-spin {
   to { transform: rotate(1turn); }
 }
+
+:is(#footer-version, #app-version) {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#gc-update-dialog {
+  --gc-dialog-window-width: 420px;
+}
+#gc-update-dialog dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5em 1em;
+  overflow-wrap: anywhere;
+}
+#gc-update-dialog dd {
+  direction: ltr;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+#gc-update-dialog [role="status"] {
+  margin: .85em 0 0;
+  padding-block-start: .75em;
+  border-block-start: 1px solid var(--gc-dialog-button-line);
+  overflow-wrap: anywhere;
+}
+#gc-update-dialog [data-gc-dialog-footer] button {
+  width: 100%;
+  min-block-size: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

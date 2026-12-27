@@ -98,5 +98,16 @@ globalThis.GamesChestPlayingCard = (() => {
     return element;
   }
 
-  return { face, setPileSize };
+  // The host owns the accessible name and any pointer/keyboard interaction.
+  function pileMarker(marker) {
+    const symbol = document.createElement('span');
+    symbol.className = 'gc-pile-marker';
+    symbol.setAttribute('aria-hidden', 'true');
+    symbol.textContent = marker;
+    const suit = /[♠♥♣♦]$/u.exec(marker);
+    if (suit) symbol.dataset.gcSuit = suit[0];
+    return symbol;
+  }
+
+  return { face, setPileSize, pileMarker };
 })();
