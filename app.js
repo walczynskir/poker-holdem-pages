@@ -966,9 +966,18 @@ function cancelActionTouch() {
 }
 function staysOnButton(touch) {
   const { button, start } = actionTouch;
-  return touch.identifier === start.identifier &&
-    Math.hypot(touch.clientX - start.clientX, touch.clientY - start.clientY) <= tapTolerance &&
-    button.contains(document.elementFromPoint(touch.clientX, touch.clientY));
+  if (touch.identifier !== start.identifier) return false;
+  const { clientX: x, clientY: y } = touch;
+  if (button === nextButton) {
+    // Mobile hit testing can target Next even when the centre of a thumb
+    // is in the gutter. Allow travel across this single, non-betting action.
+    const box = button.getBoundingClientRect();
+    const margin = 8;
+    return x >= box.left - margin && x <= box.right + margin &&
+      y >= box.top - margin && y <= box.bottom + margin;
+  }
+  return Math.hypot(x - start.clientX, y - start.clientY) <= tapTolerance &&
+    button.contains(document.elementFromPoint(x, y));
 }
 document.addEventListener('touchstart', event => {
   const button = event.touches.length === 1 && actionButton(event.target);
@@ -987,15 +996,17 @@ actionRow.addEventListener('touchend', event => {
   if (!button || !event.cancelable) return;
   event.preventDefault();
   const touch = event.changedTouches[0];
+  const start = actionTouch?.start;
   const valid = actionTouch?.button === button && !button.disabled &&
     !event.touches.length && staysOnButton(touch);
   cancelActionTouch();
   if (!valid) return;
   // A second tap on Next must not bet in the newly dealt hand.
   const previous = dealTap;
-  dealTap = button === nextButton ? { x: touch.clientX, y: touch.clientY, time: event.timeStamp } : null;
+  dealTap = button === nextButton ? { start, end: touch, time: event.timeStamp } : null;
   if (previous && button.closest('#moves') && event.timeStamp - previous.time < 350 &&
-      Math.hypot(touch.clientX - previous.x, touch.clientY - previous.y) <= tapTolerance) return;
+      [previous.start, previous.end].some(point =>
+        Math.hypot(touch.clientX - point.clientX, touch.clientY - point.clientY) <= tapTolerance)) return;
   button.click();
 }, { passive: false });
 nextButton.onclick = () => {

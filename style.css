@@ -457,6 +457,9 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   align-items:center;
 }
 .table-only .bet-row:has(#next-panel:not([hidden])) {grid-template-columns:minmax(0,1fr) fit-content(45%)}
+/* Use the existing row and its empty edge padding for the Next hand target. */
+.table-only #next-panel #next {position:relative;min-height:48px}
+.table-only #next::after {content:"";position:absolute;inset:-1px -5px -5px;inset-inline-end:-9px}
 .table-only #controls {
   position:relative;
   padding:0 8px 4px;
