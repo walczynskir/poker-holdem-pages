@@ -33,6 +33,66 @@ export function bindGamePageOrientation(root) {
   return () => view.removeEventListener('resize', updateOrientation);
 }
 
+// The in-game view owns this lock. An installed app may also show the normal
+// page while the OS still reports display-mode: fullscreen.
+function bindScreenWakeLock(doc) {
+  const view = doc.defaultView;
+  const api = view.navigator.wakeLock;
+  if (typeof api?.request !== 'function') return;
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  let fullscreen = false;
+  let away = false;
+  let frozen = false;
+  let pending = false;
+  let lock;
+
+  function wanted() {
+    return fullscreen && !away && !frozen && !doc.hidden &&
+      !doc.querySelector('#gc-screen-awake:not(:checked), .gc-game-clock[data-gc-clock-resting]');
+  }
+
+  async function release(token) {
+    try { await token.release(); } catch { /* The browser may already have released it. */ }
+  }
+
+  async function sync() {
+    if (!wanted()) {
+      const current = lock;
+      lock = undefined;
+      if (current) await release(current);
+      return;
+    }
+    if (pending || (lock && !lock.released)) return;
+    pending = true;
+    try {
+      const token = await api.request('screen');
+      // A pause, navigation or disconnect can happen while permission is pending.
+      if (!wanted()) return release(token);
+      if (token.released) return;
+      lock = token;
+      token.addEventListener('release', () => {
+        if (lock === token) lock = undefined;
+      }, { once: true });
+    } catch {
+      // Power saving or browser policy may refuse. Retry only on a state change.
+    } finally {
+      pending = false;
+    }
+  }
+
+  doc.addEventListener('gc-screen-awake-change', sync, options);
+  doc.addEventListener('visibilitychange', sync, options);
+  doc.addEventListener('freeze', () => { frozen = true; sync(); }, options);
+  doc.addEventListener('resume', () => { frozen = false; sync(); }, options);
+  view.addEventListener('pagehide', () => { away = true; sync(); }, options);
+  view.addEventListener('pageshow', () => { away = false; sync(); }, options);
+  return {
+    setFullscreen(active) { fullscreen = active; sync(); },
+    disconnect() { events.abort(); fullscreen = false; sync(); }
+  };
+}
+
 // Capture display-mode before any toolbar click. Browser fullscreen changes
 // this media query too, but the next click must still exit native fullscreen.
 export function bindGamePageFullscreen(root, {
@@ -49,6 +109,7 @@ export function bindGamePageFullscreen(root, {
   const installed = mode !== 'browser';
   const target = doc.documentElement;
   const orientation = view.screen.orientation;
+  const wake = bindScreenWakeLock(doc);
   let active = false;
   let ownsNative = false;
   let locked = false;
@@ -67,6 +128,7 @@ export function bindGamePageFullscreen(root, {
     root.toggleAttribute('data-gc-page-fullscreen', active);
     button.setAttribute('aria-pressed', String(active));
     if (!active) unlock();
+    wake?.setFullscreen(active);
     onChange(active);
   }
   function nativeChanged() {
@@ -108,6 +170,7 @@ export function bindGamePageFullscreen(root, {
     installed, mode,
     disconnect() {
       disposed = true;
+      wake?.disconnect();
       unlock();
       button.removeEventListener('click', toggle);
       doc.removeEventListener('fullscreenchange', nativeChanged);

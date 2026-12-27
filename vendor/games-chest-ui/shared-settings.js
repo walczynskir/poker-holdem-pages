@@ -340,6 +340,54 @@ function mountLandscapeControls(host, onError) {
   };
 }
 
+const awakeCopy = {
+  pl: ['Nie wygaszaj ekranu podczas gry', 'Działa w pełnym ekranie. Pauza lub przejście do innej aplikacji przywraca zwykłe wygaszanie. Ekran zużywa więcej energii. System może wyłączyć tę funkcję.'],
+  en: ['Keep screen awake during play', 'Only in fullscreen. Pausing or switching apps restores the usual screen timeout. Keeping the screen on uses more battery. Your device may override this setting.'],
+  de: ['Bildschirm beim Spielen eingeschaltet lassen', 'Nur im Vollbild. Bei einer Pause oder einem App-Wechsel gilt wieder die normale Abschaltzeit. Diese Funktion verbraucht mehr Strom und kann vom System deaktiviert werden.'],
+  es: ['Mantener la pantalla encendida al jugar', 'Solo en pantalla completa. Al pausar o cambiar de aplicación se restablece el tiempo habitual. Consume más batería y el sistema puede desactivarlo.'],
+  fr: ['Garder l’écran allumé pendant la partie', 'En plein écran uniquement. Une pause ou un changement d’application rétablit le délai habituel. Cette option consomme plus de batterie et le système peut la désactiver.'],
+  it: ['Mantieni lo schermo acceso durante la partita', 'Solo a schermo intero. In pausa o cambiando app si ripristina lo spegnimento normale. Consuma più batteria e il sistema può disattivare questa opzione.'],
+  uk: ['Не вимикати екран під час гри', 'Лише в повноекранному режимі. Пауза або перехід до іншої програми відновлює звичайний час очікування. Ця функція споживає більше енергії, і система може її вимкнути.'],
+  ar: ['إبقاء الشاشة مضاءة أثناء اللعب', 'في وضع ملء الشاشة فقط. يعود وقت إطفاء الشاشة المعتاد عند الإيقاف المؤقت أو تبديل التطبيق. تستهلك هذه الميزة طاقة إضافية وقد يعطّلها النظام.'],
+  hi: ['खेलते समय स्क्रीन चालू रखें', 'केवल फ़ुल स्क्रीन में। खेल रोकने या ऐप बदलने पर स्क्रीन सामान्य समय के बाद बंद होगी। यह सुविधा ज़्यादा बैटरी लेती है और सिस्टम इसे बंद कर सकता है।'],
+  'zh-Hans': ['游戏时保持屏幕常亮', '仅在全屏模式下生效。暂停或切换应用后恢复正常熄屏时间。保持屏幕常亮会增加耗电量，系统可能停用此功能。'],
+};
+
+function mountScreenAwakeSetting(body, onError) {
+  const doc = body.ownerDocument;
+  const view = doc.defaultView;
+  if (typeof view.navigator.wakeLock?.request !== 'function') return;
+  const toolbar = body.querySelector('[data-gc-settings-toolbar]');
+  const game = toolbar?.dataset.gcSettingsToolbar || doc.querySelector('[data-game]')?.dataset.game || view.location.pathname;
+  const key = 'games-chest-screen-awake:' + game;
+  const item = doc.createElement('div');
+  item.className = 'setting-item';
+  item.innerHTML = `<div class="setting-row" data-gc-info-for="gc-screen-awake-note">
+    <label for="gc-screen-awake"><input id="gc-screen-awake" type="checkbox" checked>
+      <span class="setting-caption"><span class="setting-name"></span><small class="setting-timing"></small></span>
+    </label>
+  </div>
+  <p id="gc-screen-awake-note" class="setting-description" hidden></p>`;
+  const input = item.querySelector('input');
+  try { input.checked = view.localStorage.getItem(key) !== 'off'; }
+  catch { /* Keep the default in private browsing. */ }
+  const notify = () => doc.dispatchEvent(new Event('gc-screen-awake-change'));
+  input.addEventListener('change', () => {
+    notify();
+    try { view.localStorage.setItem(key, input.checked ? 'on' : 'off'); }
+    catch { onError(); }
+  });
+  if (toolbar) toolbar.after(item);
+  else body.insertBefore(item, body.querySelector(':scope > [data-gc-settings-backup]'));
+  notify();
+  return (language, timing) => {
+    const [label, help] = awakeCopy[language] ?? awakeCopy.en;
+    item.querySelector('.setting-name').textContent = label;
+    item.querySelector('.setting-timing').textContent = timing;
+    item.querySelector('p').textContent = help;
+  };
+}
+
 const toolbarCopy = {
   pl: ['Belka w pełnym ekranie', 'Zawsze widoczna', 'Schowana w poziomie', 'Zawsze schowana', 'Pokaż belkę gry', 'Dotknij ☰, aby wysunąć belkę nad grą. Zamknij ją przez ×, dotknięcie poza belką lub przesunięcie w górę.'],
   en: ['Full-screen toolbar', 'Always visible', 'Hidden in landscape', 'Always hidden', 'Show game toolbar', 'Tap ☰ to open the toolbar over the game. Tap × or outside the toolbar, or swipe up to close it.'],
@@ -458,6 +506,7 @@ export function mountSettingsDialog(dialog, {
     };
   }
 
+  const renderAwake = mountScreenAwakeSetting(body, () => { saveError.hidden = false; });
   const renderToolbar = mountToolbarSetting(body.querySelector('[data-gc-settings-toolbar]'), opener, () => {
     saveError.hidden = false;
   });
@@ -499,6 +548,7 @@ export function mountSettingsDialog(dialog, {
       const [title, close, undoLabel, timing, info, backupTitle, exportLabel, importLabel, error] = copy[language] ?? copy.en;
       renderSide?.(language, timing);
       renderToolbar?.(language);
+      renderAwake?.(language, timing);
       if (heading.textContent !== title) heading.textContent = title;
       closeButton.setAttribute('aria-label', close);
       opener.setAttribute('aria-label', title);

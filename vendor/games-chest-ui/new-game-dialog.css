@@ -279,3 +279,12 @@ dialog.gc-new-game-dialog:not(.gc-dialog-window)[open] { display: flex; }
 .gc-new-game-dialog__actions[data-gc-actions-compact] > button > [data-gc-action-compact] {
   display: inline;
 }
+
+/* Rule sections may have their own grid layout in a game. */
+.gc-new-game-dialog [data-gc-deal-rules][hidden] { display: none !important; }
+.gc-new-game-dialog [data-gc-dialog-description][id$="-replay"] { margin: 0; }
+@media (max-height: 420px) {
+  .gc-new-game-dialog .gc-new-game-dialog__actions:has([data-gc-replay]:not([hidden])) > button {
+    padding-inline: 8px;
+  }
+}

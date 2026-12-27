@@ -10,9 +10,11 @@
     header.toggleAttribute('data-gc-dialog-accent', accentHeader);
     header.append(close);
     const view = dialog.ownerDocument.defaultView;
-    let observer, measuredWidth;
+    let observer, measuredWidth, measuredFooter, frame;
+    const footerHeight = () => dialog.querySelector('.gc-dialog-window__footer')?.offsetHeight;
     const measure = () => {
       measuredWidth = dialog.clientWidth;
+      measuredFooter = footerHeight();
       dialog.style.setProperty('--gc-dialog-info-height', dialog.getBoundingClientRect().height + 'px');
     };
     // Measure the collapsed layout in the new viewport without painting the intermediate state.
@@ -34,9 +36,14 @@
         view.addEventListener('resize', refit);
         // A mobile viewport may settle at its final width after the resize event.
         observer ??= new view.ResizeObserver(() => {
-          if (dialog.clientWidth !== measuredWidth) refit();
+          if (frame || (dialog.clientWidth === measuredWidth && footerHeight() === measuredFooter)) return;
+          // Changing the dialog height inside its observer triggers an undelivered resize in WebKit.
+          frame = view.requestAnimationFrame(() => { frame = undefined; refit(); });
         });
         observer.observe(dialog);
+        // After rotation the footer can switch from one row to three after the first measurement.
+        const footer = dialog.querySelector('.gc-dialog-window__footer');
+        if (footer) observer.observe(footer);
       }
     }, true);
     close.addEventListener('click', () => dialog.close(closeValue));
@@ -44,6 +51,8 @@
       if (!dialog.open) {
         view.removeEventListener('resize', refit);
         observer?.disconnect();
+        view.cancelAnimationFrame(frame);
+        frame = undefined;
         dialog.style.removeProperty('--gc-dialog-info-height');
         restoreFocus?.();
       }
