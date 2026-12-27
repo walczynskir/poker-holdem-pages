@@ -113,6 +113,9 @@ a{color:var(--accent)}
   border-color:#ffe8a4;
   box-shadow:0 0 0 2px #edb951,0 0 16px #e6ac4977;
 }
+/* Dim the portrait on the fold itself. Keep the latest action legible
+   and avoid dimming the portrait twice when the whole seat fades. */
+.folded:has(.latest-move) .table-portrait,
 .folded:not(:has(.latest-move)) {opacity:.68}
 .stake.latest-move {
   color:#062921;
