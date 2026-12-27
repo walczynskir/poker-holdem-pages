@@ -95,23 +95,15 @@ a{color:var(--accent)}
   grid-template-rows:max(var(--gc-player-avatar-size),calc(2.3em + 6px)) var(--action-height);
 }
 .seat .cards {grid-area:1 / 3 / 3 / 4}
-.seat .table-portrait {box-shadow:0 2px 6px #0009}
-.seat:is(:has([aria-current]),.winner) .table-portrait {
+:is(.hero,.seat) .table-portrait {box-shadow:0 2px 6px #0009}
+:is(.hero,.seat):is(:has([aria-current]),.winner) .table-portrait {
   box-shadow:0 0 0 2px #ffdb79,0 0 14px 3px #edb95199;
 }
-.seat.winner .stake {background:#ffdb79;color:#231704}
+:is(.hero,.seat).winner .stake {background:#ffdb79;color:#231704}
 .hero {
   --gc-player-avatar-size:clamp(36px,6.1vw,64px);
   grid-template-columns:calc(var(--gc-player-avatar-size) + 4px) minmax(0,1fr) calc(var(--hand-size)*2.12);
   max-width:315px;
-  border-radius:7px;
-  border:1px solid var(--gc-theme-panel-line);
-  background:var(--gc-theme-panel);
-  box-shadow:0 3px 7px #0006;
-}
-.hero:has([aria-current]),.hero.winner {
-  border-color:#ffe8a4;
-  box-shadow:0 0 0 2px #edb951,0 0 16px #e6ac4977;
 }
 /* Dim the portrait on the fold itself. Keep the latest action legible
    and avoid dimming the portrait twice when the whole seat fades. */
@@ -404,95 +396,172 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
     transform-origin:top left;
     transform:rotate(90deg);
   }
-  .table-only .seat,.table-only .hero {padding-block:1px}
-  #controls .moves button {padding-inline:3px}
-  .table-only .round {font-size:clamp(14px,4vw,18px)}
-  .table-only .decision {line-height:1.15}
 }
+/* The felt fills the stage. Its own axes also work inside the portrait rotation. */
 .table-only {
-  position:relative;
-  display:grid;
-  grid-template-rows:minmax(0,1fr) auto;
-  min-height:0;
-  background:#080f15;
-  color:#fff;
+  position:relative;container-type:size;min-height:0;
+  background:#080f15;color:#fff;
+  --control-h:clamp(44px,12cqh,60px);
+  --control-type:clamp(12px,1.9cqw,19px);
+  --control-gap:clamp(4px,.8cqw,10px);
 }
+html[data-large-text] .table-only {--control-type:clamp(13px,2.1cqw,21px)}
 .table-only .table {
-  min-height:0;
-  grid-template-rows:minmax(min-content,1fr) auto minmax(min-content,1fr);
-  padding:4px 7px;
-  row-gap:1px;
-  container-type:size;
+  height:100%;padding:0;gap:0;container-type:size;
+  grid-template-rows:22.5% 48% 29.5%;
+  background:radial-gradient(ellipse at 50% 33%,#203845,#071118 76%);
 }
+.table-only .table::before {
+  inset:7% 3.5% 5%;
+  border:clamp(4px,.75cqw,10px) solid #352523;
+  box-shadow:0 0 0 2px #aa8758,0 1.15cqw 1.5cqw #000a,inset 0 0 0 2px #cdab71,inset 0 0 2.7cqw #00170ede;
+}
+.table-only .seat {
+  --rival-size:min(5.3dvmax,11.2cqh,58px);
+  width:96%;padding:1px 2px;
+  font-size:clamp(11px,1.58cqw,16px);
+}
+.table-only .table-portrait {border-radius:min(.7cqw,8px)}
+.table-only .seat[data-position^="north"] {top:.55cqh}
+.table-only .four-across .seat[data-position="northwest"] {left:2cqw}
+.table-only .four-across .seat[data-position="northeast"] {right:2cqw}
+.table-only .seat[data-position="north-west"] {left:.7cqw}
+.table-only .seat[data-position="north-east"] {right:.7cqw}
+.table-only .seat:is([data-position="west"],[data-position="east"]) {top:-4cqh}
+.table-only .seat[data-position^="south"] {top:-15.25cqh}
+.table-only .seat[data-position="southwest"] {right:8cqw}
+.table-only .seat[data-position="southeast"] {left:8cqw}
+.table-only #hero {
+  --hand-size:min(7.7dvmax,17.2cqh,82px);
+  width:30.5cqw;align-self:end;margin-bottom:2.5cqh;
+}
+.table-only .hero {
+  --gc-player-avatar-size:clamp(34px,6.1cqw,64px);
+  padding:1px 2px;
+}
+.table-only .hero .stake {bottom:0;inset-inline-end:.8cqw}
 .table-only .center {
-  --board-size:min(8.7dvmax,18cqh,115px);
-  --chip-size:clamp(14px,5.1cqh,28px);
-  --chip-type:clamp(11px,3.8cqh,16px);
-  --lane:clamp(26px,10.6cqh,62px);
-  --side-space:max(38px,3.8 * var(--chip-type),min(5dvmax,62px));
+  --chip-size:clamp(13px,min(2.05cqw,4.6cqh),28px);
+  --chip-type:clamp(11px,min(1.55cqw,3.8cqh),16px);
+  --side-space:max(4.15 * var(--chip-type),min(5.9cqw,72px));
+  --board-size:min(7.9cqw,16.9cqh,115px);
+  --lane:clamp(28px,10.3cqh,70px);
+  height:100%;padding:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);
 }
-@container (height < 310px) {
-  .table-only .center {--board-size:min(8.7dvmax,16cqh);--lane:27px}
-}
-@container (height < 310px) or (width < 820px) {
-  .table-only .round {font-size:clamp(12px,min(2.15cqw,4.9cqh),14px);gap:0 6px;margin-bottom:0}
+.table-only .round {align-self:end;font-size:clamp(12px,1.94cqw,19px);margin:0;gap:0 min(1.15cqw,12px)}
+.table-only .community {width:102.4%;margin-left:-1.2%}
+.table-only .wager {top:calc((48cqh - min(var(--board-size), (51.2cqw - 16px - 2 * var(--side-space))/5) * 1.48)/4)}
+.table-only .wager[data-position^="south"] {top:calc(100% - var(--lane)/2)}
+.table-only .wager:is([data-position="west"],[data-position="east"]) {top:50%}
+.table-only .wager[data-position="west"] {--x:calc(var(--side-space)/2 - 1.2%)}
+.table-only .wager[data-position="east"] {--x:calc(101.2% - var(--side-space)/2)}
+.table-only .four-across .wager[data-position="northwest"] {--x:-20%}
+.table-only .four-across .wager[data-position="northeast"] {--x:120%}
+.table-only .wager[data-position="southwest"] {--x:8%}
+.table-only .wager[data-position="southeast"] {--x:92%}
+@container (height < 350px) or (width < 820px) {
+  .table-only .round {font-size:clamp(12px,min(2.15cqw,4.5cqh),15px);gap:0 5px}
   .table-only #pot {padding-inline:4px;gap:3px}
+  .table-only .seat {
+    padding:0;--action-height:calc(1.15em + 4px);
+    grid-template-rows:max(var(--gc-player-avatar-size),calc(2.3em + 10px)) var(--action-height);
+  }
+  .table-only .four-across .seat[data-position^="north"] {left:auto;right:auto}
+  .table-only .seat[data-position^="south"] {top:-16.25cqh}
+  .table-only #hero {--hand-size:min(7dvmax,16cqh)}
+  .table-only .hero {grid-template-columns:calc(var(--gc-player-avatar-size) + 4px) minmax(0,1fr) calc(var(--hand-size)*2)}
+  .table-only .seat .stake {padding-inline:4px}
 }
-.table-only .seat {--rival-size:min(5.3dvmax,15cqh,58px)}
-.table-only .hero {--hand-size:min(7dvmax,18cqh,82px)}
-@container (height < 245px) {
-  .table-only .center {--board-size:min(8.7dvmax,15cqh);--lane:26px;--chip-size:13px}
-  .table-only .hero {--hand-size:min(7dvmax,16cqh)}
-}
-@media (max-height:360px), (max-width:360px) {
-  .table-only #moves button {padding-block:1px;line-height:1.1}
-}
-.table-only .bet-row {
-  /* Share the top inset with a two-line result so it cannot shrink the table. */
-  min-block-size:48px;
-  align-items:end;
-  display:grid;
-  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
-  gap:6px;
-  align-items:center;
-}
-.table-only .bet-row:has(#next-panel:not([hidden])) {grid-template-columns:minmax(0,1fr) fit-content(45%)}
-/* Use the existing row and its empty edge padding for the Next hand target. */
-.table-only #next-panel #next {position:relative;min-height:48px}
-.table-only #next::after {content:"";position:absolute;inset:-1px -5px -5px;inset-inline-end:-9px}
+
+/* Independent corner groups leave the centre free for the player's hand. */
 .table-only #controls {
-  position:relative;
-  padding:0 8px 4px;
-  margin:0;
+  position:absolute;inset-inline:0;bottom:0;height:0;margin:0;
+}
+.table-only .bet-row {margin-inline:clamp(8px,1.55cqw,22px)}
+.table-only :is(.decision,#moves,#next-panel) {
+  position:absolute;bottom:clamp(6px,2.9cqh,18px);
+  align-items:center;gap:var(--control-gap);
 }
 .table-only .decision {
-  display:flex;
-  align-self:end;
-  align-items:flex-end;
-  justify-content:flex-start;
-  min-width:0;
-  gap:6px;
-  flex-wrap:nowrap;
+  inset-inline-start:0;max-width:32.4cqw;height:var(--control-h);
+  justify-content:flex-start;flex-wrap:nowrap;
 }
-.table-only #coach-open {
-  display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;
-  min-width:44px;min-height:44px;padding:0 9px;
-  overflow-wrap:anywhere;
-  background:#1b2b35;color:#ffe4a0;border:1px solid #7e704f;border-radius:var(--palette-control-radius);
-  font:inherit;font-weight:650;line-height:1.1;cursor:pointer;
+.table-only #moves {
+  inset-inline-end:0;width:min(31.5cqw,465px);
+  grid-template-columns:minmax(44px,.8fr) minmax(0,1.15fr) minmax(0,1fr);
 }
-#coach-open svg {flex:none;align-self:flex-end;margin-bottom:10px}
+.table-only #next-panel {inset-inline-end:0;max-width:32cqw}
+.table-only #controls :is(#moves,#next-panel) button, .table-only #controls button#coach-open {
+  min-width:44px;min-height:var(--control-h);padding:2px .5cqw;
+  border-radius:clamp(6px,1cqw,12px);
+  border:1px solid #97a8af80;color:#faf8ef;background:linear-gradient(#233943,#12242e);
+  box-shadow:0 3px 8px #0008,inset 0 1px 1px #ffffff18;
+  font:700 var(--control-type)/1.1 system-ui;overflow-wrap:anywhere;cursor:pointer;
+}
+.table-only #controls button#coach-open {
+  display:inline-flex;align-items:center;gap:.8cqw;padding:0 1.15cqw;
+  color:#ffe49e;border-color:#967e50;
+}
+#coach-open svg {flex:none;width:clamp(20px,2.7cqw,28px)}
 #coach-quick {min-width:0}
-#coach-quick:empty {display:none}
-.table-only #proposal {display:none}
-/* Keep turn announcements available to screen readers without shifting the bulb. */
+#coach-quick:empty,.table-only #proposal {display:none}
+.table-only #controls button#call {background:var(--paper);color:var(--ink)}
+.table-only #controls button#call:has(.call-amount) {font-size:calc(var(--control-type)*.9)}
+.table-only .call-amount {display:block;font-size:1.2em;font-weight:800}
+.table-only #controls button:is(#raise-open,#next) {
+  color:var(--palette-primary-ink);background:var(--palette-primary-bg);
+  border-color:color-mix(in srgb,var(--palette-primary-ink) 45%,var(--palette-primary-bg));
+}
+.table-only #controls button#next {
+  position:relative;max-width:100%;min-height:max(48px,var(--control-h));
+  padding-inline:1.9cqw;
+}
+/* Retain the forgiving Next hand target without extending onto the cards. */
+.table-only #next::after {content:"";position:absolute;inset:-3px -4px -6px;inset-inline-end:-8px}
+.table-only #raise-open[aria-expanded]::after,.table-only #next::before {
+  content:"";display:inline-block;width:.44em;height:.44em;
+  border:solid currentColor;border-width:2px 2px 0 0;
+  transform:rotate(-45deg);margin-inline-start:.4em;
+}
+.table-only #next::before {float:inline-end;margin:.26em .15em 0 .85em;transform:rotate(45deg)}
+[dir=rtl] .table-only #next::before {transform:rotate(-135deg);margin-inline:.85em .15em}
+.table-only #controls button:active:not(:disabled) {box-shadow:inset 0 0 0 3px currentColor}
+.table-only #controls :is(#moves button,#coach-open,#next):focus-visible {outline:3px solid #ffd87e;outline-offset:1px}
+[data-theme="contrast"] .table-only #controls :is(#moves button,#coach-open,#next) {
+  background:var(--paper);color:var(--ink);border-color:currentColor;
+}
+@container (width < 710px) {
+  .table-only :is(.decision,#moves,#next-panel) {bottom:6px}
+  .table-only #moves {width:32.4cqw;grid-template-columns:repeat(3,minmax(44px,1fr))}
+  .table-only #controls #moves button {padding-inline:1px}
+  .table-only #controls button#next {padding-inline:1cqw}
+  .table-only #controls button#coach-open {padding-inline:9px}
+}
+.table-only #storage-warning {position:absolute;bottom:60px;background:#711;color:white}
+
+/* Keep turn announcements available without shifting the bulb. */
 #status:not(.result) {
   position:absolute;inline-size:1px;block-size:1px;overflow:hidden;
   clip-path:inset(50%);white-space:nowrap;
 }
-.table-only #storage-warning {position:absolute;bottom:100%;background:#711;color:white}
+#status svg,#status .no-showdown,.table-only #status .winner-label {display:none}
+.table-only #status.result {
+  min-height:0;margin:0;display:flex;justify-content:center;align-items:center;gap:.6cqw;
+  font-size:clamp(12px,1.8cqw,20px);line-height:1.15;font-weight:650;
+  color:white;text-shadow:0 1px 3px #001c16;
+}
+.table-only #status.result svg {display:block;flex:none;width:clamp(22px,4cqw,50px)}
+.table-only .prizes {overflow-wrap:anywhere;max-height:100%;overflow:auto}
+.table-only .prize-value {color:#ffe28c;font-size:1.17em;font-weight:800}
+.table-only .center:has(.before-flop.result) #board {visibility:hidden}
+.table-only #status.before-flop.result {
+  position:absolute;inset:var(--lane) 0 0;flex-direction:column;
+  font-size:clamp(16px,2.85cqw,34px);gap:1cqh;
+}
+.table-only #status.before-flop svg {width:min(13cqw,28cqh,150px)}
+.table-only #status.before-flop small {display:block;font-size:.65em}
 
-/* Keep the action row in flow so opening the pop-up cannot resize the felt. */
+/* Keep the betting panel out of the table layout. */
 .bet-row:has(#raise-panel:not([hidden])) > :is(.decision,#moves) {visibility:hidden}
 #controls #raise-panel {
   position:absolute;
@@ -520,8 +589,7 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   border-radius:var(--palette-control-radius);
   box-shadow:0 -4px 16px #0006;
 }
-/* Leave the middle clear for five cards, their gaps and the table padding. */
-.table-only #bet-presets {width:min(calc(28% - 14px),18rem)}
+.table-only #controls #bet-presets button {padding:1px}
 @media (prefers-reduced-motion:no-preference) {
   #bet-presets {animation:open-sizes .14s ease-out}
   /* Keep the whole button hittable from the first frame. */
@@ -562,7 +630,8 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
 #bet-marks span {position:absolute;white-space:nowrap;transform:translateX(-50%)}
 [dir=rtl] #bet-marks span {transform:translateX(50%)}
 #bet-marks span::after {content:"";display:block;width:2px;height:7px;background:currentColor;margin:1px auto 0}
-#bet-cancel [aria-hidden] {display:none}
+#bet-cancel [aria-hidden] {display:block;font-size:1.5em}
+#bet-cancel [data-copy] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #bet-slider::-webkit-slider-runnable-track {height:5px;border-radius:4px;background:var(--muted)}
 #bet-slider::-webkit-slider-thumb {
   appearance:none;width:22px;height:22px;margin-top:-8.5px;border-radius:50%;
@@ -582,6 +651,34 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   #bet-custom small {font-size:.72em}
   .bet-slider {gap:4px}
   #bet-marks {font-size:.68em}
-  #bet-cancel [aria-hidden] {display:block;font-size:1.5em}
-  #bet-cancel [data-copy] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+
+/* Open the slider and presets in the two corners, clear of the player's cards. */
+.table-only #controls #raise-panel {
+  bottom:6px;pointer-events:none;align-items:end;
+  grid-template-columns:min(32.4cqw,345px) 1fr minmax(0,min(32.4cqw - 49px,300px)) 44px;
+  grid-template-areas:"slider . presets presets" "slider . custom cancel";
+}
+.table-only #raise-panel > * {pointer-events:auto}
+.table-only #bet-presets {
+  grid-area:presets;position:static;justify-self:end;
+  width:min(23cqw,18rem);max-height:calc(100cqh - 90px);overflow:auto;
+}
+.table-only .bet-slider {
+  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
+  grid-template-areas:"track track track" "less amount more";
+}
+.table-only .bet-track {grid-area:track}
+.table-only #bet-less {grid-area:less}
+.table-only #bet-more {grid-area:more}
+.table-only #raise-panel #amount {grid-area:amount;width:100%}
+.table-only #bet-marks {font-size:clamp(12px,.85em,15px)}
+.table-only #controls #bet-custom {
+  padding:2px 3px;line-height:1.13;
+  background:var(--palette-primary-bg);color:var(--palette-primary-ink);
+}
+@container (height < 350px) or (width < 710px) {
+  .table-only #controls #bet-presets button {font-size:clamp(13px,.9em,16px)}
+  .table-only #bet-presets span {white-space:normal;line-height:1.05}
+}
+.table-only #bet-cancel {align-self:stretch}

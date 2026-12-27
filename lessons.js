@@ -136,6 +136,18 @@ export const messages = {
     "जीत",
     "获胜",
   ],
+  noShowdown: [
+    "Wygrana bez odkrycia kart",
+    "Won without a showdown",
+    "Gewinn ohne Showdown",
+    "Victoria sin mostrar las cartas",
+    "Victoire sans dévoiler les cartes",
+    "Vittoria senza mostrare le carte",
+    "Перемога без розкриття карт",
+    "فوز دون كشف الأوراق",
+    "पत्ते दिखाए बिना जीत",
+    "无需摊牌获胜",
+  ],
   youWin: [
     "Wygrywasz",
     "You win",

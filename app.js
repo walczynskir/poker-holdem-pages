@@ -8,7 +8,7 @@ import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './ven
 import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.29.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.29.0';
 import { chooseMove } from './bot.js?v=0.29.0';
-import { lesson as message } from './lessons.js?v=0.30.0';
+import { lesson as message } from './lessons.js?v=0.34.0';
 import { advise, openingHand, recommendBlind } from './advisor.js?v=0.30.0';
 
 const $ = id => document.getElementById(id);
@@ -332,14 +332,29 @@ function winnings() {
   return totals;
 }
 
-function summary() {
-  if (game.street !== 'done') return game.turn === 0 ? t('yourTurn') : name(game.turn) + ' ' + t('thinking');
+function renderStatus() {
+  const status = $('status');
+  status.classList.toggle('result', game.street === 'done');
+  status.classList.toggle('before-flop', game.street === 'done' && !game.board.length);
+  if (game.street !== 'done') {
+    status.textContent = game.turn === 0 ? t('yourTurn') : name(game.turn) + ' ' + t('thinking');
+    return;
+  }
   const totals = winnings();
-  const winners = [...totals].map(([seat, { amount, score }]) =>
-    name(seat) + ' · +' + number(amount) + (score ? ' · ' + l('hands').split(',')[score[0]] : ''));
-  if (!winners.length) return t('done');
-  if (winners.length === 1 && totals.has(0)) return l('youWin') + winners[0].slice(name(0).length);
-  return l(winners.length === 1 ? 'win' : 'winners') + ' · ' + winners.join(' | ');
+  const result = make('span', 'prizes');
+  if (totals.size > 1) result.append(l('winners') + ' · ');
+  for (const [seat, {amount, score}] of totals) {
+    const line = make('span', 'prize');
+    const who = seat === 0 && totals.size === 1 ? l('youWin') : name(seat);
+    if (seat !== 0 && totals.size === 1) line.append(make('span', 'winner-label', l('win') + ' · '));
+    line.append(make('bdi', '', who), ' ', make('bdi', 'prize-value', '+' + number(amount)));
+    if (score) line.append(' · ' + l('hands').split(',')[score[0]]);
+    if (result.childElementCount) result.append(' | ');
+    result.append(line);
+  }
+  if (!totals.size) result.append(t('done'));
+  status.replaceChildren($('trophy').content.cloneNode(true), result);
+  if (!game.showdown) status.append(make('small', 'no-showdown', l('noShowdown')));
 }
 
 const lessonMuteKey = key + '-muted-lessons';
@@ -738,8 +753,7 @@ function render() {
   $('street-help').textContent = l(game.street);
   $('position-help').textContent = positionHelp(game);
   renderBoard();
-  $('status').textContent = summary();
-  $('status').classList.toggle('result', game.street === 'done');
+  renderStatus();
   renderCoach();
   closeBet();
   const legal = game.turn === 0 ? actions(game) : null;
@@ -749,8 +763,10 @@ function render() {
   $('call').disabled = !legal;
   $('raise-open').disabled = !legal?.raise;
   const callingAllIn = legal && legal.call === game.players[0].stack;
-  $('call').textContent = legal?.check ? t('check') : legal
-    ? t('call') + (callingAllIn ? ' All-in ' : ' ') + number(legal.call) : t('call');
+  $('call').textContent = legal?.check ? t('check') : t('call');
+  if (legal && !legal.check) {
+    $('call').append(callingAllIn ? ' All-in ' : ' ', make('bdi', 'call-amount', number(legal.call)));
+  }
   const allInOnly = legal?.raise && legal.min === legal.max;
   $('raise-open').textContent = allInOnly ? 'All-in · ' + number(legal.max) : t(game.target ? 'raise' : 'bet');
   if (allInOnly) $('raise-open').removeAttribute('aria-expanded');
@@ -1355,8 +1371,13 @@ const display = bindGamePageFullscreen(page, {
     fullscreen = active;
     if (!active) automaticTable = false;
     tableStage.classList.toggle('table-only', active);
-    if (active) coachWindow.body.append(coach);
-    else {
+    // Keep one live region across both layouts, including a rotation at showdown.
+    $('status').classList.toggle('gc-game-prompt', !active);
+    if (active) {
+      felt.querySelector('.center').append($('status'));
+      coachWindow.body.append(coach);
+    } else {
+      $('coach-open').after($('status'));
       coachDialog.close();
       coachDialog.after(coach);
     }
@@ -1460,6 +1481,7 @@ function refreshLessons() {
 function refreshInterface() {
   document.documentElement.lang = language;
   document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+  $('status').dir = document.documentElement.dir;
   languageControl.value = language;
   languageControl.setAttribute('aria-label', t('language'));
   $('analytics-settings').closest('section').setAttribute('aria-label', t('privacy'));
