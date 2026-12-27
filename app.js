@@ -605,6 +605,7 @@ function renderHandTransition() {
 }
 
 function render() {
+  cancelActionTouch();
   clearTimeout(timer);
   refreshProgressView();
   refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: confirmNewTable() });
@@ -831,38 +832,52 @@ betPanel.onsubmit = event => {
   if (amount.validity.valid) placeBet(amount.valueAsNumber);
 };
 const nextButton = $('next');
-let nextTouch;
+// A thumb can slip inside a button far enough for the browser to drop click.
+// Finish a single touch on release and suppress its compatibility click, which
+// could otherwise hit the control that just replaced it. Mouse and keyboard
+// activation continue to use the same button handlers.
+let actionTouch;
 let dealTap;
-nextButton.onpointerdown = event => {
-  nextTouch = event.isPrimary && event.pointerType === 'touch'
-    ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
-};
-nextButton.onpointercancel = () => { nextTouch = null; };
-nextButton.onpointerup = event => {
-  const start = nextTouch;
-  nextTouch = null;
-  if (!start || event.pointerId !== start.id) return;
-  const { clientX: x, clientY: y, timeStamp } = event;
-  if (Math.hypot(x - start.x, y - start.y) > 24 ||
-      !nextButton.contains(document.elementFromPoint(x, y))) return;
-  dealTap = { x, y, timeStamp };
-  // Some touch browsers omit click after a small slip within the button.
-  // Prefer the native click and recover only if it didn't advance this hand.
-  const completed = game;
-  requestAnimationFrame(() => {
-    if (game === completed && !tableStage.hidden && !document.querySelector('dialog[open]')) nextButton.click();
-  });
-};
-// The betting controls replace Next in the same spot. Ignore a repeat tap
-// there without delaying keyboard activation or a tap on a different action.
-$('moves').addEventListener('click', event => {
-  const tap = dealTap;
-  dealTap = null;
-  if (tap && event.detail && event.timeStamp - tap.timeStamp < 350 &&
-      Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 24) {
-    event.stopPropagation();
-  }
-}, true);
+const actionRow = document.querySelector('#controls .bet-row');
+const actionButton = target => target.closest(':is(#moves, #next-panel, #raise-panel) button');
+const tapTolerance = 24;
+function cancelActionTouch() {
+  actionTouch = null;
+}
+function staysOnButton(touch) {
+  const { button, start } = actionTouch;
+  return touch.identifier === start.identifier &&
+    Math.hypot(touch.clientX - start.clientX, touch.clientY - start.clientY) <= tapTolerance &&
+    button.contains(document.elementFromPoint(touch.clientX, touch.clientY));
+}
+document.addEventListener('touchstart', event => {
+  const button = event.touches.length === 1 && actionButton(event.target);
+  actionTouch = button && !button.disabled ? { button, start: event.touches[0] } : null;
+}, { passive: true });
+actionRow.addEventListener('touchmove', event => {
+  if (!actionTouch) return;
+  // Otherwise Chrome can make touchend non-cancelable after the first move.
+  if (event.cancelable) event.preventDefault();
+  if (!staysOnButton(event.touches[0])) cancelActionTouch();
+}, { passive: false });
+actionRow.addEventListener('touchcancel', cancelActionTouch);
+actionRow.addEventListener('contextmenu', cancelActionTouch);
+actionRow.addEventListener('touchend', event => {
+  const button = actionButton(event.target);
+  if (!button || !event.cancelable) return;
+  event.preventDefault();
+  const touch = event.changedTouches[0];
+  const valid = actionTouch?.button === button && !button.disabled &&
+    !event.touches.length && staysOnButton(touch);
+  cancelActionTouch();
+  if (!valid) return;
+  // A second tap on Next must not bet in the newly dealt hand.
+  const previous = dealTap;
+  dealTap = button === nextButton ? { x: touch.clientX, y: touch.clientY, time: event.timeStamp } : null;
+  if (previous && button.closest('#moves') && event.timeStamp - previous.time < 350 &&
+      Math.hypot(touch.clientX - previous.x, touch.clientY - previous.y) <= tapTolerance) return;
+  button.click();
+}, { passive: false });
 nextButton.onclick = () => {
   if (game.street !== 'done' || handTransition || $('next-panel').hidden) return;
   analytics.abandon();
