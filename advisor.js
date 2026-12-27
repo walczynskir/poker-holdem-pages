@@ -1,7 +1,7 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.28.0';
-import { copy } from './strings.js?v=0.16.0';
-import { bestHand, bigBlind, compare, ranks } from './engine.js?v=0.28.0';
+import { lesson } from './lessons.js?v=0.29.0';
+import { copy } from './strings.js?v=0.29.0';
+import { bestHand, compare, ranks, tableBlind } from './engine.js?v=0.29.0';
 
 const deck = Array.from({length:52}, (_, index) => index);
 const percent = value => Math.round(value * 100) + '%';
@@ -78,6 +78,13 @@ export function showdownEquity(cards, board, opponents, samples = 1024, ranges =
 export function openingHand(cards, playersBehind, style = 'base') {
   const { high, low, suited } = handShape(cards);
   if (playersBehind === 0) return false;
+  // With very few blinds left, avoid opening speculative hands for a large
+  // fraction of the stack. The chart and the tutor share this simple range.
+  if (style === 'short') {
+    if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7);
+    if (high === 14) return low >= (playersBehind <= 2 ? (suited ? 2 : 7) : playersBehind <= 4 ? 9 : 11);
+    return high === 13 && low >= (playersBehind <= 2 ? 10 : 12);
+  }
   const shift = style === 'wide' ? -1 : style === 'tight' ? 1 : 0;
   if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7) + shift;
   if (high === 14) {
@@ -174,7 +181,7 @@ export function advise(view, strategy, language = 'pl') {
   const l = (key, ...args) => lesson(language, key, ...args);
   const t = copy[language];
   const calledBlind = preflopStage === 'limp' || ranges.some(range => range.preflop === 'call');
-  if (!board.length && target === bigBlind && calledBlind && !ranges.some(range => range.preflop === 'raise')) {
+  if (!board.length && target === tableBlind(view) && calledBlind && !ranges.some(range => range.preflop === 'raise')) {
     const advice = afterLimp(view, strategy, l, t, language);
     if (advice) return advice;
   }
@@ -219,6 +226,8 @@ export function advise(view, strategy, language = 'pl') {
       explanation.push(l('observed', percent(aggression)));
     } else explanation.push(l('base'));
   }
+  const depth = legal.max / tableBlind(view);
+  if (opening && depth <= 8) openingStyle = 'short';
   const modeled = ranges.some(range => range.preflop !== 'wide' || range.current !== 'wide');
   const metrics = useOpeningChart ? l('chartUse') : [
     legal.call ? l('price', legal.call, pot, pot + legal.call) + ' '
@@ -238,7 +247,11 @@ export function advise(view, strategy, language = 'pl') {
     const { high, low, suited } = handShape(cards);
     if (openingHand(cards, playersBehind, openingStyle)) {
       const strength = high === low ? 'pair' : high === 14 ? (suited ? 'aceFlush' : 'ace') : suited ? 'suited' : 'high';
-      const amount = clamp(Math.round(target * (strategy === 'small' ? 2 : 2.5)));
+      if (openingStyle === 'short') {
+        return result(l('raiseTo', legal.max), [position, l(strength), l('shortOpen', depth.toLocaleString(language))].join(' '), legal.max);
+      }
+      const amount = clamp(Math.round(target * (depth <= 20 || strategy === 'small' ? 2 : 2.5)));
+      if (depth <= 20) explanation.push(l('compactOpen', depth.toLocaleString(language)));
       return result(l('raiseTo', amount), [position, l(strength), l('inRange', amount)].join(' '), amount);
     }
     if (legal.call >= target || equity * realization < threshold) {

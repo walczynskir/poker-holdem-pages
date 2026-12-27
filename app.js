@@ -2,14 +2,14 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.32.0-2a6da623b9dd';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.32.0-2a6da623b9dd';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.32.0-2a6da623b9dd';
-import { copy, languageNames, rules } from './strings.js?v=0.28.0';
+import { copy, languageNames, rules } from './strings.js?v=0.29.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.32.0-2a6da623b9dd';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.32.0-2a6da623b9dd';
-import { act, actions, bigBlind, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, suits, tableStyles } from './engine.js?v=0.28.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.28.0';
-import { chooseMove } from './bot.js?v=0.28.0';
-import { lesson as message } from './lessons.js?v=0.28.0';
-import { advise, openingHand } from './advisor.js?v=0.28.0';
+import { act, actions, botView, buyIn, canRaise, chipsForNewTable, deal, handStarted, newTable, pot, preflopContext, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.29.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.29.0';
+import { chooseMove } from './bot.js?v=0.29.0';
+import { lesson as message } from './lessons.js?v=0.29.0';
+import { advise, openingHand } from './advisor.js?v=0.29.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -113,6 +113,7 @@ function saveEditingLock(locked) {
   return true;
 }
 const number = value => value.toLocaleString(language);
+const blindLabel = bb => number(bb / 2) + '/' + number(bb);
 let game = deal(6);
 let timer;
 let handTransition;
@@ -182,6 +183,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (saved?.players?.length >= 2 && saved.players.length <= 9 && ['preflop', 'flop', 'turn', 'river', 'done'].includes(saved.street)
     && Array.isArray(saved.payouts) && Array.isArray(saved.board)) {
+    saved.bigBlind = tableBlind(saved);
     saved.botStyles = tableStyles(saved.players.length - 1, saved.botStyles);
     game = saved;
     if (Number.isSafeInteger(saved.galleryHands) && saved.galleryHands >= 0) appearance.hands = saved.galleryHands;
@@ -304,6 +306,14 @@ function seatPanel(seat, table) {
   if (badges.childElementCount) node.append(badges);
   if (status) {
     const badge = make('span', 'stake', status);
+    // Keep multi-digit bets on one line so they never cover the remaining stack.
+    if (!seat && player.bet && !won && !player.folded) {
+      const amount = number(player.action?.amount || player.bet);
+      if (status.endsWith(amount)) {
+        const label = status.slice(0, -amount.length).trim();
+        badge.replaceChildren(make('span', 'wager-label', label), make('bdi', '', amount));
+      }
+    }
     badge.classList.toggle('latest-move', seat === latestSeat && table.street !== 'done');
     node.append(badge);
   }
@@ -416,7 +426,8 @@ function chartCode(first, second) {
 function renderOpeningGrid() {
   const behind = Number(openingPosition);
   const group = chartView.playersBehind <= 2 ? 2 : chartView.playersBehind <= 4 ? 4 : 8;
-  const style = behind === group ? adviceCache.result.openingStyle : 'base';
+  const currentStyle = adviceCache.result.openingStyle;
+  const style = behind === group || currentStyle === 'short' ? currentStyle : 'base';
   const note = style === 'wide' ? l('openWide') : style === 'tight' ? l('openTight') : '';
   const heroCode = chartCode(...chartView.cards);
   const current = $('opening-chart-current');
@@ -496,7 +507,7 @@ function renderCoach() {
   const inPosition = game.players.every((player, seat) =>
     seat === 0 || player.folded || !player.stack || position(seat) < position(0));
   const legal = actions(game);
-  const unopened = game.street === 'preflop' && game.target === bigBlind &&
+  const unopened = game.street === 'preflop' && game.target === game.bigBlind &&
     game.players.every(player => !player.enteredPot && !player.lastRaiseStreet &&
       player.action?.type !== 'call' && player.action?.type !== 'raise');
   const potCap = hero.total + hero.stack;
@@ -522,7 +533,7 @@ function renderCoach() {
   });
   const view = {
     cards: hero.cards.slice(), board: game.board.slice(), opponents: rivals.length, playersBehind, bothBlindsBehind,
-    legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
+    bigBlind: game.bigBlind, legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
     preflopStage: preflop.stage, dealer: game.dealer === 0,
     cutoff: game.dealer === 1 && game.players.length >= 4,
     effectiveStack: Math.min(hero.stack, Math.max(...rivals.map(player => player.stack))),
@@ -563,6 +574,7 @@ function renderSeats(table) {
   $('opponents').replaceChildren(...table.players.slice(1).map((_, index) => seatPanel(index + 1, table)));
   $('hero').replaceChildren(seatPanel(0, table));
   if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
+  $('table-blinds').textContent = blindLabel(game.bigBlind);
   $('pot').textContent = t('pot') + ' ' + number(pot(table));
 }
 
@@ -595,7 +607,7 @@ function renderHandTransition() {
 function render() {
   clearTimeout(timer);
   refreshProgressView();
-  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: handStarted(game) });
+  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: confirmNewTable() });
   if (handTransition) {
     renderHandTransition();
     return;
@@ -675,12 +687,12 @@ function layoutBetSlider() {
   trackWidth = betMarks.clientWidth;
   const widthInEm = trackWidth / parseFloat(getComputedStyle(betMarks).fontSize);
   const capacity = Math.max(0, Math.floor((widthInEm - 2) / 3.5));
-  scale = betScale(Number(amount.min), Number(amount.max), capacity);
+  scale = betScale(Number(amount.min), Number(amount.max), capacity, game.bigBlind);
   betSlider.max = scale.limit;
   const segments = scale.marks.length + 1;
   betMarks.replaceChildren(...scale.marks.map((total, index) => {
     const mark = make('span', '');
-    const label = make('bdi', '', number(total / bigBlind) + ' BB');
+    const label = make('bdi', '', number(total / game.bigBlind) + ' BB');
     // A tap anywhere on the text should land exactly on its tick.
     label.onclick = () => setBet(total);
     mark.append(label);
@@ -715,7 +727,7 @@ function syncBetControls() {
   scale.marks.forEach((mark, index) => {
     betMarks.children[index].classList.toggle('selected', valid && total === mark);
   });
-  betSlider.setAttribute('aria-valuetext', number(chips) + ' ' + l('chips') + ' · ' + number(chips / bigBlind) + ' BB');
+  betSlider.setAttribute('aria-valuetext', number(chips) + ' ' + l('chips') + ' · ' + number(chips / game.bigBlind) + ' BB');
   $('bet-less').disabled = chips <= min;
   $('bet-more').disabled = chips >= max;
   $('bet-custom').disabled = !valid;
@@ -1084,13 +1096,44 @@ document.addEventListener('gc-welcome-close', () => {
 const newTableDialog = $('new-game-dialog');
 const openNewTable = GamesChestNewGameDialog.mount(newTableDialog, { sharedWindow: true });
 const seatSlider = GamesChestLevelSlider.mount($('seat-count'), { id: 'seat-slider', min: 2 });
+const stakeNames = ['lowStakes', 'standardStakes', 'highStakes'];
+const stakeOptions = stakes.map((bb, index) => {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = 'big-blind';
+  input.value = bb;
+  const tile = make('span', 'gc-new-game-dialog__option');
+  const name = make('span', '', 'VIP');
+  if (stakeNames[index]) name.dataset.lessonText = stakeNames[index];
+  const blinds = make('bdi', 'stake-blinds');
+  const depth = make('bdi', 'gc-new-game-dialog__option-accent');
+  blinds.dir = depth.dir = 'ltr';
+  tile.append(name, blinds, depth);
+  label.append(input, tile);
+  $('stake-choices').append(label);
+  return { bb, input, blinds, depth };
+});
 bindSettingsInfo(newTableDialog);
-function replaceTable(count, reset = false) {
+function confirmNewTable() {
+  return handStarted(game) || chipsForNewTable(game) < 20 * game.bigBlind;
+}
+function selectedBlind() {
+  return stakeOptions.find(option => option.input.checked).bb;
+}
+function previewStakes() {
+  const chips = $('reset-chips').checked ? buyIn : chipsForNewTable(game);
+  for (const { bb, depth } of stakeOptions) depth.textContent = number(chips / bb) + ' BB';
+  $('stake-warning').hidden = chips >= 20 * selectedBlind();
+}
+newTableDialog.addEventListener('change', previewStakes);
+function replaceTable(count, reset = false, blind = game.bigBlind) {
   clearTimeout(timer);
   analytics.abandon();
   handTransition = null;
   latestSeat = null;
-  game = newTable(count, reset ? null : game);
+  game = newTable(count, reset ? null : game, Math.random, blind);
+  refreshLessons();
   save();
   render();
 }
@@ -1101,6 +1144,11 @@ function showNewTable(opener) {
   $('reset-warning').hidden = !handStarted(game);
   $('reset-warning').textContent = t('warning') + (committed ? ' ' + l('leavePot', number(committed)) : '');
   $('keep-chips').checked = true;
+  for (const { bb, input, blinds } of stakeOptions) {
+    input.checked = bb === game.bigBlind;
+    blinds.textContent = blindLabel(bb);
+  }
+  previewStakes();
   $('chip-choices').hidden = chips === buyIn;
   $('chip-label').textContent = t('startingChips') + (chips === buyIn ? ' · ' + number(chips) : '');
   $('keep-amount').textContent = number(chips);
@@ -1113,15 +1161,16 @@ function showNewTable(opener) {
     }),
   });
   openNewTable({ opener });
+  newTableDialog.querySelector('.gc-new-game-dialog__body').scrollTop = 0;
 }
 const refreshNewTable = GamesChestNewGame.mount($('new-game-controls'), {
   startId: 'new-game', optionsId: 'new-options', dialog: newTableDialog,
-  onStart: opener => handStarted(game) ? showNewTable(opener) : replaceTable(game.players.length),
+  onStart: opener => confirmNewTable() ? showNewTable(opener) : replaceTable(game.players.length),
   onOptions: showNewTable,
 });
 const refreshToolbar = GamesChestToolbar.mount(toolbar);
 newTableDialog.addEventListener('close', () => {
-  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, $('reset-chips').checked);
+  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, $('reset-chips').checked, selectedBlind());
   else render();
 });
 const coachDialog = $('coach-dialog');
@@ -1233,10 +1282,15 @@ function refreshProgressView() {
   });
 }
 function refreshLessons() {
+  const bb = game.bigBlind;
   const examples = {
-    examplePrice: l('price', 40, 120, 160),
-    exampleOdds: l('formula', 40, 160, '25%'),
-    exampleRaise: l('gTotal', l('raiseTo', 50)),
+    gKing: l('gKing', 10 * bb, 3 * bb),
+    gBlinds: l('gBlinds', bb / 2, bb),
+    gExample: l('gExample', bb / 2, bb, 2.5 * bb),
+    complete: l('complete', bb / 2, bb),
+    examplePrice: l('price', 2 * bb, 6 * bb, 8 * bb),
+    exampleOdds: l('formula', 2 * bb, 8 * bb, '25%'),
+    exampleRaise: l('gTotal', l('raiseTo', 2.5 * bb)),
   };
   const labels = keys => keys.split(' ').map(key => examples[key] ?? l(key)).join(' ');
   for (const node of document.querySelectorAll('[data-lesson-text]')) {
@@ -1268,7 +1322,7 @@ function refreshInterface() {
   $('coach-open').title = t('coach');
   $('coach-open').setAttribute('aria-labelledby', 'coach-strategy-label coach-quick');
   $('fullscreen-label').textContent = t(fullscreen ? 'leave' : 'fullscreen');
-  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: handStarted(game) });
+  refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: confirmNewTable() });
   refreshHelp({ heading: t('help'), closeLabel: t('close') });
   $('help-rules').replaceChildren(...rules[language].map(text => make('p', '', text)));
   renderPaceSlider();

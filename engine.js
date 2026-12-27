@@ -5,7 +5,9 @@ export const suits = ['♣', '♦', '♥', '♠'];
 const rank = card => card % 13 + 2;
 const suit = card => Math.floor(card / 13);
 const streets = ['preflop', 'flop', 'turn', 'river'];
-export const bigBlind = 20;
+export const stakes = Object.freeze([10, 20, 50, 100]);
+export const bigBlind = 20; // Default for first play and saves from before the stake selector.
+export const tableBlind = game => stakes.includes(game?.bigBlind) ? game.bigBlind : bigBlind;
 export const buyIn = 2000;
 
 export function compare(a, b) {
@@ -106,27 +108,28 @@ export function chipsForNewTable(game) {
   return Number.isSafeInteger(chips) && chips > 0 ? chips : buyIn;
 }
 
-export function newTable(seats, previous, random = Math.random) {
-  return createHand(seats, null, random, chipsForNewTable(previous));
+export function newTable(seats, previous, random = Math.random, blind = tableBlind(previous)) {
+  if (!stakes.includes(blind)) throw new RangeError('Unsupported table stakes');
+  return createHand(seats, null, random, chipsForNewTable(previous), blind);
 }
 
 export function deal(seats, previous, random = Math.random) {
   if (previous?.players.length !== seats) return newTable(seats, previous, random);
-  return createHand(seats, previous, random, previous.players[0].stack || buyIn);
+  return createHand(seats, previous, random, previous.players[0].stack || buyIn, tableBlind(previous));
 }
 
-function createHand(seats, previous, random, heroChips) {
+function createHand(seats, previous, random, heroChips, blind) {
   if (!Number.isInteger(seats) || seats < 2 || seats > 9) throw new RangeError('Expected 2–9 seats');
   const game = {
     dealer: previous ? (previous.dealer + 1) % seats : 0,
     hand: previous ? previous.hand + 1 : 1, players: [],
     deck: Array.from({ length: 52 }, (_, index) => index), board: [], preflopActions: [],
-    street: 'preflop', turn: null, minRaise: bigBlind, target: bigBlind, payouts: [], showdown: false
+    street: 'preflop', turn: null, bigBlind: blind, minRaise: blind, target: blind, payouts: [], showdown: false
   };
   shuffle(game.deck, random);
   game.botStyles = tableStyles(seats - 1, previous?.botStyles, random);
   game.players = Array.from({ length: seats }, (_, seat) => ({
-    stack: seat === 0 ? heroChips : previous?.players[seat].stack || buyIn,
+    stack: seat === 0 ? heroChips : previous?.players[seat].stack || 100 * blind,
     cards: [], bet: 0, total: 0, folded: false, actedAt: null, action: null,
     profile: previous?.players[seat].profile ? { ...previous.players[seat].profile } : null
   }));
@@ -139,8 +142,8 @@ function createHand(seats, previous, random, heroChips) {
   const big = next(game, small);
   game.small = small;
   game.big = big;
-  post(game.players[small], bigBlind / 2);
-  post(game.players[big], bigBlind);
+  post(game.players[small], blind / 2);
+  post(game.players[big], blind);
   continueFrom(game, big);
   return game;
 }
@@ -189,7 +192,7 @@ export function botView(game) {
   return {
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
     cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
-    target: game.target, legal: actions(game), pot: pot(game),
+    bigBlind: tableBlind(game), target: game.target, legal: actions(game), pot: pot(game),
     preflopStage: preflop.stage,
     raisedLastPreflop: preflop.aggressor?.seat === game.turn,
     limpers: preflop.stage === 'limp' ? opponents.filter(p => p.enteredPot).length : 0,
@@ -211,7 +214,7 @@ export function act(game, type, amount, beforeAdvance) {
   if (legal.raise && legal.call) {
     if (game.street !== 'preflop') {
       if (game.target === game.minRaise) context = 'vsBet';
-    } else if (game.target <= 5 * bigBlind && preflopContext(game).stage === 'open' &&
+    } else if (game.target <= 5 * tableBlind(game) && preflopContext(game).stage === 'open' &&
       game.preflopActions?.find(a => a.type !== 'fold')?.type === 'raise') {
       context = 'vsOpen';
     }
@@ -263,7 +266,7 @@ function continueFrom(game, seat) {
     game.deck.pop();
     for (let i = 0; i < (game.street === 'flop' ? 3 : 1); i++) game.board.push(game.deck.pop());
     game.target = 0;
-    game.minRaise = bigBlind;
+    game.minRaise = tableBlind(game);
     for (const player of game.players) {
       player.bet = 0;
       player.actedAt = null;

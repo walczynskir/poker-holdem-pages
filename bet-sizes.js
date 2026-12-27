@@ -1,4 +1,4 @@
-import { actions, bigBlind, pot } from './engine.js?v=0.28.0';
+import { actions, bigBlind, pot, tableBlind } from './engine.js?v=0.29.0';
 
 // Every amount is a street total, just like the engine's raise action.
 export function betSizes(game, suggested, format = String) {
@@ -13,7 +13,7 @@ export function betSizes(game, suggested, format = String) {
   add(max, 'All-in');
   add(min, 'Min');
   if (game.street === 'preflop') {
-    const opening = game.target === bigBlind;
+    const opening = game.target === tableBlind(game);
     const limpers = opening ? game.players.filter(p => p.enteredPot && !p.folded).length : 0;
     for (const factor of [2.5, 3, 4]) {
       const multiple = factor + limpers;
@@ -34,9 +34,9 @@ export function betSizes(game, suggested, format = String) {
 
 // Give each interval the same track length, even when the stack is very deep.
 // Using at least one slider step per chip keeps exact typed amounts reversible.
-export function betScale(min, max, capacity) {
+export function betScale(min, max, capacity, blind = bigBlind) {
   const marks = [4, 10, 20, 50, 100, 200, 500]
-    .map(bb => bb * bigBlind)
+    .map(bb => bb * blind)
     .filter(total => total > min && total < max)
     .slice(0, capacity);
   const stops = [min, ...marks, max];

@@ -1,5 +1,5 @@
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { bestHand, bigBlind } from './engine.js?v=0.28.0';
+import { bestHand, tableBlind } from './engine.js?v=0.29.0';
 
 // Count only draws that use a hole card. Two distinct straight completions
 // include open-ended and double-gutshot draws, with aces high or low.
@@ -66,7 +66,7 @@ export function chooseMove(view, random = Math.random) {
   const room = !board.length && behind > 0 && !committed && legal.max >= 10 * target;
   const opening = room && preflopStage === 'unopened';
   const isolate = aggressive && room && preflopStage === 'limp';
-  const threeBet = aggressive && room && preflopStage === 'open' && target <= 4 * bigBlind;
+  const threeBet = aggressive && room && preflopStage === 'open' && target <= 4 * tableBlind(view);
   let threshold = .68;
   if (opening) threshold = behind === 1 ? .46 : behind === 2 ? .51 : behind <= 4 ? .56 : .61;
   if (isolate) threshold = .54;
