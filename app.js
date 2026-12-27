@@ -1146,20 +1146,45 @@ const display = bindGamePageFullscreen(page, {
   },
 });
 
-// Keep desktop windows and manually selected fullscreen under user control.
+// A phone in "Desktop site" mode can omit every mobile user-agent hint.
+// Use the screen's short side so a narrow desktop window stays manual.
+const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+const smallTouchScreen = touch && Math.min(screen.width, screen.height) <= 600;
 const phone = navigator.userAgentData?.mobile || /Mobi|iPhone|iPod/i.test(navigator.userAgent) ||
-  (display.installed && navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 600);
+  (smallTouchScreen && (display.installed || devicePixelRatio > 1 || navigator.maxTouchPoints > 1));
+let lastPortrait;
 function followOrientation() {
-  if (phone && !portrait.matches && !fullscreen) {
+  lastPortrait = portrait.matches;
+  if (phone && !lastPortrait && !fullscreen) {
     automaticTable = true;
     $('fullscreen').click();
-  } else if (portrait.matches && automaticTable) {
+  } else if (lastPortrait && automaticTable) {
     $('fullscreen').click();
   } else {
     updateTableVisibility();
   }
+  if (phone && !fullscreen && !document.querySelector('dialog[open]')) window.scrollTo(0, 0);
 }
-portrait.addEventListener('change', followOrientation);
+function checkRotation() {
+  // Resizing browser chrome must not undo a manual exit from fullscreen.
+  if (portrait.matches !== lastPortrait) followOrientation();
+}
+portrait.addEventListener('change', checkRotation);
+if (phone) {
+  history.scrollRestoration = 'manual';
+  window.addEventListener('resize', checkRotation);
+  // Reopening an existing app window may cause neither a load nor a rotation.
+  // Some windows regain focus without ever reporting a hidden document.
+  window.addEventListener('focus', () => {
+    if (!portrait.matches && !fullscreen) followOrientation();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) followOrientation();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) followOrientation();
+  });
+}
 followOrientation();
 
 function refreshProgressView() {
