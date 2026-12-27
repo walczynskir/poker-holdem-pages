@@ -235,7 +235,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   if (short && !raising) reasons.unshift(l('short'));
   const closing = level === 1 && !short && !allIn && opponents === 1 && !pending;
   const lesson = { context: context.join(' '), position: position.join(' ') };
-  return { action, amount, reason: reasons.join(' '), metrics: details.join(' '),
+  return { move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
     metricsTitle: l(raising ? 'isoMath' : 'callPrice'),
     ...(closing ? { facingOpen: lesson } : { raised: lesson }) };
 }

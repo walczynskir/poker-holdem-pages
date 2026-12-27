@@ -5,12 +5,13 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.34.
 import { copy, languageNames, rules } from './strings.js?v=0.35.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.34.0-93d401e7d39b';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.34.0-93d401e7d39b';
-import { act, actions, botView, buyIn, chipsForNewTable, deal, handStarted, newTable, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.40.0';
+import { act, actions, botView, buyIn, chipsForNewTable, deal, handStarted, newTable, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.40.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.40.0';
 import { chooseMove } from './bot.js?v=0.40.0';
-import { lesson as message } from './lessons.js?v=0.40.0';
+import { lesson as message } from './lessons.js?v=0.41.0';
 import { tutorView } from './tutor-view.js?v=0.40.0';
-import { advise, openingHand, recommendBlind } from './advisor.js?v=0.40.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.41.0';
+import { advise, recommendBlind } from './advisor.js?v=0.41.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -386,7 +387,8 @@ function renderTableLesson(view, advice) {
   $('table-lesson').hidden = muted;
   $('lesson-mute').hidden = muted;
   $('lesson-mute').textContent = l('mute');
-  $('opening-chart-entry').hidden = muted || !preflop || !view.unopened || view.legal.check;
+  $('opening-chart-entry').hidden = !preflop;
+  if (preflop) $('opening-chart-button').textContent = (view.unopened ? l('chart') : l('preflopChart')) + ' · ' + chartCode(view.cards);
   const plan = $('table-lesson-plan');
   plan.hidden = muted || preflop || view.board.length === 5 || !view.canBetLater;
   if (muted) return;
@@ -404,14 +406,9 @@ function renderTableLesson(view, advice) {
     context.textContent = spot.context;
     options.textContent = spot.position;
   } else if (preflop && view.unopened && !legal.check) {
-    const [first, second] = view.cards;
-    const shape = first % 13 === second % 13 ? l('pair')
-      : Math.floor(first / 13) === Math.floor(second / 13) ? l('suited') : '';
-    context.textContent = [
-      l('myHand') + ' · ' + view.cards.map(card => cardData(card).label).join(' ') + '.',
-      shape, view.dealer && l('dealer'), l(view.inPosition ? 'last' : 'earlier'), l('only'),
-      view.bothBlindsBehind ? l('both') : l('behind') + ' · ' + view.playersBehind + '.',
-    ].filter(Boolean).join(' ');
+    $('table-lesson-title').textContent = t('preflop') + ' · ' + view.cards.map(card => cardData(card).label).join(' ');
+    colorDescriptionSuits($('table-lesson-title'));
+    context.textContent = l('only');
     options.textContent = '';
   } else if (legal.call) {
     const total = view.pot + legal.call;
@@ -445,79 +442,174 @@ $('lesson-restore').onclick = () => {
   document.querySelector('#coach-strategy input:checked').focus();
 };
 
-function chartCode(first, second) {
-  const high = Math.max(first % 13, second % 13);
-  const low = Math.min(first % 13, second % 13);
-  return ranks[high] + ranks[low] + (high === low ? '' : Math.floor(first / 13) === Math.floor(second / 13) ? 's' : 'o');
-}
-
-const chartGroup = count => count === 1 ? 1 : count <= 2 ? 2 : count <= 4 ? 4 : 8;
-
-function renderOpeningGrid() {
-  const behind = Number(openingPosition);
-  const group = chartGroup(chartView.playersBehind);
-  const currentStyle = adviceCache.result.openingStyle;
-  const style = behind === group || currentStyle === 'short' ? currentStyle : 'base';
-  const note = style === 'wide' ? l('openWide') : style === 'tight' ? l('openTight') : '';
-  const heroCode = chartCode(...chartView.cards);
-  const current = $('opening-chart-current');
-  current.hidden = !chartView.unopened || !chartView.legal.call || chartView.legal.call >= chartView.target;
-  if (!current.hidden) current.textContent = t('call') + ' ' + number(chartView.legal.call)
-    + ' · ' + l('proposal') + ' · ' + adviceCache.result.action;
-  const grid = $('opening-grid');
-  const values = Array.from({length:13}, (_, index) => 12 - index);
-  const head = document.createElement('thead');
-  const labels = head.insertRow();
-  labels.append(make('th', '', ''));
-  for (const col of values) {
-    const label = make('th', '', ranks[col]);
-    label.scope = 'col';
-    labels.append(label);
-  }
-  const body = document.createElement('tbody');
-  for (const row of values) {
-    const line = body.insertRow();
-    const label = make('th', '', ranks[row]);
-    label.scope = 'row';
-    line.append(label);
-    for (const col of values) {
-      const sample = [row, row > col ? col : col + 13];
-      const code = chartCode(...sample);
-      const raise = openingHand(sample, behind, style);
-      const cell = line.insertCell();
-      cell.textContent = raise ? '✓' : '—';
-      cell.classList.toggle('opening-raise', raise);
-      cell.classList.toggle('opening-hero', code === heroCode);
-      cell.setAttribute('aria-label', [code, raise ? t('raise') : l('usuallyFold'), code === heroCode && l('myHand')].filter(Boolean).join(', '));
-    }
-  }
-  grid.replaceChildren(head, body);
-  $('opening-chart-key').textContent = '✓ ' + t('raise') + ' · — ' + l('usuallyFold') + ' · ' + l('key', heroCode) + (note ? ' ' + note : '');
-}
-
 const chart = $('opening-chart');
-chart.querySelector('form').remove();
-const chartWindow = GamesChestDialogWindow.mount(chart, { accentHeader: true,
+const chartWindow = GamesChestDialogWindow.mount(chart, { accentHeader:true,
   restoreFocus: () => $('opening-chart-button').focus() });
+const grid = $('opening-grid');
+const chartGroup = count => count === 1 ? 1 : count <= 2 ? 2 : count <= 4 ? 4 : 8;
+const marks = { raise:'✓', call:'=', check:'○', fold:'—', allIn:'↑', callAllIn:'◆' };
 let openingPosition = '2';
+let stopChart;
 const positions = mountSettingsRadio($('opening-position'), {
-  id: 'opening-position', values: ['1', '2', '4', '8'],
+  id:'opening-position', values:['1', '2', '4', '8'],
   onChange(value) {
     openingPosition = value;
     renderOpeningGrid();
+    chartWindow.body.scrollTop = 0;
   }
 });
-function renderPositions() {
-  positions.render({ label: l('behind'), timing: '', value: openingPosition,
-    labels: ['1 · SB', '2 · ' + l('late'), '3–4 · ' + l('middle'), '5–8 · ' + l('early')] });
+
+function chartTitle(view) {
+  if (view.preflopStage === 'short-all-in') return l('shortAllIn');
+  const allIn = view.ranges.some(range => range.stack === 0);
+  const title = view.fullRaises >= 2 ? (view.fullRaises + 1) + '-bet'
+    : view.target > view.bigBlind ? l('vsOpen') : view.unopened ? l('chart') : l('limpers');
+  return title + (allIn ? ' · All-in' : '');
 }
+
+function seatCode(seat) {
+  const count = game.players.length;
+  if (seat === game.dealer) return count === 2 ? 'D / SB' : 'D · Button';
+  if (seat === game.small) return 'SB';
+  if (seat === game.big) return 'BB';
+  const index = preflopPosition(game, seat);
+  const behind = count - 1 - index;
+  if (behind === 3) return 'CO';
+  if (!index) return 'UTG';
+  return ({ 4:'HJ', 5:'LJ' })[behind] || 'UTG+' + index;
+}
+
+function chartHistory(view) {
+  if (view.unopened) return l('only');
+  const history = (game.preflopActions || []).filter(action => ['raise','call'].includes(action.type));
+  if (!history.length) return t('pot') + ' ' + number(view.pot);
+  return history.map(({seat, type, amount}, index) => {
+    const allIn = !game.players[seat].stack && history.findLastIndex(a => a.seat === seat) === index;
+    const action = l(type === 'raise' ? 'pastRaise' : 'pastCall', number(amount));
+    return name(seat) + ' (' + seatCode(seat) + ') · ' + action + (allIn ? ' · All-in' : '');
+  }).join(' → ');
+}
+
+function renderOpeningGrid() {
+  stopChart?.();
+  const behind = Number(openingPosition);
+  const comparing = chartView.unopened && behind !== chartGroup(chartView.playersBehind);
+  const view = comparing ? compareOpening(chartView, behind) : chartView;
+  const hero = chartCode(view.cards);
+  const current = comparing ? advise(view, coachStrategy, language) : adviceCache.result;
+  const decision = chartDecision(view, current);
+  const heading = chartTitle(view);
+  chartWindow.render({ heading, closeLabel:t('close') });
+  $('chart-cards').textContent = view.cards.map(card => cardData(card).label).join(' ') + ' · ' + hero;
+  colorDescriptionSuits($('chart-cards'));
+  $('chart-action').textContent = current.action + (decision.allIn ? ' · All-in' : '');
+  $('chart-position').textContent = comparing ? l('samplePosition') + ' · ' + (behind === 1 ? 'SB'
+    : behind === 2 ? 'Button' : l(behind === 4 ? 'middle' : 'early'))
+    : l('position') + ' · ' + seatCode(0) + ' · ' + strategyLabels()[strategies.indexOf(coachStrategy)];
+  $('chart-behind').textContent = view.playersBehind ? l('behind') + ' · ' + number(view.playersBehind)
+    : view.legal.raise ? l('lastPre') : '';
+  $('chart-history').textContent = chartHistory(view);
+  $('chart-price').textContent = [t('pot') + ' ' + number(view.pot),
+    view.legal.check ? l('free') : l('callCost', number(view.legal.call)),
+    view.preflopStage === 'short-all-in' && !view.legal.raise && l('lockedRaise')
+  ].filter(Boolean).join(' · ');
+  $('opening-chart-key').textContent = l('key', hero);
+  $('chart-inspect').textContent = l('inspect');
+  grid.setAttribute('aria-label', heading);
+  grid.setAttribute('aria-busy', 'true');
+  const head = document.createElement('thead');
+  const labels = head.insertRow();
+  labels.append(make('th', '', ''));
+  const body = document.createElement('tbody');
+  const cells = new Map();
+  for (const [index, { code }] of hands.entries()) {
+    if (index % 13 === 0) {
+      const row = body.insertRow();
+      const rank = ranks[12 - index / 13];
+      for (const line of [labels, row]) {
+        const label = make('th', '', rank);
+        label.scope = line === labels ? 'col' : 'row';
+        line.append(label);
+      }
+    }
+    const cell = body.lastChild.insertCell();
+    cell.dataset.hand = code;
+    cell.textContent = '·';
+    cell.tabIndex = code === hero ? 0 : -1;
+    if (code === hero) {
+      cell.classList.add('opening-hero');
+      cell.setAttribute('aria-current', 'true');
+      body.lastChild.cells[0].className = 'chart-axis';
+    }
+    cells.set(code, cell);
+  }
+  labels.cells[cells.get(hero).cellIndex].className = 'chart-axis';
+  grid.replaceChildren(head, body);
+
+  const legend = $('chart-legend');
+  legend.replaceChildren();
+  const actions = new Set();
+  const results = new Map();
+  const cache = adviceCache;
+  function paint(row) {
+    for (const result of row) {
+      const { code, move, allIn, action } = result;
+      const symbol = allIn ? (move === 'raise' ? 'allIn' : 'callAllIn') : move;
+      const cell = cells.get(code);
+      cell.textContent = marks[symbol];
+      cell.dataset.move = symbol;
+      cell.title = code + ' · ' + action + (allIn ? ' · All-in' : '');
+      if (cell === document.activeElement && code !== hero) $('chart-inspect').textContent = cell.title;
+      cell.setAttribute('aria-label', (code === hero ? l('myHand') + ' · ' : '') + cell.title);
+      if (!actions.has(symbol)) {
+        const item = make('span', 'chart-item');
+        item.style.order = Object.keys(marks).indexOf(symbol);
+        const icon = make('b', '', marks[symbol]);
+        icon.dataset.move = symbol;
+        item.append(icon, t(move) + (allIn ? ' · All-in' : ''));
+        legend.append(item);
+        actions.add(symbol);
+      }
+      results.set(code, result);
+    }
+    if (results.size === hands.length) {
+      grid.setAttribute('aria-busy', 'false');
+      if (!comparing) cache.chart = [...results.values()];
+    }
+  }
+  // Always show the player's live recommendation immediately.
+  if (!comparing && cache.chart) return paint(cache.chart);
+  paint([{ code:hero, ...decision }]);
+  stopChart = calculateChart({ view, language, strategy:coachStrategy }, paint);
+}
+
+function inspectCell(cell) {
+  if (!cell?.dataset.hand) return;
+  grid.querySelector('[tabindex="0"]').tabIndex = -1;
+  cell.tabIndex = 0;
+  cell.focus({ preventScroll:true });
+  cell.scrollIntoView({ block:'nearest', inline:'nearest' });
+  $('chart-inspect').textContent = cell.matches('.opening-hero') ? l('inspect') : cell.title || cell.dataset.hand + ' …';
+}
+grid.onclick = event => inspectCell(event.target);
+grid.onkeydown = event => {
+  const cell = event.target;
+  const delta = { ArrowRight:[0,1], ArrowLeft:[0,-1], ArrowDown:[1,0], ArrowUp:[-1,0] }[event.key];
+  if (!delta || !cell.dataset.hand) return;
+  event.preventDefault();
+  inspectCell(grid.rows[cell.parentNode.rowIndex + delta[0]]?.cells[cell.cellIndex + delta[1]]);
+};
 $('opening-chart-button').onclick = () => {
   openingPosition = String(chartGroup(chartView.playersBehind));
-  renderPositions();
+  $('chart-comparison').hidden = !chartView.unopened || !chartView.legal.raise || chartView.ranges.some(r => !r.stack);
+  if (!$('chart-comparison').hidden) {
+    positions.render({ label:l('behind'), timing:'', value:openingPosition,
+      labels:['1 · SB', '2 · ' + l('late'), '3–4 · ' + l('middle'), '5–8 · ' + l('early')] });
+  }
   renderOpeningGrid();
   chartWindow.open();
 };
-$('opening-chart').onclose = () => $('opening-chart-button').focus();
+chart.addEventListener('close', () => stopChart?.());
 
 function renderCoach() {
   const strategy = coachStrategy;
@@ -1519,7 +1611,6 @@ function refreshLessons() {
     gKing: l('gKing', 10 * bb, 3 * bb),
     gBlinds: l('gBlinds', bb / 2, bb),
     gExample: l('gExample', bb / 2, bb, 2.5 * bb),
-    complete: l('complete', bb / 2, bb),
     examplePrice: l('price', 2 * bb, 6 * bb, 8 * bb),
     exampleOdds: l('formula', 2 * bb, 8 * bb, '25%'),
     exampleRaise: l('gTotal', l('raiseTo', 2.5 * bb)),
@@ -1532,9 +1623,7 @@ function refreshLessons() {
   for (const node of document.querySelectorAll('[data-lesson-label]')) {
     node.setAttribute('aria-label', labels(node.dataset.lessonLabel));
   }
-  renderPositions();
   guideWindow.render({ heading: t('guide'), closeLabel: t('close') });
-  chartWindow.render({ heading: l('chartTitle'), closeLabel: t('close') });
 }
 
 function refreshInterface() {
