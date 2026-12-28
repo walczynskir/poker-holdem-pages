@@ -1,4 +1,4 @@
-import { chartCode } from './opening-ranges.js?v=0.55.0';
+import { chartCode, openingHand } from './opening-ranges.js?v=0.55.1';
 export { chartCode };
 import { ranks, suits, tableBlind } from './engine.js?v=0.55.0';
 
@@ -158,8 +158,29 @@ export function handRisk({ high, low, suited }, l) {
   return l('strongerPrice');
 }
 
-export function handStrength({ high, low, suited }, l) {
+// KQs already has a separate comparison against both weaker and stronger kings.
+const suitedBroadway = ({high,low,suited}) => suited && high < 14 && high > low && (low === 10 || low === 11);
+
+// Compare e.g. KTs with KTo only when the same opening chart actually
+// folds KTo. All four ranks T–J–Q–K can make a straight at either end.
+export function broadwayOpening(hand, behind, style, l, language) {
+  if (!suitedBroadway(hand)) return;
+  const {high,low} = hand;
+  const higher = [14,13,12,11].filter(n => n !== high && n > low)
+    .map(n => [Math.max(n, high), Math.min(n, high)].map(rank).join('–'));
+  const examples = new Intl.ListFormat(language, {type:'disjunction'}).format(higher);
+  const flop = [10,11,12,13].filter(n => n !== high && n !== low).reverse();
+  return {
+    risk:l('topPairRisk',rank(high)+'–7–2',examples),
+    draw:l('openEnds',[...flop,2].map(rank).join('–'),'9','A'),
+    offsuit:!openingHand(cardsOf(high,low),behind,style) && l('offSuitFold',rank(high)+'–'+rank(low))
+  };
+}
+
+export function handStrength(hand, l) {
+  const { high, low, suited } = hand;
   if (high === low) return l(high < 6 ? 'setOdds' : 'whyPair', rank(high) + '–' + rank(low));
+  if (suitedBroadway(hand)) return l('suitedHigh',rank(high)+'–'+rank(low));
   if (low >= 10) return l('whyHigh');
   if (suited) return l(high === 14 ? 'aceFlush' : 'suited');
   return '';

@@ -1,10 +1,10 @@
-import { openingHand, handShape } from './opening-ranges.js?v=0.55.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.55.1';
 export { openingHand };
-import { explainPrice, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.55.0';
+import { broadwayOpening, explainPrice, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.55.1';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { suggestedTotal, againstRaise } from './preflop.js?v=0.55.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.55.1';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.54.0';
+import { lesson } from './lessons.js?v=0.55.1';
 import { copy } from './strings.js?v=0.51.0';
 import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.55.0';
 
@@ -368,14 +368,16 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     const borderline = adjustable && openingHand(cards, playersBehind, 'wide') &&
       !openingHand(cards, playersBehind, 'tight');
     const kingQueen = hand.high === 13 && hand.low === 12 && !hand.suited;
-    const reason = [kingQueen ? l('kingQueen') : handLesson(hand, borderline ? 'raise' : move, l)];
+    const broadway = !short && !complete && !ranges.some(r => r.stack === 0) &&
+      broadwayOpening(hand,playersBehind,openingStyle,l,language);
+    const reason = [broadway ? broadway.draw : kingQueen ? l('kingQueen') : handLesson(hand, borderline ? 'raise' : move, l)];
     if (dealer) reason.push(l('dealer'), l('last'));
     else if (complete) reason.push(l('blindPrice', target - legal.call, legal.call));
     else {
-      reason.push(behindText(playersBehind, language, l));
+      if (!broadway) reason.push(behindText(playersBehind, language, l));
       if (move === 'fold' && (hand.high === hand.low || borderline)) reason.push(l('fieldRisk'));
     }
-    if (openingEvidence) {
+    if (openingEvidence && !(broadway && borderline && openingStyle === 'tight')) {
       reason.push('\n' + openingEvidence);
       if (openingStyle !== 'base' && !borderline) reason.push(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
     }
@@ -389,7 +391,13 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     } else if (!dealer && pendingRaise && hand.high !== hand.low) reason.push(l('avoidCall', legal.call));
 
     const why = [];
-    if (complete && !raise) why.push(explainCall(move));
+    if (broadway) {
+      why.push(behindText(playersBehind, language, l), handStrength(hand, l));
+      if (raise && broadway.offsuit) why.push(broadway.offsuit);
+      why.push(broadway.risk);
+      if (!raise && openingEvidence) why.push(openingEvidence);
+      if (raise && borderline && openingStyle !== 'wide') why.push(l('edgePressure'));
+    } else if (complete && !raise) why.push(explainCall(move));
     else if (short) why.push(raise ? handStrength(hand, l) : handRisk(hand, l),
       l(raise ? 'shortOpen' : 'shortFold', depth.toLocaleString(language)));
     else if (raise) {
@@ -403,6 +411,7 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
       why.push(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
     }
     const hint = result(move, reason.join(' '), why.filter(Boolean).join(' '), raise ? amount : undefined);
+    if (broadway?.offsuit && raise) hint.compared = true;
     if (openingEvidence) hint.evidence = openingEvidence;
     if (borderline) {
       hint.borderline = true;

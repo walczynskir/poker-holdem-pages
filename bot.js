@@ -1,4 +1,4 @@
-import { openingHand, chartCode, handShape } from './opening-ranges.js?v=0.55.0';
+import { openingHand, chartCode, handShape } from './opening-ranges.js?v=0.55.1';
 import { blindPlan } from './blind-defence.js?v=0.55.0';
 import { readOpener } from './preflop-reads.js?v=0.55.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
