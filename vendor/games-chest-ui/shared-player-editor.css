@@ -208,18 +208,39 @@
 
 .gc-player-editors:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: 8px;
   padding-block: 6px;
 }
-.gc-player-editors .gc-dialog-button {
-  display: flex;
+:root dialog .gc-player-editors > .gc-dialog-button {
+  display: grid;
+  grid-template-columns: var(--gc-player-settings-size, 32px) minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  text-align: start;
+  gap: 8px;
   min-inline-size: 0;
   min-block-size: 44px;
-  padding-inline: 5px;
+  padding: 6px 9px;
+}
+:root dialog .gc-player-editors > .gc-dialog-button:only-child {
+  --gc-player-settings-size: 40px;
+  gap: 12px;
+  padding: 8px 12px;
+}
+.gc-player-editors .player-avatar-thumbnail {
+  inline-size: var(--gc-player-settings-size, 32px);
+  block-size: var(--gc-player-settings-size, 32px);
+  font-size: calc(var(--gc-player-settings-size, 32px) * .5);
+}
+.gc-player-edit-icon {
+  display: grid;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--gc-dialog-button-accent, currentColor);
+}
+.gc-player-editors > :only-child .gc-player-edit-icon {
+  inline-size: 21px;
+  block-size: 21px;
 }
 .gc-player-editors bdi { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; }
 

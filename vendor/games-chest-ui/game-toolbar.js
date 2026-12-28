@@ -95,7 +95,18 @@
     menu.addEventListener('click', () => display(true));
     shade.addEventListener('click', () => display(false));
     toolbar.addEventListener('click', event => {
-      if (!open || !event.target.closest('button, a[href]') || event.target.closest('.gc-toolbar-more')) return;
+      const action = event.target.closest('button, a[href]');
+      if (!open || !action || action.matches('.gc-toolbar-more')) return;
+      if (action.hasAttribute('data-gc-toolbar-keep-open')) {
+        const active = doc.activeElement;
+        if (!toolbar.contains(active) || (active === action && action.disabled)) {
+          const next = action.disabled
+            ? toolbar.querySelector('button[data-gc-toolbar-keep-open]:enabled:not([hidden])') ?? close
+            : action;
+          next.focus({ preventScroll: true });
+        }
+        return;
+      }
       // Let the action finish opening its own dialog before returning focus.
       queueMicrotask(() => display(false));
     });

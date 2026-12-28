@@ -329,8 +329,12 @@ export function createAvatarEditor({
         const name = document.createElement('bdi');
         name.textContent = displayName;
         const edit = document.createElement('span');
+        edit.className = 'gc-player-edit-icon';
         edit.setAttribute('aria-hidden', 'true');
-        edit.textContent = '✎';
+        edit.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none"
+          stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 5l4 4M3 21l5-1L21 7a2.83 2.83 0 0 0-4-4L4 16z"/>
+        </svg>`;
         button.append(editor.thumbnail(player), name, edit);
         button.onclick = () => open(player, '#' + button.id);
         return button;
