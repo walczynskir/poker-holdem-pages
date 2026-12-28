@@ -4,7 +4,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.35.0-2e72a23fcfcb';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.35.0-2e72a23fcfcb';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.35.0-2e72a23fcfcb';
-import { copy, languageNames, rules } from './strings.js?v=0.45.0';
+import { copy, languageNames, rules } from './strings.js?v=0.45.2';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.35.0-2e72a23fcfcb';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.35.0-2e72a23fcfcb';
 import { act, actions, botView, buyIn, handStarted, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.45.0';
@@ -102,7 +102,13 @@ const avatarEditor = createAvatarEditor({
   translate: label => avatarLabels.has(label) ? t(avatarLabels.get(label)) : label,
   defaultPortraits: true,
   storageKey: key + '.avatars', playerName, defaultName,
-  getName: seat => names[seat] ?? '', onOpen: () => clearTimeout(timer), onSave: render, onClose: render,
+  getName: seat => names[seat] ?? '',
+  onOpen() {
+    clearTimeout(timer);
+    // Hold’em uses the portrait itself instead of a separate pencil icon.
+    $('avatar-editing-detail').textContent = t('unlockEditing');
+  },
+  onSave: render, onClose: render,
   editing: {
     isLocked: () => editingLocked,
     save(seat, { name, locked }) {
@@ -1368,7 +1374,6 @@ const settingsUI = mountSettingsDialog(settings, {
 });
 settingsUI.render(language);
 $('lock-avatar-editing-label').textContent = avatarEditingText('label', 'pl');
-$('lock-avatar-editing-note').textContent = avatarEditingText('detail', 'pl');
 paceSlider.input.addEventListener('input', () => {
   const next = paceSlider.value;
   const saved = saveProfile({ botPace: next });
@@ -1827,7 +1832,6 @@ function refreshInterface() {
   renderBetLayout();
   settingsUI.render(language);
   $('lock-avatar-editing-label').textContent = avatarEditingText('label', language);
-  $('lock-avatar-editing-note').textContent = avatarEditingText('detail', language);
   renderRoomStats();
   applyAppearance();
   refreshHeader();

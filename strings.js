@@ -24,6 +24,30 @@ const rows = {
 
 // Same locale order as languageNames.
 const settingsCopy = {
+  portraitHint: [
+    "Gdy edycja jest odblokowana, dotknij portretu gracza przy stole, aby zmienić jego imię lub awatar.",
+    "When editing is unlocked, tap a player’s portrait at the table to change their name or avatar.",
+    "Wenn die Bearbeitung freigegeben ist, tippe auf ein Porträt am Tisch, um den Namen oder Avatar zu ändern.",
+    "Con la edición desbloqueada, toca el retrato de un jugador en la mesa para cambiar su nombre o avatar.",
+    "Quand la modification est déverrouillée, touchez le portrait d’un joueur à la table pour changer son nom ou son avatar.",
+    "Quando le modifiche sono abilitate, tocca il ritratto di un giocatore al tavolo per cambiarne il nome o l’avatar.",
+    "Коли редагування розблоковано, торкніться портрета гравця за столом, щоб змінити його ім’я або аватар.",
+    "عندما يكون التعديل متاحًا، اضغط على صورة اللاعب على الطاولة لتغيير اسمه أو صورته الرمزية.",
+    "संपादन का लॉक खुला हो तो किसी खिलाड़ी का नाम या अवतार बदलने के लिए टेबल पर उसकी तस्वीर पर टैप करें।",
+    "解锁编辑后，点按牌桌上的玩家头像即可更改名字或头像。"
+  ],
+  unlockEditing: [
+    "Edycję odblokujesz w Ustawieniach.",
+    "You can unlock editing in Settings.",
+    "Du kannst die Bearbeitung in den Einstellungen wieder freigeben.",
+    "Puedes desbloquear la edición en Ajustes.",
+    "Vous pouvez déverrouiller la modification dans les paramètres.",
+    "Puoi riattivare le modifiche nelle impostazioni.",
+    "Редагування можна розблокувати в налаштуваннях.",
+    "يمكنك إلغاء قفل التعديل في الإعدادات.",
+    "आप सेटिंग में संपादन का लॉक खोल सकते हैं।",
+    "可在设置中解锁编辑。"
+  ],
   betLayout: "Panel licytacji|Betting panel|Einsatzbereich|Panel de apuestas|Volet de mise|Pannello puntate|Панель ставок|لوحة الرهان|दाँव पैनल|下注面板".split("|"),
   overlay: "Na stole|Over the table|Über dem Tisch|Sobre la mesa|Sur la table|Sul tavolo|На столі|فوق الطاولة|मेज़ के ऊपर|覆盖牌桌".split("|"),
   beside: "Obok stołu|Beside the table|Neben dem Tisch|Junto a la mesa|À côté de la table|Accanto al tavolo|Поряд зі столом|بجانب الطاولة|मेज़ के बगल में|牌桌旁边".split("|"),
