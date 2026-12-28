@@ -1,5 +1,6 @@
-import { behindText, handLesson, priceLesson } from './preflop-lesson.js?v=0.49.0';
+import { behindText, handLesson, priceLesson } from './preflop-lesson.js?v=0.50.0';
 import { tableBlind } from './engine.js?v=0.49.0';
+import { responseRead } from './tendencies.js?v=0.19.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.49.0';
 
 export function handShape(cards) {
@@ -43,7 +44,12 @@ function situation(view, strategy) {
   const active = ranges.filter(r => r === opener || r.stack === 0 ||
     (r.wager != null ? r.wager >= target : r.preflop === 'call'));
   const modelBehind = read?.wide ? Math.min(behind, 2) : read?.tight ? 5 : behind;
-  const modeled = active.map(r => r === opener ? { ...r, modelBehind, wider: !!read?.wide, threeRead:reRead } : r);
+  // Put the opener first so rotating seats cannot change the simulated deal.
+  const modeled = [{ ...opener, modelBehind, wider: !!read?.wide, threeRead:reRead }];
+  for (const r of active) if (r !== opener) {
+    modeled.push(level === 1 && !short && r.preflop === 'call' && r.wager === target
+      ? { ...r, calledOpen:true, earlyOpen:modelBehind >= 5 } : r);
+  }
   const afterOpener = opener.actsBeforeHero ?? (view.inPosition || legal.call === target);
   const pending = view.pendingRaise ?? playersBehind > 0;
   const blind = tableBlind(view);
@@ -52,6 +58,50 @@ function situation(view, strategy) {
   return { opener, short, level, behind, read, reRead, tightFirst, modeled, pending, blind, invested, effective,
     afterOpener, callers: active.length - 1, wide: modelBehind <= 2,
     early: modelBehind >= 5, allIn: view.canBetLater === false || active.some(r => r.stack === 0) };
+}
+
+// A small pair can win a large pot with a set. Low suited cards make
+// weaker flushes, and a gap removes some of the possible straights.
+function speculativeKind({ high, low, suited }) {
+  if (high === low) return high < 9 ? 'pair' : null;
+  if (!suited || low >= 10) return null;
+  if (high === 14) return 'ace';
+  if (high >= 5 && high - low === 1) return 'connected';
+  return high >= 6 && high - low === 2 ? 'gap' : null;
+}
+
+function speculativeCall(view, spot, kind, strategy, equity) {
+  const { legal, pot, target, playersBehind, inPosition } = view;
+  const { blind, pending, invested, callers, modeled, early, opener } = spot;
+  const price = legal.call / (pot + legal.call);
+  const close = !pending && invested >= blind;
+  const fold = { move:'fold', kind };
+  // Only money still available from a committed opponent can pay us
+  // after the flop. Count the largest single match, never a sum of stacks.
+  const behind = Math.min((legal.max ?? Infinity) - target, Math.max(...modeled.map(r => r.stack ?? 0)));
+  const depth = behind / legal.call;
+  const needed = kind === 'pair' ? 12 : kind === 'gap' ? 25 : 18;
+  if (!close) {
+    if (depth < needed) return { ...fold, shallow:true };
+    if (target > 3 * blind || playersBehind > 3 || (!invested && !callers && playersBehind > 2)) return fold;
+    if (kind === 'gap' && (early || !inPosition)) return fold;
+  }
+  // A bounded allowance for future winnings, not a free pass whenever
+  // someone has called. A closing BB defence can stand on price alone.
+  const allowance = { pair:.085, ace:.045, connected:.035, gap:.01 }[kind];
+  const credit = Math.min(1, depth / (2 * needed)) * allowance * (close && !inPosition ? .5 : 1);
+  const margin = pending ? .015 * Math.min(playersBehind, 4) + (invested ? .03 : 0) : inPosition ? .015 : .04;
+  if (equity() + credit < price + margin) return fold;
+  if (strategy === 'exploit' && pending && !opener.limpers?.length) {
+    for (const r of view.ranges) {
+      if (!r.canReraise) continue;
+      const stats = responseRead([r.profile], 'vsOpen');
+      if (stats.enough && stats.raises / stats.total >= .25 && equity() + credit < price + margin + .06) {
+        return { ...fold, pressure:{ name:r.name, ...stats } };
+      }
+    }
+  }
+  return { move:'call', kind };
 }
 
 // Choose a value raise separately from calling. An ace and king can put
@@ -133,17 +183,16 @@ function plan(view, spot, hand, strategy, equity) {
   }
   // With action behind, require hands that can withstand another raise.
   const suitedBroadway = suited && high >= 11 && low >= 10;
-  const speculative = pair || suited && (ace || high >= 7 && high - low <= 2);
-  const speculativePrice = deep && effective >= target * 12 && target <= 3 * blind;
-  const playable = strong || pair && high >= (early ? 9 : 8) ||
-    suitedBroadway && (late || low >= 11) || ace && suited && low >= 10 ||
-    wide && (late || invested > 0) && (ace && low >= 10 || high === 13 && low === 12) ||
-    speculative && speculativePrice && (late || callers > 0 || invested > 0);
-  if (!playable) return fold;
-  if (callers || invested || target > 3 * blind) {
-    const margin = pending ? .045 : .015;
-    if (equity() < price + margin && !(speculative && speculativePrice && callers)) return fold;
+  const kind = speculativeKind(hand);
+  const madePair = pair && high >= (early ? 9 : 8);
+  if (kind && !madePair) {
+    return speculativeCall(view, spot, kind, strategy, equity);
   }
+  const playable = strong || madePair ||
+    suitedBroadway && (late || low >= 11) || ace && suited && low >= 10 ||
+    wide && (late || invested > 0) && (ace && low >= 10 || high === 13 && low === 12);
+  if (!playable) return fold;
+  if ((callers || invested || target > 3 * blind) && equity() < price + (pending ? .045 : .015)) return fold;
   return call;
 }
 
@@ -155,8 +204,9 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   const { opener, short, level, behind, read, modeled, pending, blind, invested, callers, allIn } = spot;
   const hand = handShape(cards);
   let estimate;
-  const equity = () => estimate ??= simulate(cards, [], modeled.length, 1024, modeled);
-  const { move, amount, multiple, cheaper, bluff } = plan(view, spot, hand, strategy, equity);
+  const trials = level === 1 && !allIn && !short && speculativeKind(hand) && (callers || pending) ? 4096 : 1024;
+  const equity = () => estimate ??= simulate(cards, [], modeled.length, trials, modeled);
+  const { move, amount, multiple, cheaper, bluff, kind, shallow, pressure } = plan(view, spot, hand, strategy, equity);
   const raising = move === 'raise';
   const action = raising ? l('raiseTo', amount) : legal.check ? t.check
     : move === 'call' ? t.call + ' ' + legal.call : t.fold;
@@ -199,7 +249,10 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     else if (tight) notes.push(l('rareThree'));
     if (wide && spot.tightFirst) notes.push(l('tightFirst',three.first));
   }
-  if (callers) context.push(l('matched', callers));
+  if (pressure) notes.push(l('behindRaises', pressure.name, pressure.raises, pressure.total));
+  if (kind && callers === 1 && modeled[1].calledOpen && modeled[1].name && !isolation) {
+    context.push(l('matchedOpen', modeled[1].name, target));
+  } else if (callers) context.push(l('matched', callers));
   const position = [];
   if (playersBehind) {
     position.push(behindText(playersBehind, language, l));
@@ -220,7 +273,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   }
   const cold = three?.without && !allIn;
   const suitedAQ = hand.high === 14 && hand.low === 12 && hand.suited;
-  const handText = cold && suitedAQ ? l('suitedQueen') : handLesson(hand, move, l);
+  const handText = cold && suitedAQ ? l('suitedQueen') : handLesson(hand, move, l, kind);
   const reasons = [notes.length ? notes.join(' ') + (three ? '\n' : ' ') + handText : handText];
   let compared = false;
   if (raising) {
@@ -247,14 +300,20 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     } else {
       if (cold && three.canReopen) reasons.push(l('reopenCost', legal.call, three.first));
       else if (level > 1) reasons.push(l('reprice', legal.call, pot));
-      if (move === 'call') {
+      if (kind && move === 'call') {
+        reasons.push(l(pending ? 'speculate' : 'defend', legal.call, pot));
+      } else if (kind && shallow) {
+        reasons.push(l('noPayoff', legal.call));
+      } else if (move === 'call') {
         if ((cold && spot.reRead?.wide) || (hand.high === hand.low && hand.high >= 10)) reasons.push(l('protectCall'));
         else reasons.push(l(pending ? 'seeFlop' : 'defend', legal.call, pot));
       } else {
+        if (kind && callers) reasons.push(l('multiPrice', legal.call, pot));
         if (cold && suitedAQ) reasons.push(l('queenFour'));
         else if (level > 1) reasons.push(l('strongerPrice'));
         else if (target > 5 * blind) reasons.push(l('bigPrice', target));
-        else reasons.push(l(pending ? 'avoidCall' : 'payAgain', legal.call));
+        else if (kind && callers && pending) reasons.push(l('squeezeRisk'));
+        else if (!kind || !callers) reasons.push(l(pending ? 'avoidCall' : 'payAgain', legal.call));
         // Offer a different seat only if rerunning this policy there changes the move.
         if (!isolation && read?.wide && playersBehind > 2 && !callers && !invested && target <= 3 * blind) {
           const button = plan({ ...view, playersBehind:2, inPosition:true }, { ...spot, afterOpener:true },
@@ -291,7 +350,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   }
   const closing = level === 1 && !short && !allIn && opponents === 1 && !pending;
   const lesson = { context: context.join(' '), position: position.join(' ') };
-  return { compared, evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
+  return { compared, ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
     metricsTitle: l(raising ? 'isoMath' : 'callPrice'),
     ...(closing ? { facingOpen: lesson } : { raised: lesson }) };
 }

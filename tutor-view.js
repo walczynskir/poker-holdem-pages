@@ -80,6 +80,7 @@ export function tutorView(game, name = seat => 'Bot ' + seat) {
       preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
       current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
       raiseLevel, stack: player.stack,
+      canReraise: game.street === 'preflop' && hasAction(player) && canRaise(game, seat),
       name: name(seat), reads: player.reads, wager: player.bet,
       aggressor: preflop.aggressor?.seat === seat,
       actsBeforeHero: position(seat) < position(0),

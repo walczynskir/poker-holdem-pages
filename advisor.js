@@ -1,8 +1,8 @@
-import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.49.0';
+import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.50.0';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.49.0';
+import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.50.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.49.0';
+import { lesson } from './lessons.js?v=0.50.0';
 import { copy } from './strings.js?v=0.29.0';
 import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.49.0';
 
@@ -20,6 +20,12 @@ function rangeWeight(hand, board, range) {
   const premium = high === low ? high >= 9 : high === 14 && low >= (suited ? 10 : 11) || high === 13 && low === 12;
   const playable = high === low || high === 14 || (high >= 11 && low >= 9) || (suited && high - low <= 2);
   let preflop = range.preflop === 'call' && !playable ? .30 : 1;
+  // A player who matched a raise has paid more than a limper. Against
+  // an early open weight pairs, suited hands and high cards more heavily.
+  if (!board.length && range.calledOpen) {
+    const core = high === low || (suited && high === 14) || (high >= 11 && low >= 10);
+    preflop = core ? 1 : playable ? (range.earlyOpen ? .32 : .62) : (range.earlyOpen ? .035 : .10);
+  }
   if (range.preflop === 'raise') {
     // Use public position, never a bot's private style or a sizing tell.
     // Even a small weight on every off-chart combination adds up quickly.
@@ -234,6 +240,23 @@ export function compareAdvice(view, language = 'pl') {
   return { gto, exploit, small, difference, exploitSummary:exploit.evidence ? general : difference };
 }
 
+// Swap our seat with the BB. Everyone still waiting folds, including
+// the small blind whose chips stay in the pot. Only use clean opens with
+// both blinds intact, so no additional bets or refunds have to be assumed.
+function closingBlind(view) {
+  const blind = tableBlind(view);
+  if (view.heroBet !== 0 || view.fullRaises !== 1 || view.legal.max <= view.target) return;
+  const waiting = view.ranges.filter(r => r.preflop === 'wide');
+  if (!waiting.some(r => r.wager === blind) || !waiting.some(r => r.wager === blind / 2)) return;
+  const active = view.ranges.filter(r => r.preflop !== 'wide');
+  if (!active.length || active.some(r => r.limpers || r.wager !== view.target || !r.stack)) return;
+  return { ...view, heroBet:blind, dealer:false, cutoff:false, inPosition:false,
+    legal:{ ...view.legal, call:view.target - blind }, pendingRaise:false, playersBehind:0,
+    bothBlindsBehind:false, opponents:active.length,
+    effectiveStack:Math.min(view.legal.max - blind, Math.max(...active.map(r => r.stack))),
+    ranges:active.map(r => ({ ...r, actsBeforeHero:false, canReraise:false })) };
+}
+
 export function advise(view, strategy, language = 'pl') {
   const decide = state => decision(state, strategy, language);
   const result = decide(view);
@@ -250,6 +273,13 @@ export function advise(view, strategy, language = 'pl') {
       } else if (alternative.move === 'call' && three.without.legal.call < view.legal.call) {
         result.reason += ' ' + l('cheaperThree');
       }
+      return result;
+    }
+  }
+  if (result.speculative && result.move === 'fold' && !result.compared) {
+    const blind = closingBlind(view);
+    if (blind && decide(blind).move === 'call') {
+      result.reason += '\n' + l('closeFromBB', blind.legal.call, blind.pot);
       return result;
     }
   }

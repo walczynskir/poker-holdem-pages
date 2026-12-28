@@ -24,7 +24,13 @@ const cardsOf = (high, low, suited = false) => [high - 2, low - 2 + (suited && h
 
 // Use both hole cards in worked examples. A hypothetical high-card flop
 // must not pair the kicker, make a straight, or give the opponent a set.
-export function handLesson({ high, low, suited }, move, l) {
+export function handLesson({ high, low, suited }, move, l, kind) {
+  if (move === 'call' && (kind === 'gap' || kind === 'connected')) {
+    // Two missing ranks on the flop create four in a row with two open ends.
+    const start = high - 2;
+    const middle = [start, start+1, start+2, start+3].filter(r => r !== high && r !== low);
+    return l('openEnds', [...middle, 14].map(rank).join('–'), rank(start-1), rank(start+4));
+  }
   if (high === low) {
     if (high < 10) {
       const pair = rank(high) + '–' + rank(high);
@@ -37,14 +43,15 @@ export function handLesson({ high, low, suited }, move, l) {
     if (low === 13) return l('aceKing');
     const board = low === 7 || low === 2 ? 'A–8–3' : 'A–7–2';
     const risk = l('kicker', board, rank(low), low === 12 ? 'K' : 'Q');
-    if (suited && move !== 'fold') return l('aceFlush') + ' ' + risk;
+    if (suited && (kind === 'ace' || move !== 'fold')) return l('aceFlush') + ' ' + risk;
     return risk;
   }
   if (high - low > 4 && high <= 10) return l(suited ? 'lowGap' : 'offGap');
   if (move === 'fold' && high >= 5) {
     const lower = [high - 2, 2, 3, 4].filter((r, i, all) =>
       r < high && r !== low && all.indexOf(r) === i).slice(0, 2);
-    return l('overpair', [high, ...lower].map(rank).join('–'), rank(high+1)+'–'+rank(high+1));
+    return l('overpair', [high, ...lower].map(rank).join('–'), rank(high+1)+'–'+rank(high+1))
+      + (kind ? ' ' + l('lowerFlush') : '');
   }
   if (high - low <= 4 && (high < 11 || low < 10)) {
     const first = Math.max(2, Math.min(10, high - 3, low));
