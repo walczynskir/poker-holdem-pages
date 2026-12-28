@@ -32,22 +32,21 @@ const shift = (limit, steps) => bands[Math.max(0, Math.min(bands.length-1,
 const big   = [null, [56,18], [45,13], [37,10], [31,8], [28,6], [25,6], [22,5], [22,5]];
 const small = [null, null,    [18,13], [15,10], [13,8], [10,6], [10,6], [10,5], [10,5]];
 
-export function blindDefence(view, spot, hand, code, strategy, raise) {
-  const { blind, invested, behind, read, effective, callers, opener } = spot;
-  const { inPosition, target } = view;
+// The tutor and the bots use the same chart. A one-step adjustment changes
+// only the outer bands. The caller handles legal sizing and explanations.
+export function blindPlan({blind, invested, behind, read, effective, callers, isolation,
+    inPosition, target, waiting, smallBall = false, shiftBy = 0, semiBluff = false}, hand, code) {
   const sb = invested === blind / 2;
   const vsSB = !sb && behind === 1 && inPosition;
   const headsUp = !sb && behind === 1 && !inPosition;
   const [base, aggressive] = headsUp ? [45,13] : (sb ? small : big)[behind] ?? [22,5];
   const depth = effective / blind;
-  const multi = callers > 0 || !!opener.limpers?.length;
+  const multi = callers > 0 || isolation;
   const band = tier.get(code) ?? Infinity;
   const pair = hand.high === hand.low;
   const draw = !pair && hand.suited && hand.high < 14 && hand.low < 10;
   const wheel = hand.suited && hand.high === 14 && hand.low <= 5;
-  const adjustment = read?.tight ? -2 : read?.wide ? 1 : 0;
-  const waiting = strategy === 'exploit' && sb && view.ranges.find(r =>
-    r.canReraise && r.wager === blind && r.preflop === 'wide');
+  const adjustment = shiftBy + (read?.tight ? -2 : read?.wide ? 1 : 0);
   const history = waiting && responseRead([waiting.profile], 'vsOpen');
   const pressure = history?.enough && history.raises / history.total >= .25;
 
@@ -65,13 +64,16 @@ export function blindDefence(view, spot, hand, code, strategy, raise) {
     const premium = band === 3;
     const light = wheel || draw;
     const steal = read?.wide && read.foldsOften && wheel && !multi && !short && size <= 3;
-    const smallBall = strategy === 'small';
     const value = !light && band <= attack && (!smallBall || band <= (sb ? 8 : 5)) &&
       !(vsSB && (code === '55' || code === 'QJo'));
     const canPressure = !smallBall && !short && !multi && !read?.tight && size <= 3;
+    // An aggressive bot can occasionally re-raise with a playable suited
+    // ace, king or connector that the chart would otherwise just call.
+    const extraBluff = semiBluff && band <= coverage && hand.suited &&
+      (hand.high >= 13 || hand.high - hand.low === 1);
     if (premium || (size <= 5 && (value && (!short || band <= 5) ||
-        canPressure && (steal || light && band <= attack)))) {
-      return {move:'raise', light, steal};
+        canPressure && (steal || extraBluff || light && band <= attack)))) {
+      return {move:'raise', light:light || extraBluff, steal};
     }
     if (size > 5) {
       // The percentage charts aren't calibrated for a huge open.
@@ -90,8 +92,18 @@ export function blindDefence(view, spot, hand, code, strategy, raise) {
   const cheaper = choice.move === 'fold' && target > 2 * blind && !multi && choose(2 * blind).move === 'call';
   const defence = {sb, vsSB, headsUp, multi, light:!!choice.light, steal:!!choice.steal};
   if (choice.move === 'raise') {
-    const multiple = (inPosition ? 3 : 4) + callers - (strategy === 'small' ? .5 : 0);
-    return {...raise(multiple),defence};
+    const multiple = (inPosition ? 3 : 4) + callers - (smallBall ? .5 : 0);
+    return {move:'raise',multiple,defence};
   }
   return {...choice,defence,cheaper};
+}
+
+export function blindDefence(view, spot, hand, code, strategy, raise) {
+  const { blind, invested, behind, read, effective, callers, opener } = spot;
+  const waiting = strategy === 'exploit' && invested === blind / 2 && view.ranges.find(r =>
+    r.canReraise && r.wager === blind && r.preflop === 'wide');
+  const plan = blindPlan({blind, invested, behind, read, effective, callers,
+    isolation:!!opener.limpers?.length, inPosition:view.inPosition, target:view.target,
+    waiting, smallBall:strategy === 'small'}, hand, code);
+  return plan.move === 'raise' ? {...raise(plan.multiple),defence:plan.defence} : plan;
 }

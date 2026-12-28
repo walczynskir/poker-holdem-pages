@@ -1,11 +1,12 @@
-import { opens } from './opening-ranges.js?v=0.53.0';
-import { explainPrice, handStrength, handRisk, chartCode, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.54.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.55.0';
+export { openingHand };
+import { explainPrice, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.55.0';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.54.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.55.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { lesson } from './lessons.js?v=0.54.0';
 import { copy } from './strings.js?v=0.51.0';
-import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.49.0';
+import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.55.0';
 
 // New opponents sit down with 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
@@ -105,17 +106,6 @@ export function showdownEquity(cards, board, opponents, samples = 1024, ranges =
     if (tied) share += 1 / tied;
   }
   return share / samples;
-}
-
-export function openingHand(cards, playersBehind, style = 'base') {
-  if (style !== 'short') return opens(chartCode(cards), playersBehind, style);
-  const { high, low, suited } = handShape(cards);
-  if (playersBehind === 0) return false;
-  // With very few blinds left, avoid opening speculative hands for a large
-  // fraction of the stack. The chart and the tutor share this simple range.
-  if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7);
-  if (high === 14) return low >= (playersBehind <= 2 ? (suited ? 2 : 7) : playersBehind <= 4 ? 9 : 11);
-  return high === 13 && low >= (playersBehind <= 2 ? 10 : 12);
 }
 
 // A limp leaves the button and blinds free to fold, call or raise. Use separate

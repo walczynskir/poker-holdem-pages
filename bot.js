@@ -1,5 +1,8 @@
+import { openingHand, chartCode, handShape } from './opening-ranges.js?v=0.55.0';
+import { blindPlan } from './blind-defence.js?v=0.55.0';
+import { readOpener } from './preflop-reads.js?v=0.55.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { bestHand, compare, tableBlind } from './engine.js?v=0.49.0';
+import { bestHand, compare, tableBlind } from './engine.js?v=0.55.0';
 
 const rank = card => card % 13 + 2;
 const suit = card => Math.floor(card / 13);
@@ -160,15 +163,57 @@ function openingRaise(view, aggression, random) {
   return raiseTo(view, (blinds + limpers) * tableBlind(view), random);
 }
 
+function defendBlind(view, aggression, random) {
+  const { defence, target, cards, legal } = view;
+  const read = readOpener(defence.reads, defence.position, defence.isolation);
+  // Mix the baseline with adjacent bands instead of adding random noise to
+  // every hand. A neutral seat without reads follows the chart exactly.
+  const roll = random();
+  const shiftBy = aggression > 0 && !read.tight && roll < .6 ? 2 : roll < .8 ? aggression : 0;
+  const hand = handShape(cards);
+  const plan = blindPlan({...defence, blind:tableBlind(view), target, read, shiftBy,
+    semiBluff:aggression > 0 && roll < .5},
+    hand, chartCode(cards));
+  if (plan.move !== 'raise') return [plan.move];
+  const total = plan.multiple * target;
+  const {high,low} = hand;
+  const premium = high === low && high >= 12 || high === 14 && low === 13;
+  return raiseTo(view, premium && total >= legal.max / 2 ? legal.max : total, random);
+}
+
+function openPot(view, aggression, premium, random) {
+  const {cards, opponents, legal} = view;
+  const behind = opponents.length;
+  const depth = legal.max / tableBlind(view);
+  if (depth <= 8) return openingHand(cards,behind,'short') ? ['raise',legal.max] : ['fold'];
+  const read = responseRead(opponents,'vsOpen');
+  const roll = random();
+  // Steal more often with a clear path to the blinds. Frequent resistance
+  // takes priority. Against a single blind mix more of the baseline in.
+  const steal = aggression > 0 && behind > 1 && depth >= 20 && roll < .9 && read.style !== 'tight';
+  const position = steal ? Math.max(1, behind - (roll < .55 && behind <= 5 ? 2 : 1)) : behind;
+  const adjust = roll < (behind === 1 ? .45 : .85);
+  const style = read.style !== 'base' ? read.style
+    : adjust && aggression ? (aggression > 0 ? 'wide' : 'tight') : 'base';
+  if (!openingHand(cards,position,style)) return ['fold'];
+  // Keep the existing rare traps, even with a chart-approved opening hand.
+  if (premium && roll >= .98 + .02 * aggression) return ['call'];
+  return openingRaise(view,aggression,random);
+}
+
 export function chooseMove(view, random = Math.random) {
   const { cards, board, target, legal, pot, preflopStage, opponents = [], committed = false, early = false, botStyle = 'neutral' } = view;
   const aggressive = botStyle === 'aggressive';
   const aggression = aggressive ? 1 : botStyle === 'defensive' ? -1 : 0;
   if (board.length) return postflop(view, aggression, random);
 
-  const [high, low] = cards.map(rank).sort((a, b) => b - a);
-  const suited = suit(cards[0]) === suit(cards[1]);
+  if (view.defence && preflopStage === 'open' && legal.raise && !committed)
+    return defendBlind(view, aggression, random);
+
+  const { high, low, suited } = handShape(cards);
   const premium = (high === low && high >= 11) || (high === 14 && (low === 13 || suited && low === 12));
+  const opening = preflopStage === 'unopened' && !committed && opponents.length && legal.raise;
+  if (opening) return openPot(view, aggression, premium, random);
   if (premium && (preflopStage === 'unopened' || preflopStage === 'limp')) {
     if (!legal.raise) return ['call'];
     // Raise first in, or isolate limpers. Rare traps always call, never fold.
@@ -189,28 +234,17 @@ export function chooseMove(view, random = Math.random) {
   const strength = high === low ? .43 + high / 32 : (high + low) / 39 + (suited ? .08 : 0);
   const pressure = { open: .07, reraise: .12, limp: .025 }[preflopStage] ?? 0;
   const estimate = strength + (random() - .5) * .23 - pressure - (early ? .035 : 0);
-  // A steal against one blind needs less strength than opening into a full table.
   const behind = opponents.length;
   const room = behind > 0 && !committed && legal.max >= 10 * target;
-  const opening = room && preflopStage === 'unopened';
   const isolate = aggressive && room && preflopStage === 'limp';
   const threeBet = aggressive && room && preflopStage === 'open' && target <= 4 * tableBlind(view);
-  let threshold = .68;
-  if (opening) threshold = behind === 1 ? .46 : behind === 2 ? .51 : behind <= 4 ? .56 : .61;
-  if (isolate) threshold = .54;
-  if (threeBet) threshold = .63;
-  let bias = 0;
-  if (opening && legal.raise && legal.max > legal.min && strength < .66) {
-    const { style } = responseRead(opponents, 'vsOpen');
-    bias = style === 'wide' ? .04 : style === 'tight' ? -.03 : 0;
-  }
+  const threshold = isolate ? .54 : threeBet ? .63 : .68;
   const speculative = suited && (high === 14 || high - low <= 2);
-  const widen = aggressive && (opening || isolate || threeBet);
+  const widen = isolate || threeBet;
   const bonus = widen && speculative ? .07 : 0;
-  const margin = opening ? (aggressive ? .11 : .055) : .025;
-  const raiseChance = .58 + .15 * aggression + 2 * bias + (aggressive && opening ? .10 : 0);
-  if (legal.raise && estimate + bonus > threshold - bias - margin * aggression && random() < raiseChance) {
-    if (preflopStage === 'unopened' || preflopStage === 'limp') return openingRaise(view, aggression, random);
+  const raiseChance = .58 + .15 * aggression;
+  if (legal.raise && estimate + bonus > threshold - .025 * aggression && random() < raiseChance) {
+    if (preflopStage === 'limp') return openingRaise(view, aggression, random);
     let size = target + Math.round(pot * (.45 + .15 * aggression));
     if (threeBet) size = Math.max(3 * target, size);
     return raiseTo(view, size, random);

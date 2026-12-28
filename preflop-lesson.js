@@ -1,11 +1,6 @@
-import { ranks, suits, tableBlind } from './engine.js?v=0.49.0';
-
-export function chartCode([first, second]) {
-  const high = Math.max(first % 13, second % 13);
-  const low = Math.min(first % 13, second % 13);
-  const suited = Math.floor(first / 13) === Math.floor(second / 13);
-  return ranks[high] + ranks[low] + (high === low ? '' : suited ? 's' : 'o');
-}
+import { chartCode } from './opening-ranges.js?v=0.55.0';
+export { chartCode };
+import { ranks, suits, tableBlind } from './engine.js?v=0.55.0';
 
 // The live chart always receives the entire public snapshot. The optional
 // opening comparison uses an unraised pot and unknown opponents at other seats.

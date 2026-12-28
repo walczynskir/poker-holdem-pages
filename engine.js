@@ -1,5 +1,5 @@
 import { beginResults, finishResults, recordMove } from './results.js?v=0.45.0';
-import { recordHand } from './preflop-reads.js?v=0.49.0';
+import { recordHand } from './preflop-reads.js?v=0.55.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
@@ -188,21 +188,51 @@ export function actions(game) {
   };
 }
 
+// Capture only the public data needed for an ordinary first raise against
+// a posted blind. A limper facing a raise has already acted, even at 1 BB.
+function botBlindSpot(game, preflop, legal, opponents, observer) {
+  const {players, turn, big, small, target, bigBlind} = game;
+  if (game.street !== 'preflop' || preflop.stage !== 'open' || !legal.raise ||
+      (turn !== big && turn !== small) || players[turn].actedAt !== null) return;
+  const seat = preflop.aggressor?.seat ?? players.findIndex(p => p.raisedPreflop);
+  if (seat < 0 || players[seat].bet !== target) return;
+  const opener = players[seat];
+  const history = game.preflopActions;
+  const isolation = history?.slice(0, history.indexOf(preflop.aggressor)).some(a => a.type === 'call')
+    ?? opponents.some(p => p.enteredPot && p.bet < target);
+  // Only broad early/middle bands are used against isolation raises. Keep
+  // the actual opener position for the opponent's observed frequencies.
+  const position = players.length - 1 - preflopPosition(game, seat);
+  const bb = players[big];
+  return {
+    invested:players[turn].bet, effective:Math.min(legal.max, target + opener.stack),
+    position, behind:isolation ? (position > 3 ? 5 : 3) : position, isolation,
+    callers:opponents.filter(p => p !== opener && p.bet === target).length,
+    inPosition:turn === big && players.length > 2 && opponents.length === 1 && seat === small,
+    reads:observer ? observer.memory[opener.id]?.reads : opener.reads,
+    waiting:turn === small && canRaise(game, big)
+      ? {profile:observer ? observer.memory[bb.id] : bb.profile} : null
+  };
+}
+
 // The bot receives a snapshot without the deck or other players' cards.
 export function botView(game) {
   const preflop = preflopContext(game);
   const observer = game.room?.members.find(m => m.id === game.players[game.turn].id);
   const opponents = game.players.filter((p, seat) => seat !== game.turn && !p.folded && p.stack > 0);
+  const legal = actions(game);
+  const committed = game.players.some(p => !p.folded && p.stack === 0);
+  const defence = !committed && botBlindSpot(game, preflop, legal, opponents, observer);
   return {
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
     cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
-    bigBlind: tableBlind(game), target: game.target, legal: actions(game), pot: pot(game),
+    bigBlind: tableBlind(game), target: game.target, legal, pot: pot(game),
     preflopStage: preflop.stage,
     raisedLastPreflop: preflop.aggressor?.seat === game.turn,
     limpers: preflop.stage === 'limp' ? opponents.filter(p => p.enteredPot).length : 0,
     largestOpponentStack: Math.max(0, ...opponents.map(p => p.stack)),
     checkedAround: opponents.length > 0 && opponents.every(p => p.action?.type === 'check'),
-    committed: game.players.some(p => !p.folded && p.stack === 0),
+    committed, ...(defence ? {defence} : {}),
     opponents: opponents.map(p => observer ? observer.memory[p.id] ?? null : p.profile),
     early: preflopPosition(game, game.turn) < game.players.length - 4
   };

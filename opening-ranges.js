@@ -1,3 +1,29 @@
+import { ranks } from './engine.js?v=0.55.0';
+
+export function chartCode([first, second]) {
+  const high = Math.max(first % 13, second % 13);
+  const low = Math.min(first % 13, second % 13);
+  const suited = Math.floor(first / 13) === Math.floor(second / 13);
+  return ranks[high] + ranks[low] + (high === low ? '' : suited ? 's' : 'o');
+}
+
+export function handShape(cards) {
+  const [a, b] = cards.map(card => card % 13 + 2);
+  return { high: Math.max(a, b), low: Math.min(a, b),
+    suited: Math.floor(cards[0] / 13) === Math.floor(cards[1] / 13) };
+}
+
+export function openingHand(cards, playersBehind, style = 'base') {
+  if (style !== 'short') return opens(chartCode(cards), playersBehind, style);
+  const { high, low, suited } = handShape(cards);
+  if (playersBehind === 0) return false;
+  // With very few blinds left, avoid opening speculative hands for a large
+  // fraction of the stack. The chart and the tutor share this simple range.
+  if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7);
+  if (high === 14) return low >= (playersBehind <= 2 ? (suited ? 2 : 7) : playersBehind <= 4 ? 9 : 11);
+  return high === 13 && low >= (playersBehind <= 2 ? 10 : 12);
+}
+
 // Teaching ranges for an unopened pot. Positions count opponents still to act,
 // so a six-handed UTG uses the same range as a nine-handed LJ. See README
 // for benchmarks. The edges describe possible adjustments, not solver mixes.

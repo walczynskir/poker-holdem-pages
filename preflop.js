@@ -1,14 +1,10 @@
-import { blindDefence } from './blind-defence.js?v=0.54.0';
-import { chartCode, explainPrice, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.54.0';
-import { tableBlind } from './engine.js?v=0.49.0';
+import { handShape } from './opening-ranges.js?v=0.55.0';
+export { handShape };
+import { blindDefence } from './blind-defence.js?v=0.55.0';
+import { chartCode, explainPrice, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.55.0';
+import { tableBlind } from './engine.js?v=0.55.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { readOpener, readThreeBet } from './preflop-reads.js?v=0.49.0';
-
-export function handShape(cards) {
-  const [a, b] = cards.map(card => card % 13 + 2);
-  return { high: Math.max(a, b), low: Math.min(a, b),
-    suited: Math.floor(cards[0] / 13) === Math.floor(cards[1] / 13) };
-}
+import { readOpener, readThreeBet } from './preflop-reads.js?v=0.55.0';
 
 // Round the entire street total once, before writing the hint or its math.
 // Keep exact legal limits and never turn a smaller suggestion into an all-in.

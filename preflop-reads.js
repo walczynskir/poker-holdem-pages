@@ -7,7 +7,7 @@ export const band = behind => behind >= 5 ? 'early' : behind <= 2 ? 'late' : 'mi
 const sampleKey = (behind, limped) => (limped ? 'iso-' : '') + band(behind);
 const replyKey = limped => limped ? 'iso-vsThree' : 'vsThree';
 
-function remember(player, key, result) {
+function appendRead(player, key, result) {
   const prior = player.reads?.[key];
   const recent = typeof prior === 'string' ? prior : '';
   player.reads = { ...player.reads, [key]: (recent + result).slice(-16) };
@@ -16,6 +16,18 @@ function remember(player, key, result) {
 export function recordHand(game, position) {
   const history = game.preflopActions;
   if (!history?.length) return;
+  // The tutor has been present for every hand. Each bot remembers only
+  // public openings and responses to a 3-bet it saw while seated.
+  const observers = game.room?.members.filter(m => game.players.some(p => p.id === m.id));
+  function remember(player, key, result) {
+    appendRead(player, key, result);
+    if (!observers || key.startsWith('three-')) return;
+    for (const observer of observers) {
+      if (observer.id === player.id) continue;
+      const profile = observer.memory[player.id] ??= {};
+      appendRead(profile, key, result);
+    }
+  }
   let opener = null;
   let threeBet = false;
   let directKey;
