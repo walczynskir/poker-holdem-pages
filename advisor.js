@@ -1,8 +1,9 @@
-import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.50.0';
+import { opens } from './opening-ranges.js?v=0.53.0';
+import { chartCode, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.50.0';
 import { sevenScore } from './seven-score.js?v=0.41.0';
 import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.50.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.50.0';
+import { lesson } from './lessons.js?v=0.53.0';
 import { copy } from './strings.js?v=0.51.0';
 import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.49.0';
 
@@ -107,34 +108,14 @@ export function showdownEquity(cards, board, opponents, samples = 1024, ranges =
 }
 
 export function openingHand(cards, playersBehind, style = 'base') {
+  if (style !== 'short') return opens(chartCode(cards), playersBehind, style);
   const { high, low, suited } = handShape(cards);
   if (playersBehind === 0) return false;
   // With very few blinds left, avoid opening speculative hands for a large
   // fraction of the stack. The chart and the tutor share this simple range.
-  if (style === 'short') {
-    if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7);
-    if (high === 14) return low >= (playersBehind <= 2 ? (suited ? 2 : 7) : playersBehind <= 4 ? 9 : 11);
-    return high === 13 && low >= (playersBehind <= 2 ? 10 : 12);
-  }
-  // Only one opponent can respond from the small blind or heads up.
-  if (playersBehind === 1 && style !== 'tight') {
-    if (high === low || high === 14 || (high === 13 && (suited || low >= 5))) return true;
-    if (high >= 10 && low >= (suited ? 5 : 8)) return true;
-    if (suited && high >= 5 && high - low <= (style === 'wide' ? 3 : 2)) return true;
-  }
-  const shift = style === 'wide' ? -1 : style === 'tight' ? 1 : 0;
-  if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7) + shift;
-  if (high === 14) {
-    const minimum = playersBehind <= 2 ? (suited ? 2 : 8)
-      : playersBehind <= 4 ? (suited ? 7 : 10) : (suited ? 11 : 12);
-    const step = suited ? (shift < 0 ? 4 : 2) : 1;
-    return low >= Math.min(12, minimum + shift * step);
-  }
-  if (playersBehind <= 2 && style === 'tight') return high >= 12 && low >= 10;
-  if (playersBehind <= 2 && style === 'wide' && suited && high >= 11 && low >= 7) return true;
-  if (playersBehind <= 2) return (high >= 11 && low >= 10) ||
-    (suited && (high >= 13 || (high >= 8 && high - low <= 2)));
-  return suited && high >= 12 && low >= (playersBehind <= 4 ? 9 : 11) + shift;
+  if (high === low) return low >= (playersBehind <= 2 ? 2 : playersBehind <= 4 ? 5 : 7);
+  if (high === 14) return low >= (playersBehind <= 2 ? (suited ? 2 : 7) : playersBehind <= 4 ? 9 : 11);
+  return high === 13 && low >= (playersBehind <= 2 ? 10 : 12);
 }
 
 // A limp leaves the button and blinds free to fold, call or raise. Use separate
@@ -283,6 +264,7 @@ export function advise(view, strategy, language = 'pl') {
       return result;
     }
   }
+  if (result.borderline && view.cards[0] % 13 !== view.cards[1] % 13) return result;
   const comparison = contrast(view, handShape(view.cards), result, l, decide, openingHand);
   if (comparison) result.reason += '\n' + comparison;
   return result;
@@ -331,15 +313,16 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
   if (board.length && raiseRisk) explanation.push(l('risk'));
   const opening = !board.length && unopened && legal.raise && !legal.check;
   let openingStyle = 'base';
+  let openingEvidence;
+  const adjustable = opening && canBetLater && Math.min(effectiveStack, legal.max) >= 10 * target &&
+    ranges.every(r => (r.stack ?? Infinity) >= 3 * target);
   if (strategy === 'exploit' && opening) {
     const history = ranges.length ? ranges.map(r => r.profile) : profiles;
     const read = responseRead(history, 'vsOpen');
     if (history.length !== playersBehind || !read.enough) explanation.push(l('base'));
-    else if (canBetLater && Math.min(effectiveStack, legal.max) >= 10 * target &&
-        ranges.every(r => (r.stack ?? Infinity) >= 3 * target)) {
+    else if (adjustable) {
       openingStyle = read.style;
-      if (openingStyle !== 'base') explanation.unshift(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
-      explanation.unshift(l('responses', read.folds, read.total, read.raises));
+      openingEvidence = l('responses', read.folds, read.total, read.raises);
     }
   } else if (board.length && strategy === 'exploit') {
     const observed = (ranges.length ? ranges.map(range => range.profile) : profiles)
@@ -374,30 +357,43 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     const hand = handShape(cards);
     const complete = legal.call < target;
     const raise = openingHand(cards, playersBehind, openingStyle);
-    const move = raise ? 'raise' : complete && equity * realization >= threshold ? 'call' : 'fold';
-    const reason = [handLesson(hand, move, l)];
+    const passive = complete && equity * realization >= threshold ? 'call' : 'fold';
+    const move = raise ? 'raise' : passive;
+    const short = openingStyle === 'short';
+    const amount = short ? legal.max : suggestedTotal(view, target * (depth <= 20 || strategy === 'small' ? 2 : 2.5));
+    // A close decision means a change in observed resistance can change the
+    // action. The SB can complete instead of folding. Never offer an illegal raise.
+    const borderline = adjustable && openingHand(cards, playersBehind, 'wide') &&
+      !openingHand(cards, playersBehind, 'tight');
+    const kingQueen = hand.high === 13 && hand.low === 12 && !hand.suited;
+    const reason = [kingQueen ? l('kingQueen') : handLesson(hand, borderline ? 'raise' : move, l)];
     if (dealer) reason.push(l('dealer'), l('last'));
     else if (complete) reason.push(l('blindPrice', target - legal.call, legal.call));
     else {
       reason.push(behindText(playersBehind, language, l));
-      if (move === 'fold' && hand.high === hand.low) reason.push(l('fieldRisk'));
+      if (move === 'fold' && (hand.high === hand.low || borderline)) reason.push(l('fieldRisk'));
     }
-    if (raise) {
-      if (openingStyle === 'short') {
-        reason.push(l('shortOpen', depth.toLocaleString(language)));
-        return result(move, reason.join(' '), legal.max);
-      }
-      const amount = suggestedTotal(view, target * (depth <= 20 || strategy === 'small' ? 2 : 2.5));
+    if (openingEvidence) {
+      reason.push('\n' + openingEvidence);
+      if (openingStyle !== 'base' && !borderline) reason.push(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
+    }
+    if (short) reason.push(l(raise ? 'shortOpen' : 'shortFold', depth.toLocaleString(language)));
+    else if (raise) {
       if (!ranges.some(r => r.stack === 0)) reason.push(l('openPrize', amount, pot));
       if (depth <= 20) explanation.push(l('compactOpen', depth.toLocaleString(language)));
-      return result(move, reason.join(' '), amount);
-    }
-    if (complete) {
+    } else if (complete) {
       if (move === 'call') reason.push(l('seeFlop', legal.call));
       if (raiseRisk) reason.push(l('risk'));
     } else if (!dealer && pendingRaise && hand.high !== hand.low) reason.push(l('avoidCall', legal.call));
-    if (openingStyle === 'short') reason.push(l('shortFold', depth.toLocaleString(language)));
-    return result(move, reason.join(' '));
+
+    const hint = result(move, reason.join(' '), raise ? amount : undefined);
+    if (openingEvidence) hint.evidence = openingEvidence;
+    if (borderline) {
+      hint.borderline = true;
+      hint.alternative = raise ? (passive === 'call' ? call : t.fold) : l('raiseTo', amount);
+      hint.reason += '\n' + l(raise ? 'edgeRaise' : 'edgePass', hint.alternative);
+    }
+    return hint;
   }
 
   // Forced bets and incomplete limps with a committed player.

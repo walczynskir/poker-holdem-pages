@@ -349,6 +349,15 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 #chart-action { padding:.1em .55em; border-radius:.35em; background:var(--palette-wash); }
 .chart-item { gap:.3em; }
 .chart-item b { display:grid; place-content:center; width:1.45em; height:1.45em; border-radius:4px; }
+/* Keep the action glyph and the outline of the player's hand independent
+   of the corner mark, including in monochrome and high contrast. */
+#opening-chart .chart-edge {position:relative}
+.chart-item .chart-edge {border:1px solid currentColor}
+.chart-edge::after {
+  content:"";position:absolute;top:1px;right:1px;
+  border-top:clamp(5px,.45em,8px) solid currentColor;
+  border-left:clamp(5px,.45em,8px) solid transparent;
+}
 #chart-inspect { color:var(--muted); }
 .chart-layout:has(td:focus:not(.opening-hero)) #chart-inspect { color:var(--ink); font-weight:700; }
 @media (max-width:539px) { #chart-inspect { min-height:3em; } }

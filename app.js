@@ -10,10 +10,10 @@ import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './ven
 import { act, actions, botView, buyIn, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.49.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.49.0';
 import { chooseMove } from './bot.js?v=0.49.0';
-import { lesson as message } from './lessons.js?v=0.50.0';
+import { lesson as message } from './lessons.js?v=0.53.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.50.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.51.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.51.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.53.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.53.0';
 
 import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.51.0';
 
@@ -533,12 +533,14 @@ const chart = $('opening-chart');
 const chartWindow = GamesChestDialogWindow.mount(chart, { accentHeader:true,
   restoreFocus: () => $('opening-chart-button').focus() });
 const grid = $('opening-grid');
-const chartGroup = count => count === 1 ? 1 : count <= 2 ? 2 : count <= 4 ? 4 : 8;
+const openingSeats = ['SB','BTN','CO','HJ','LJ','UTG+2','UTG+1','UTG'];
+const chartChoice = choice => choice.action + (choice.allIn ? ' · All-in' : '') +
+  (choice.borderline ? ' · ' + l('borderline') + ' (↔ ' + choice.alternative + ')' : '');
 const marks = { raise:'✓', call:'=', check:'○', fold:'—', allIn:'↑', callAllIn:'◆' };
 let openingPosition = '2';
 let stopChart;
 const positions = mountSettingsRadio($('opening-position'), {
-  id:'opening-position', values:['1', '2', '4', '8'],
+  id:'opening-position', values:openingSeats.map((_,i)=>String(i+1)),
   onChange(value) {
     openingPosition = value;
     renderOpeningGrid();
@@ -570,7 +572,7 @@ function chartHistory(view) {
 function renderOpeningGrid() {
   stopChart?.();
   const behind = Number(openingPosition);
-  const comparing = chartView.unopened && behind !== chartGroup(chartView.playersBehind);
+  const comparing = chartView.unopened && behind !== chartView.playersBehind;
   const view = comparing ? compareOpening(chartView, behind) : chartView;
   const hero = chartCode(view.cards);
   const current = comparing ? advise(view, coachStrategy, language) : adviceCache.result;
@@ -579,9 +581,8 @@ function renderOpeningGrid() {
   chartWindow.render({ heading, closeLabel:t('close') });
   $('chart-cards').textContent = view.cards.map(card => cardData(card).label).join(' ') + ' · ' + hero;
   colorDescriptionSuits($('chart-cards'));
-  $('chart-action').textContent = current.action + (decision.allIn ? ' · All-in' : '');
-  $('chart-position').textContent = comparing ? l('samplePosition') + ' · ' + (behind === 1 ? 'SB'
-    : behind === 2 ? 'Button' : l(behind === 4 ? 'middle' : 'early'))
+  $('chart-action').textContent = chartChoice(decision);
+  $('chart-position').textContent = comparing ? l('samplePosition') + ' · ' + openingSeats[behind-1]
     : l('position') + ' · ' + seatCode(0) + ' · ' + strategyLabels()[strategies.indexOf(coachStrategy)];
   $('chart-behind').textContent = view.playersBehind ? l('behind') + ' · ' + number(view.playersBehind)
     : view.legal.raise ? l('lastPre') : '';
@@ -630,12 +631,20 @@ function renderOpeningGrid() {
   const cache = adviceCache;
   function paint(row) {
     for (const result of row) {
-      const { code, move, allIn, action } = result;
+      const { code, move, allIn, borderline } = result;
       const symbol = allIn ? (move === 'raise' ? 'allIn' : 'callAllIn') : move;
       const cell = cells.get(code);
       cell.textContent = marks[symbol];
       cell.dataset.move = symbol;
-      cell.title = code + ' · ' + action + (allIn ? ' · All-in' : '');
+      cell.classList.toggle('chart-edge', !!borderline);
+      cell.title = code + ' · ' + chartChoice(result);
+      if (borderline && !actions.has('edge')) {
+        const item = make('span', 'chart-item');
+        item.style.order = Object.keys(marks).length;
+        item.append(make('b', 'chart-edge'), l('borderline'));
+        legend.append(item);
+        actions.add('edge');
+      }
       if (cell === document.activeElement && code !== hero) $('chart-inspect').textContent = cell.title;
       cell.setAttribute('aria-label', (code === hero ? l('myHand') + ' · ' : '') + cell.title);
       if (!actions.has(symbol)) {
@@ -677,11 +686,11 @@ grid.onkeydown = event => {
   inspectCell(grid.rows[cell.parentNode.rowIndex + delta[0]]?.cells[cell.cellIndex + delta[1]]);
 };
 $('opening-chart-button').onclick = () => {
-  openingPosition = String(chartGroup(chartView.playersBehind));
+  openingPosition = String(chartView.playersBehind);
   $('chart-comparison').hidden = !chartView.unopened || !chartView.legal.raise || chartView.ranges.some(r => !r.stack);
   if (!$('chart-comparison').hidden) {
-    positions.render({ label:l('behind'), timing:'', value:openingPosition,
-      labels:['1 · SB', '2 · ' + l('late'), '3–4 · ' + l('middle'), '5–8 · ' + l('early')] });
+    positions.render({ label:l('behind') + ' · 9-max', timing:'', value:openingPosition,
+      labels:openingSeats.map((code,i)=>number(i+1) + ' · ' + code) });
   }
   renderOpeningGrid();
   chartWindow.open();
@@ -727,7 +736,8 @@ function renderCoach() {
   renderTableLesson(view, adviceCache.result);
   const { action, metrics, metricsTitle, reason, limp, facingOpen } = adviceCache.result;
   const { difference } = adviceCache.comparison;
-  $('coach-pick').textContent = (difference ? labels[strategies.indexOf(strategy)] : l('allAgree')) + ' · ' + action;
+  $('coach-pick').textContent = (difference ? labels[strategies.indexOf(strategy)] : l('allAgree')) + ' · ' + action +
+    (adviceCache.result.borderline ? ' · ' + l('borderline') : '');
   const summary = strategy === 'exploit' ? adviceCache.comparison.exploitSummary : difference;
   $('coach-difference').hidden = !summary;
   $('coach-difference').textContent = summary;
