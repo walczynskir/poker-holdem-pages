@@ -1,10 +1,10 @@
-import { mountResults } from './results-view.js?v=0.46.0';
+import { mountResults, playerWallet } from './results-view.js?v=0.48.0';
 import { mergeResults, validResults } from './results.js?v=0.45.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.35.0-2e72a23fcfcb';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.35.0-2e72a23fcfcb';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.35.0-2e72a23fcfcb';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.35.0-2e72a23fcfcb';
-import { copy, languageNames, rules } from './strings.js?v=0.47.0';
+import { copy, languageNames, rules } from './strings.js?v=0.48.0';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.35.0-2e72a23fcfcb';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.35.0-2e72a23fcfcb';
 import { act, actions, botView, buyIn, handStarted, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.45.0';
@@ -257,30 +257,27 @@ function actionLabel(player, street) {
   }
 }
 
-function statsText(seat) {
-  const guest = regular(game,seat);
-  const samples = game.players[seat].profile?.vsOpen ?? '';
+function statsText(seat, guest = regular(game,seat)) {
+  const samples = (seat < 0 ? guest?.profile : game.players[seat].profile)?.vsOpen ?? '';
   const count = code => number([...samples].filter(c=>c===code).length)+'/'+number(samples.length);
   const stats = [];
-  if (guest) stats.push(t('sharedHands')+' '+number(guest.hands+Number(game.street==='done')),
+  if (guest) stats.push(t('sharedHands')+' '+number(guest.hands+Number(seat>0 && game.street==='done')),
     t('visitsCount')+' '+number(guest.visits));
   if (samples.length) stats.push(t('facing')+' · '+t('fold')+' '+count('f')+' · '+t('raise')+' '+count('r'));
   return stats.join(' · ');
 }
-function walletText() {
-  const {stack,total} = game.players[0];
-  const {reserve} = bankroll(game);
-  const atRisk = game.street==='done' ? 0 : total;
-  return t('bankroll')+' '+number(stack+reserve)+' · '+t('onFelt')+' '+number(stack)+' · '+
+function walletText({stack, reserve, atRisk, balance}) {
+  return t('bankroll')+' '+number(balance)+' · '+t('onFelt')+' '+number(stack)+' · '+
     t('reserve')+' '+number(reserve)+(atRisk ? ' · '+t('atRisk')+' '+number(atRisk) : '');
 }
 const resultsDialog = $('results-dialog');
-const resultsWindow = mountResults(resultsDialog,{make,t,number,statsText});
+const resultsWindow = mountResults(resultsDialog,{make,t,number,statsText,walletText,portraitContent});
 function bindResults(button,id=0) {
-  button.onclick = ()=>resultsWindow(button,game,id,playerName,walletText(),importedResults);
+  button.onclick = ()=>resultsWindow(button,game,id,playerName,importedResults);
 }
 bindResults($('progress-results'));
 bindResults($('wallet-results'));
+bindResults($('room-results'),null);
 function resultButton(seat) {
   const button = make('button','gc-dialog-button player-results',t('resultsLabel'));
   button.type='button';
@@ -290,7 +287,9 @@ function resultButton(seat) {
   return button;
 }
 function renderRoomStats() {
-  $('wallet-balance').textContent = walletText();
+  $('wallet-balance').textContent = walletText(playerWallet(game,0));
+  $('room-results').hidden = !game.room;
+  if (game.room) $('room-results').textContent = t('allOpponents')+' ('+number(game.room.members.length)+')';
   const host = $('observations');
   host.replaceChildren(make('p','',t('memoryNote')));
   for (const [seat] of game.players.entries()) {
@@ -306,12 +305,8 @@ function renderRoomStats() {
     t('joins')+' · '+name(c.seat)+' ('+number(c.buy)+')'));
 }
 
-// Every seat opens results. Only Settings opens the shared profile editor.
-function tablePortrait(seat) {
-  const portrait = make('button', 'table-portrait');
-  const id = playerId(seat);
+function portraitContent(portrait,id,guest) {
   const thumbnail = avatarEditor.thumbnail(id);
-  const guest = seat && regular(game,seat);
   if (guest && id>8 && !thumbnail.querySelector('img,.player-avatar-realistic')) {
     const face = make('span','regular-face');
     face.setAttribute('aria-hidden','true');
@@ -327,6 +322,13 @@ function tablePortrait(seat) {
     face.style.backgroundPosition = offset((col+.5)*side/8)+' '+offset(y);
     portrait.append(face);
   } else portrait.append(...thumbnail.childNodes);
+}
+
+// Every seat opens results. Only Settings opens the shared profile editor.
+function tablePortrait(seat) {
+  const portrait = make('button', 'table-portrait');
+  const id = playerId(seat);
+  portraitContent(portrait,id,seat && regular(game,seat));
   portrait.id = 'portrait-' + seat;
   portrait.type = 'button';
   portrait.setAttribute('aria-haspopup','dialog');
@@ -338,7 +340,7 @@ function tablePortrait(seat) {
       if (game.turn>0 || handTransition) render();
       $(portrait.id)?.focus({preventScroll:true});
     },{once:true});
-    resultsWindow(portrait,game,id,playerName,walletText(),importedResults);
+    resultsWindow(portrait,game,id,playerName,importedResults);
   };
   return portrait;
 }

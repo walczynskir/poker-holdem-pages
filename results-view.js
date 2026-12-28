@@ -1,3 +1,4 @@
+import { bankroll } from './room.js?v=0.45.0';
 import { moves, points } from './results.js?v=0.45.0';
 
 function svgNode(tag, attrs) {
@@ -66,6 +67,17 @@ function plot(host, series, {make,t,number,signed}) {
   host.append(area,axis);
 }
 
+// A seated player's buy-in has already left the reserve. Chips committed
+// to the current pot are unavailable until the engine pays it out.
+export function playerWallet(game,seat,member) {
+  const reserve = seat===0 ? bankroll(game).reserve : member?.reserve;
+  if (reserve==null) return null;
+  const player=game.players[seat];
+  const stack=player?.stack ?? 0;
+  const atRisk=game.street==='done' ? 0 : player?.total ?? 0;
+  return {stack,reserve,atRisk,balance:reserve+stack};
+}
+
 export function mountResults(dialog, ui) {
   const {make,t,number}=ui;
   const signed=n=>n>0?'+'+number(n):number(n);
@@ -73,7 +85,7 @@ export function mountResults(dialog, ui) {
   const view=GamesChestDialogWindow.mount(dialog,{accentHeader:true,
     restoreFocus:()=>opener?.focus({preventScroll:true})});
   const root=dialog.querySelector('.result-content');
-  return function open(source,game,initialId,playerName,wallet,imports) {
+  return function open(source,game,initialId,playerName,imports) {
     opener=source;
     view.render({heading:t('resultsLabel'),closeLabel:t('close')});
     const picker=make('details','result-picker');
@@ -82,36 +94,75 @@ export function mountResults(dialog, ui) {
     const panel=make('div','result-panel');
     root.replaceChildren(picker,panel);
     const current=game.players.map((p,i)=>p.id??i);
+    const members=new Map(game.room?.members.map(m=>[m.id,m]));
     const entries=[];
+    // Return to the same part of the list after inspecting a player.
+    let listScroll=0;
+    picker.ontoggle=()=>{
+      if (picker.open) view.body.scrollTop=listScroll;
+    };
+    function rosterRow(name,member,wallet,series) {
+      const row=make('span','roster-row');
+      const identity=make('span','roster-name');
+      const face=make('span','roster-face');
+      face.setAttribute('aria-hidden','true');
+      ui.portraitContent(face,member.id,member);
+      identity.append(face,make('bdi','',name));
+      row.append(identity);
+      const fields=[
+        ['bankroll',number(wallet.balance)],
+        ['rosterHands',number(series?.hands ?? 0)],
+        ['net',series ? signed(series.profit) : '—']
+      ];
+      for (const [label,value] of fields) {
+        const cell=make('span','roster-stat');
+        cell.append(make('span','',t(label)),make('bdi','',value));
+        row.append(cell);
+      }
+      return row;
+    }
     function group(label,people,source) {
       if (!people.length) return;
-      const list=make('div','result-people');
-      picker.append(make('strong','',label),list);
+      const live=!source && members.has(people[0].id);
+      const list=make('div',live?'result-people roster':'result-people');
+      if (label) picker.append(make('strong','',label+' ('+number(people.length)+')'));
+      picker.append(list);
       for (const {id,name} of people) {
+        const seat=source ? -1 : current.indexOf(id);
+        const member=source ? undefined : members.get(id);
+        const wallet=source ? null : playerWallet(game,seat,member);
+        const series=(source??game.results)?.players[id];
         const button=make('button','gc-dialog-button');
         button.type='button';
-        button.append(make('bdi','',name));
-        const entry={button,id,name,source};
+        if (member) {
+          button.dataset.member=id;
+          button.append(rosterRow(name,member,wallet,series));
+        } else button.append(make('bdi','',name));
+        const entry={button,id,name,source,seat,member,wallet,series};
         entries.push(entry);
-        button.onclick=()=>{select(entry);toggle.focus({preventScroll:true});};
+        button.onclick=()=>{
+          listScroll=view.body.scrollTop;
+          select(entry);
+          toggle.focus({preventScroll:true});
+        };
         list.append(button);
       }
     }
     function select(entry) {
-      const {id,name,source}=entry;
-      const personal=id===0 && !source;
-      const series=(source??game.results)?.players[id];
-      toggle.replaceChildren(t('choosePlayer')+' · ',make('bdi','',name));
-      if (source) toggle.append(' · '+t('fromBackup'));
+      const {name,source,seat,member,wallet,series}=entry;
+      const selected=make('span','result-selection',t('choosePlayer')+' · ');
+      selected.append(make('bdi','',name));
+      if (source) selected.append(' · '+t('fromBackup'));
+      toggle.replaceChildren(selected);
+      if (members.size) toggle.append(make('span','roster-title',t('allOpponents')+' ('+number(members.size)+')'));
       picker.open=false;
       for (const item of entries) item.button.setAttribute('aria-pressed',String(item===entry));
       panel.replaceChildren();
       view.body.scrollTop=0;
       const chart=make('section','result-chart');
       panel.append(chart);
-      if (personal) chart.append(make('div','result-wallet',wallet));
-      const seat=source ? -1 : current.indexOf(id);
-      const observations=seat>0 ? ui.statsText(seat) : '';
+      if (wallet) chart.append(make('div','result-wallet',ui.walletText(wallet)));
+      const observations=(member || seat>0) ? ui.statsText(seat,member) : '';
       if (observations) chart.append(make('div','player-observations',observations));
       if (!series) {
         chart.append(make('p','',t('emptyResults')));
@@ -139,14 +190,16 @@ export function mountResults(dialog, ui) {
       panel.append(actions,make('div','result-note',t('resultsNote')));
     }
     const person=id=>({id,name:playerName(id)});
-    group(t('onFelt'),current.map(person));
+    group('',[person(0)]);
+    group(t('onFelt'),current.slice(1).map(person));
     const away=(game.room?.members??[]).filter(m=>!current.includes(m.id))
-      .sort((a,b)=>b.visits-a.visits || a.name.localeCompare(b.name));
+      .sort((a,b)=>a.name.localeCompare(b.name));
     group(t('otherPlayers'),away.map(m=>person(m.id)));
     group(t('oldPlayers'),(game.room?.retired??[]).map(m=>person(m.id)));
     imports.forEach((r,i)=>group(t('fromBackup')+' '+number(i+1),
       Object.entries(r.players).map(([id,s])=>({id:Number(id),name:s.name||t('you')})),r));
     select(entries.find(item=>item.id===initialId)??entries[0]);
+    if (initialId===null) picker.open=true;
     view.open();
   };
 }
