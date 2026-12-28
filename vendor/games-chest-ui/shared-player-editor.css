@@ -133,7 +133,30 @@
 }
 #avatar-preview.cropping { inline-size: 132px; block-size: 132px; cursor: grab; touch-action: none; }
 #avatar-crop-controls label { display: grid; grid-template-columns: minmax(5rem, auto) 1fr; gap: 8px; align-items: center; }
-#avatar-file { display: block; max-inline-size: 100%; margin-block: 6px 12px; }
+#avatar-dialog .avatar-upload {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin-block: 6px 12px;
+}
+#avatar-file {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.avatar-upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+#avatar-dialog .avatar-more {
+  margin-inline-end: auto;
+  border-color: transparent;
+  padding: 0;
+  font-size: 22px;
+}
+#avatar-dialog .avatar-more[hidden] { display: none; }
 #avatar-error:empty { display: none; }
 
 .player-avatar-realistic {
@@ -206,3 +229,64 @@
   padding-inline: 5px;
 }
 .gc-player-editors bdi { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; }
+
+#avatar-form { display: flex; flex-direction: column; }
+.avatar-profile { display: contents; }
+.avatar-preview-wrap { order: -1; }
+.avatar-name, .avatar-editing-lock { order: 1; }
+
+/* On short screens keep the full collection beside the player details. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 600px) {
+  #avatar-dialog {
+    --gc-dialog-window-width: 744px;
+    --gc-dialog-window-header-padding: 4px;
+    --gc-dialog-window-footer-padding: 5px;
+    --gc-dialog-window-inline-padding: clamp(8px, 5vw - 20px, 16px);
+  }
+  #avatar-dialog .gc-dialog-window__body { padding-block: 8px; }
+  #avatar-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "gallery profile" "upload profile" "error error";
+    column-gap: clamp(12px, 5vw - 16px, 28px);
+    align-items: start;
+  }
+  .avatar-gallery { grid-area: gallery; container-type: inline-size; }
+  #avatar-dialog #avatar-collections + #avatar-presets {
+    --choice: clamp(44px, min(20cqi - 5.2px, 14dvh), 60px);
+    display: flex;
+    gap: 6px;
+    max-inline-size: calc(5 * var(--choice) + 26px);
+    min-block-size: calc(2 * var(--choice) + 6px);
+    align-content: center;
+    margin: 8px auto;
+  }
+  #avatar-dialog #avatar-collections:has(button:last-child[aria-pressed="true"]) + #avatar-presets,
+  #avatar-dialog #avatar-collections[hidden] + #avatar-presets { max-inline-size: calc(3 * var(--choice) + 14px); }
+  #avatar-dialog #avatar-collections + #avatar-presets button {
+    box-sizing: border-box;
+    inline-size: var(--choice);
+    block-size: var(--choice);
+  }
+  #avatar-dialog .avatar-upload { grid-area: upload; margin: 0; }
+  #avatar-error { grid-area: error; }
+  .avatar-profile {
+    grid-area: profile;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 14px;
+    align-items: center;
+    align-self: center;
+    line-height: 1.25;
+  }
+  #avatar-dialog .avatar-preview-wrap, #avatar-dialog #player-name-input,
+  #avatar-dialog .avatar-editing-lock { margin: 0; }
+  #avatar-dialog #player-name-input { margin-block-start: 4px; min-block-size: 44px; }
+  #avatar-preview:not(.cropping) {
+    inline-size: clamp(64px, 20dvh, 88px);
+    block-size: clamp(64px, 20dvh, 88px);
+  }
+  .avatar-name { order: 0; }
+  .avatar-editing-lock, #avatar-crop-controls { grid-column: 1 / -1; }
+  #avatar-crop-controls input { min-inline-size: 0; inline-size: 100%; }
+}
