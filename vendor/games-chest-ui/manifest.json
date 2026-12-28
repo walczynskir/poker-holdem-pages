@@ -24,6 +24,7 @@
     "game-prompt",
     "game-toolbar",
     "help-dialog",
+    "history-panel",
     "level-slider",
     "new-game-button",
     "new-game-dialog",

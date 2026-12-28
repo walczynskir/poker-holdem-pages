@@ -24,6 +24,17 @@ const rows = {
 
 // Same locale order as languageNames.
 const settingsCopy = {
+  logRaise: "Podbicie do|Raise to|Erhöhung auf|Subida a|Relance à|Rilancio a|Підвищення до|رفع إلى|बढ़ाकर|加注至".split("|"),
+  logCall: "Sprawdzenie|Call|Mitgehen|Iguala|Suit|Vede|Кол|مجاراة|कॉल|跟注".split("|"),
+  logCheck: "Czekanie|Check|Check|Pasa|Parole|Check|Чек|تمرير|चेक|过牌".split("|"),
+  logBet: "Zakład|Bet|Einsatz|Apuesta|Mise|Puntata|Ставка|رهان|दाँव|下注".split("|"),
+  moveHistory: "Historia ruchów|Move history|Zugverlauf|Historial de jugadas|Historique des actions|Cronologia delle mosse|Історія ходів|سجل الحركات|चालों का इतिहास|行动记录".split("|"),
+  olderHand: "Poprzednie rozdanie|Previous hand|Vorherige Hand|Mano anterior|Main précédente|Mano precedente|Попередня роздача|الجولة السابقة|पिछला हाथ|上一手".split("|"),
+  newerHand: "Nowsze rozdanie|Newer hand|Neuere Hand|Mano más reciente|Main plus récente|Mano più recente|Новіша роздача|جولة أحدث|अगला हाथ|下一手".split("|"),
+  currentHand: "Bieżące rozdanie|Current hand|Aktuelle Hand|Mano actual|Main en cours|Mano attuale|Поточна роздача|الجولة الحالية|मौजूदा हाथ|当前手牌".split("|"),
+  partialHistory: "Starszy zapis nie zawiera wszystkich ruchów.|Some moves are missing from this older save.|In diesem älteren Spielstand fehlen einige Züge.|Faltan algunas jugadas en esta partida antigua.|Certaines actions manquent dans cette ancienne sauvegarde.|Mancano alcune mosse in questo vecchio salvataggio.|У старому збереженні бракує деяких ходів.|بعض الحركات غير متوفرة في هذا الحفظ القديم.|इस पुराने सेव में कुछ चालें उपलब्ध नहीं हैं।|此旧存档缺少部分行动记录。".split("|"),
+  returnedBet: "Zwrot|Returned|Zurück|Devuelto|Rendu|Restituito|Повернення|مبلغ مسترد|वापसी|退还".split("|"),
+  shownCards: "Odkryte karty|Shown cards|Gezeigte Karten|Cartas mostradas|Cartes dévoilées|Carte mostrate|Відкриті карти|الأوراق المكشوفة|दिखाए गए पत्ते|亮牌".split("|"),
   myProfile: "Moje imię i zdjęcie|My name and photo|Mein Name und Foto|Mi nombre y foto|Mon nom et ma photo|Il mio nome e la mia foto|Моє ім’я та фото|اسمي وصورتي|मेरा नाम और फ़ोटो|我的名字和照片".split("|"),
   betLayout: "Panel licytacji|Betting panel|Einsatzbereich|Panel de apuestas|Volet de mise|Pannello puntate|Панель ставок|لوحة الرهان|दाँव पैनल|下注面板".split("|"),
   overlay: "Na stole|Over the table|Über dem Tisch|Sobre la mesa|Sur la table|Sul tavolo|На столі|فوق الطاولة|मेज़ के ऊपर|覆盖牌桌".split("|"),

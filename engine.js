@@ -292,6 +292,12 @@ export function act(game, type, amount, beforeAdvance) {
       ...(!legal.raise ? { raiseBlocked:true } : {}),
       ...(shortOnly ? { shortOnly:true } : {}),
       ...(!player.stack ? { allIn:true } : {}) });
+  } else if (game.street !== 'preflop') {
+    // Preflop already has a log for the tutor. Preserve later rounds before
+    // advancing clears the action and settlement changes the player's stack.
+    if (!game.postflopActions) game.partialHistory = true;
+    (game.postflopActions ??= []).push({ street: game.street, seat, ...player.action,
+      pot: pot(game), allIn: !player.stack });
   }
   // The next street clears actions and settlement credits the winners immediately.
   // Capture the just-completed move for display without delaying either operation.
@@ -314,6 +320,7 @@ function continueFrom(game, seat) {
     game.turn = next(game, seat, waiting);
     if (game.turn !== null) return;
     if (game.street === 'river') return settle(game, true);
+    if (game.street === 'preflop') game.postflopActions = [];
     game.street = streets[streets.indexOf(game.street) + 1];
     game.deck.pop();
     for (let i = 0; i < (game.street === 'flop' ? 3 : 1); i++) game.board.push(game.deck.pop());

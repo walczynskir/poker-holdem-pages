@@ -1,0 +1,49 @@
+// Store only public events plus the user's own cards. Never retain the room,
+// deck, bot memory or concealed hands when a new set of players sits down.
+export function handHistory(game, name, visibleCount = game.board.length, settling = false) {
+  const { small, big, bigBlind, players } = game;
+  const done = game.street === 'done' && !settling;
+  const moves = [];
+  const bets = players.map(() => 0);
+  let pot = 0;
+  for (const [seat, type, due] of [[small,'SB',bigBlind/2], [big,'BB',bigBlind]]) {
+    const player = players[seat];
+    const amount = Math.min(due, player.total);
+    bets[seat] = amount;
+    pot += amount;
+    const paidBack = game.payouts.filter(p => p.seat === seat).reduce((sum,p) => sum + p.amount, 0);
+    const allIn = player.total === amount && player.stack === paidBack;
+    moves.push({ street:'preflop', seat, type, amount, pot, allIn });
+  }
+  // Old saves already contain the preflop decisions. A raise is the new
+  // total on this street, a call is the extra cost and a fold pays nothing.
+  for (const {seat, type, amount, allIn} of game.preflopActions ?? []) {
+    const extra = type === 'raise' ? amount - bets[seat] : type === 'call' ? amount : 0;
+    pot += extra;
+    bets[seat] += extra;
+    moves.push({ street:'preflop', seat, type, amount, pot, allIn:!!allIn });
+  }
+  for (const {street, seat, type, amount, increase, pot, allIn} of game.postflopActions ?? []) {
+    moves.push({ street, seat, type:type === 'raise' && !increase ? 'bet' : type, amount, pot, allIn });
+  }
+  const awards = [];
+  if (done) for (const {seat, amount, returned, score} of game.payouts) {
+    const award = awards.find(entry => entry.seat === seat && entry.returned === returned);
+    if (award) award.amount += amount;
+    else awards.push({seat, amount, returned, rank:score?.[0]});
+  }
+  return {
+    hand:game.hand, bigBlind, moves, awards, board:game.board.slice(0,visibleCount),
+    partial:!!game.partialHistory || !game.preflopActions || (!!visibleCount && !game.postflopActions),
+    players:players.map((player,seat) => ({
+      name:name(seat), dealer:seat === game.dealer,
+      cards:!seat || (done && game.showdown && !player.folded) ? player.cards.slice() : []
+    }))
+  };
+}
+
+export function recentHands(game, name) {
+  const previous = game.recentHands ?? [];
+  if (game.street !== 'done') return previous;
+  return [handHistory(game, name), ...previous.slice(0,19)];
+}

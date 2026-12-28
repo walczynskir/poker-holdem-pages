@@ -13,7 +13,8 @@
 <title>Texas Hold’em · Games Chest</title>
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-palettes.css?v=1.37.1-77213d259ff5">
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-theme-components.css?v=1.37.1-77213d259ff5">
-<link rel="stylesheet" href="style.css?v=0.55.1">
+<link rel="stylesheet" href="vendor/holdem-history/history-panel.css?v=1.37.1-77213d259ff5">
+<link rel="stylesheet" href="style.css?v=0.56.0">
 <script defer src="vendor/games-chest-ui/shared-welcome.js?v=1.37.1-77213d259ff5"></script>
 
 <script defer src="vendor/games-chest-ui/shared-preferences.js?v=1.37.1-77213d259ff5"></script>
@@ -60,7 +61,7 @@
 <script defer src="vendor/games-chest-ui/card-motion.js?v=1.37.1-77213d259ff5"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.37.1-77213d259ff5" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.37.1-77213d259ff5">
-<script id="game-entry" type="module" src="app.js?v=0.55.1" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.37.1-77213d259ff5" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.37.1-77213d259ff5"></script>
+<script id="game-entry" type="module" src="app.js?v=0.56.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.37.1-77213d259ff5" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.37.1-77213d259ff5"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="main">
@@ -69,7 +70,7 @@
  <select id="language" aria-label="Język"></select>
  <button id="open-themes" type="button" class="gc-theme-trigger">Klasyczny</button>
  <button id="contrast" type="button" data-gc-contrast aria-pressed="false" data-copy="contrast">Kontrast</button>
- <label id="text-size"><input id="large-text" type="checkbox"><span aria-hidden="true">A+</span>
+ <label id="text-size"><input id="large" type="checkbox"><span aria-hidden="true">A+</span>
   <span class="gc-game-header__text-size-name" data-copy="large">Większy tekst</span>
  </label>
 </header>
@@ -98,6 +99,7 @@
    </svg>
    <span data-copy="fullscreen"></span>
   </button>
+  <button type="button" id="portrait-history" aria-haspopup="dialog" aria-controls="move-history" data-copy="moveHistory"></button>
   <button type="button" id="portrait-guide" aria-haspopup="dialog" aria-controls="strategy-guide" data-copy="guide"></button>
  </section>
  <template id="trophy">
@@ -130,6 +132,12 @@
  <div id="controls" class="controls">
  <div class="bet-row">
  <div class="decision" data-gc-toolbar-anchor>
+ <button id="history-open" type="button" aria-haspopup="dialog" aria-controls="move-history">
+   <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 4v5h5M3 9a9 9 0 1 1 .6 7M12 7v5l3 2"/>
+   </svg>
+   <span data-copy="moveHistory"></span>
+ </button>
  <button id="coach-open" type="button" aria-haspopup="dialog" aria-controls="coach-dialog">
    <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
     <path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM9 20h6m-4 3h2"/>
@@ -239,13 +247,23 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.55.1</span>
+    <span id="footer-version" translate="no">v0.56.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
 </div>
 <dialog id="game-picker"></dialog>
 <dialog id="progress"><dl id="progress-metrics"></dl><button id="progress-results" type="button" class="gc-dialog-button" aria-haspopup="dialog" aria-controls="results-dialog" data-copy="resultsLabel"></button></dialog>
+<dialog id="move-history">
+  <div class="history-nav">
+    <button type="button" id="older-hand" class="gc-dialog-button">‹</button>
+    <strong id="history-hand" aria-live="polite"></strong>
+    <button type="button" id="newer-hand" class="gc-dialog-button">›</button>
+  </div>
+  <div id="history-order"></div>
+  <p id="history-partial" data-copy="partialHistory" data-gc-page-copy hidden></p>
+  <div id="log"></div>
+</dialog>
 <dialog id="results-dialog"><div class="result-content" data-gc-page-copy></div></dialog>
 <dialog id="new-game-dialog" class="gc-new-game-dialog">
  <form method="dialog" class="gc-new-game-dialog__layout">

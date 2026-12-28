@@ -1,13 +1,15 @@
+import { handHistory, recentHands } from './move-history.js?v=0.56.0';
+import { mountMoveHistory } from './history-view.js?v=0.56.0';
 import { mountResults, playerWallet } from './results-view.js?v=0.55.0';
 import { mergeResults, validResults } from './results.js?v=0.45.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.37.1-77213d259ff5';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.37.1-77213d259ff5';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.37.1-77213d259ff5';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.37.1-77213d259ff5';
-import { copy, languageNames, rules } from './strings.js?v=0.51.0';
+import { copy, languageNames, rules } from './strings.js?v=0.56.0';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.37.1-77213d259ff5';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.37.1-77213d259ff5';
-import { act, actions, botView, buyIn, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.55.0';
+import { act, actions, botView, buyIn, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.56.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.55.0';
 import { chooseMove } from './bot.js?v=0.55.1';
 import { lesson as message } from './lessons.js?v=0.55.1';
@@ -15,7 +17,7 @@ import { tutorView, positionCode } from './tutor-view.js?v=0.55.0';
 import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.55.1';
 import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.55.1';
 
-import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.55.0';
+import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.56.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -146,7 +148,7 @@ let appearance = { theme: 'classic', hands: 0 };
 try { appearance = { ...appearance, ...JSON.parse(localStorage.getItem(appearanceKey)) }; } catch {}
 if (Object.hasOwn(skins, storedProfile?.theme)) appearance.theme = storedProfile.theme;
 let largeText = storedProfile?.large === true;
-const textSizeControl = $('large-text');
+const textSizeControl = $('large');
 function applyTextSize() {
   document.documentElement.toggleAttribute('data-large-text', largeText);
   textSizeControl.checked = largeText;
@@ -274,6 +276,20 @@ function walletText({stack, reserve, atRisk, balance}) {
   return t('bankroll')+' '+number(balance)+' · '+t('onFelt')+' '+number(stack)+' · '+
     t('reserve')+' '+number(reserve)+(atRisk ? ' · '+t('atRisk')+' '+number(atRisk) : '');
 }
+const historyDialog = $('move-history');
+const historyWindow = mountMoveHistory(historyDialog, {
+  make, t, l, number, cardData, colorDescriptionSuits,
+  restoreFocus: () => $(tableStage.hidden ? 'portrait-history' : 'history-open').focus({preventScroll:true})
+});
+$('history-open').onclick = $('portrait-history').onclick = () => {
+  clearTimeout(timer);
+  // Settlement can already be saved while the table is still revealing cards.
+  historyWindow.open(handHistory(game, name, handTransition?.counts[0], !!handTransition), game.recentHands);
+};
+historyDialog.onclose = () => {
+  if (game.turn > 0 || handTransition || pendingDeal) render();
+};
+
 const resultsDialog = $('results-dialog');
 const resultsWindow = mountResults(resultsDialog,{make,t,number,statsText,walletText,portraitContent});
 function bindResults(button,id=0) {
@@ -937,7 +953,7 @@ function dealCards(zones, paint) {
 }
 
 function tableReady() {
-  return !tableStage.hidden && !resultsDialog.open && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open;
+  return !tableStage.hidden && !historyDialog.open && !resultsDialog.open && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open;
 }
 
 function renderHandTransition() {
@@ -1056,7 +1072,16 @@ function scheduleBot(delay = botPace * 1000) {
 
 function save(state = game) {
   try {
-    localStorage.setItem(key, JSON.stringify({ ...state, galleryHands: appearance.hands }));
+    const write = data => localStorage.setItem(key, JSON.stringify({ ...data, galleryHands: appearance.hands }));
+    try {
+      write(state);
+    } catch (error) {
+      // If storage is full, prioritise the live hand. Only discard older
+      // summaries in memory after the smaller transaction succeeds.
+      if (error.name !== 'QuotaExceededError' || !state.recentHands?.length) throw error;
+      write({...state, recentHands:[]});
+      state.recentHands = [];
+    }
     $('storage-warning').hidden = true;
     return true;
   } catch {
@@ -1746,6 +1771,7 @@ function notifyChanges() {
 }
 function commitDeal(next) {
   // Save the room, seats, balances and cards together before showing the deal.
+  next.recentHands = recentHands(game, name);
   if (!save(next)) { render(); return; }
   clearTimeout(timer);
   analytics.abandon();
@@ -1954,6 +1980,9 @@ function refreshInterface() {
   toolbar.setAttribute('aria-label', t('toolbar'));
   $('board').setAttribute('aria-label', t('board'));
   for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t(node.dataset.copy);
+  historyWindow.translate();
+  $('history-open').title = t('moveHistory');
+  $('history-open').setAttribute('aria-label',t('moveHistory'));
   coachWindow.render({ heading: t('coach'), closeLabel: t('close') });
   $('coach-open').title = t('coach');
   $('coach-open').setAttribute('aria-labelledby', 'coach-strategy-label coach-quick');

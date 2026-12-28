@@ -1,0 +1,558 @@
+/* One fraction drives both the board shade and the shadow at the leading edge. */
+@property --gc-history-reveal {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.gc-history-panel {
+  --gc-history-reveal: 1;
+  --gc-history-depth: var(--palette-dialog-backdrop, rgb(15 23 32 / 56%));
+  position: relative;
+  z-index: 20;
+  min-inline-size: 0;
+  color: var(--palette-ink);
+}
+
+.gc-history-panel:where(:has(> .gc-history-panel__section:not([hidden])))::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-inline: 0;
+  bottom: 100%;
+  height: var(--gc-history-board-height, 0px);
+  border-radius: var(--palette-game-panel-radius) var(--palette-game-panel-radius) 0 0;
+  background: var(--gc-history-depth);
+  opacity: calc(.32 * var(--gc-history-reveal));
+}
+
+[data-gc-page-fullscreen] .gc-history-panel {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: min(100%, var(--gc-history-max-width, var(--gc-page-fullscreen-max-width, 100%)));
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: max(var(--gc-history-gutter, var(--gc-page-gutter, 12px)),
+    env(safe-area-inset-left), env(safe-area-inset-right));
+  pointer-events: none;
+}
+
+[data-gc-page-fullscreen] .gc-history-panel::before {
+  grid-area: 1 / 1 / 2 / 2;
+  top: var(--gc-history-toolbar-space, 0px);
+  bottom: 0;
+  height: auto;
+}
+
+.gc-history-panel__triggers {
+  display: flex;
+  background: var(--palette-bg);
+  box-shadow: inset 0 1px var(--palette-control-line);
+}
+
+/* Use one width constraint when a game centers its board inside the main grid. */
+.gc-game-page:not([data-gc-page-fullscreen]) .gc-game-page__main >
+  [data-gc-page-part="board"]:has(+ [data-gc-history-joined]),
+.gc-game-page:not([data-gc-page-fullscreen]) .gc-game-page__main >
+  [data-gc-page-part="board"] + [data-gc-history-joined] {
+  inline-size: 100%;
+  max-inline-size: var(--gc-history-joined-max-width, 100%);
+  margin-inline: auto;
+}
+
+/* Move the grid gap below the bar. The fixed fullscreen layer stays independent. */
+.gc-game-page:not([data-gc-page-fullscreen]) .gc-game-page__main >
+  :is([data-gc-page-rail], [data-gc-page-part="board"]) + [data-gc-history-joined] {
+  margin-block: calc(-1 * var(--gc-page-section-gap)) var(--gc-page-section-gap);
+}
+
+/* A bar inside the board column has no grid gap above it. */
+.gc-game-page:not([data-gc-page-fullscreen]) [data-gc-page-rail] >
+  [data-gc-game-panel] + [data-gc-history-joined] {
+  margin-block-end: var(--gc-page-section-gap);
+}
+
+/* Reserve the measured bar once, including wrapped labels and safe-area padding.
+   A side rail is part of the toolbar, outside the bottom join. */
+.gc-game-page[data-gc-page-fullscreen] > .gc-game-page__main:has([data-gc-history-joined]:not([data-gc-history-rail])) {
+  --gc-page-fullscreen-rows: auto minmax(0, 1fr);
+  flex: none;
+  block-size: 100dvh;
+  padding-block-end: var(--gc-history-bar-size, calc(44px + env(safe-area-inset-bottom)));
+}
+
+/* The toolbar and board can also share a single grid cell, with the bar
+   immediately after the rail or nested inside it. */
+.gc-game-page[data-gc-page-fullscreen] > .gc-game-page__main:has([data-gc-page-rail]):has([data-gc-history-joined]:not([data-gc-history-rail])) {
+  --gc-page-fullscreen-rows: minmax(0, 1fr);
+}
+
+[data-gc-page-fullscreen] [data-gc-page-rail]:has(> [data-gc-history-joined]:not([data-gc-history-rail])) {
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-gc-page-fullscreen] [data-gc-page-rail]:has(+ [data-gc-history-joined]) {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.gc-game-page [data-gc-page-rail] >
+  [data-gc-game-panel]:has(+ [data-gc-history-joined]:not([data-gc-history-rail])),
+.gc-game-page .gc-game-page__main >
+  [data-gc-page-rail]:has(+ [data-gc-history-joined]:not([data-gc-history-rail])) > [data-gc-page-part="board"],
+.gc-game-page .gc-game-page__main >
+  [data-gc-page-part="board"]:has(+ [data-gc-history-joined]:not([data-gc-history-rail])) {
+  min-block-size: 0;
+  align-self: stretch;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  border-block-end-width: 0;
+}
+
+[data-gc-history-joined] > .gc-history-panel__triggers {
+  --gc-history-selected-bg: transparent;
+  background: var(--palette-wash);
+  box-shadow: inset 0 0 0 1px var(--palette-line);
+  border-end-start-radius: var(--palette-game-panel-radius);
+  border-end-end-radius: var(--palette-game-panel-radius);
+  overflow: clip;
+}
+
+[data-gc-history-joined] > .gc-history-panel__triggers > [data-gc-history-trigger]::before {
+  color: var(--palette-accent);
+}
+
+[data-gc-page-fullscreen] .gc-history-panel__triggers {
+  grid-row: 2;
+  padding-block-end: env(safe-area-inset-bottom);
+  pointer-events: auto;
+}
+
+:root .gc-history-panel :is([data-gc-history-trigger], [data-gc-history-close]) {
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--palette-ink);
+  font: inherit;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root .gc-history-panel__triggers > [data-gc-history-trigger] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  flex: 1 1 0;
+  padding: .3em .4em;
+  text-align: center;
+  font-size: .95em;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.gc-history-panel__triggers > [data-gc-history-trigger]:nth-child(n+2 of :not([hidden])) {
+  box-shadow: inset 1px 0 var(--palette-line);
+}
+
+.gc-history-panel__triggers:dir(rtl) > [data-gc-history-trigger]:nth-child(n+2 of :not([hidden])) {
+  box-shadow: inset -1px 0 var(--palette-line);
+}
+
+:root .gc-history-panel__triggers > [aria-expanded="true"]:not([data-gc-history-stowed]) {
+  color: var(--palette-accent);
+  background: var(--gc-history-selected-bg, var(--palette-wash));
+  border-block-start: 2px solid currentColor;
+  padding-block-start: calc(.3em - 2px);
+}
+
+/* Paint the icon separately so translations can replace the whole button text. */
+.gc-history-panel__triggers > [data-gc-history-trigger]::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 1em;
+  block-size: 1em;
+  background:
+    linear-gradient(currentColor 0 0) 10% bottom / 18% 55%,
+    linear-gradient(currentColor 0 0) center bottom / 18% 100%,
+    linear-gradient(currentColor 0 0) 90% bottom / 18% 75%;
+  background-repeat: no-repeat;
+  border-block-end: .1em solid;
+}
+
+.gc-history-panel__triggers > :is([data-gc-history-trigger="history"], [data-gc-history-trigger=""]:nth-child(2))::before {
+  border: .11em solid;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor 0 0) 50% 24% / .1em 40%,
+    linear-gradient(currentColor 0 0) 72% 54% / 38% .1em;
+  background-repeat: no-repeat;
+}
+
+.gc-history-panel__section {
+  --gc-history-edge-width: 28px;
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  max-block-size: min(82dvh, var(--gc-history-available, 100dvh));
+  border-radius: var(--palette-game-panel-radius) var(--palette-game-panel-radius) 0 0;
+  pointer-events: none;
+  clip-path: inset(-24px -24px 0);
+}
+
+[data-gc-page-fullscreen] .gc-history-panel__section {
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 1;
+  max-block-size: min(82dvh, calc(100% - var(--gc-history-toolbar-space, 0px)));
+}
+
+.gc-history-panel__surface {
+  --gc-history-edge-color: color-mix(in srgb, var(--palette-accent) 12%, var(--palette-paper));
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  box-shadow: var(--gc-history-shadow-offset, 0 -5px) 18px
+    color-mix(in srgb, var(--gc-history-depth) calc(65% * var(--gc-history-reveal)), transparent);
+  border: 1px solid var(--palette-control-line);
+  border-block-end: 0;
+  border-radius: inherit;
+  background: var(--palette-paper);
+  background-image: linear-gradient(var(--gc-history-edge-direction, to bottom),
+    var(--gc-history-edge-color) var(--gc-history-edge-width), transparent var(--gc-history-edge-width));
+  color: var(--palette-ink);
+  pointer-events: auto;
+}
+
+.gc-history-panel__section[data-gc-history-dragging] > .gc-history-panel__surface {
+  transform: translateY(var(--gc-history-drag-offset, 0px));
+}
+
+.gc-history-panel:where(:has(> .gc-history-panel__triggers > [data-gc-history-stowed]))
+  .gc-history-panel__section[data-gc-history-dragging] > .gc-history-panel__surface {
+  opacity: 0;
+}
+
+:root .gc-history-panel [hidden] { display: none; }
+
+.gc-history-panel__header {
+  display: flex;
+  flex: none;
+  justify-content: center;
+}
+
+.gc-history-panel__header > :not([data-gc-history-close]),
+.gc-history-panel__trigger-icon {
+  display: none;
+}
+
+:root .gc-history-panel__header > [data-gc-history-close] {
+  position: relative;
+  inline-size: min(100%, 80px);
+  padding: 0;
+  font-size: 0;
+}
+
+/* Pair of rounded marks centered in the painted strip, inside the larger touch target. */
+.gc-history-panel__header > [data-gc-history-close]::before,
+.gc-history-panel__header > [data-gc-history-close]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--gc-history-edge-width) / 2 - 4px);
+  box-sizing: border-box;
+  inline-size: 36px;
+  block-size: 2px;
+  margin: auto;
+  border: 1px solid var(--palette-muted, var(--palette-ink));
+  border-radius: 1px;
+}
+
+.gc-history-panel__header > [data-gc-history-close]::after {
+  top: calc(var(--gc-history-edge-width) / 2 + 2px);
+}
+
+:root .gc-history-panel :is([data-gc-history-trigger], [data-gc-history-close]):active {
+  cursor: grabbing;
+}
+
+.gc-history-panel__scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  padding: 0 .75em .65em;
+}
+
+@media (max-width: 360px) {
+  .gc-history-panel__scroll:has(> .gc-scorecard) {
+    padding-inline: .3em;
+  }
+}
+
+:root .gc-history-panel[data-gc-history-input="pointer"] :is([data-gc-history-trigger], [data-gc-history-close], [data-gc-history-scroll]):focus {
+  outline: none;
+}
+
+.gc-history-panel :is([data-gc-history-trigger], [data-gc-history-close], [data-gc-history-scroll]):focus-visible,
+.gc-history-panel[data-gc-history-input="keyboard"] :is([data-gc-history-trigger], [data-gc-history-close], [data-gc-history-scroll]):focus {
+  outline: 2px solid var(--palette-accent);
+  outline-offset: -3px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-gc-page-fullscreen] .gc-history-panel__section {
+    justify-self: start;
+    inline-size: min(60vw, 26rem);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Domino hosts the triggers on its side toolbar and opens at the physical left. */
+  [data-gc-page-fullscreen] .gc-history-panel[data-gc-history-rail] {
+    position: static;
+    display: block;
+    inline-size: 100%;
+    padding: 0;
+    pointer-events: auto;
+  }
+
+  [data-gc-page-fullscreen] .gc-history-panel[data-gc-history-rail]::before {
+    position: fixed;
+    inset: 0 0 0 var(--gc-history-rail-end, 0px);
+    border-radius: 0;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail] .gc-history-panel__triggers {
+    padding: 0;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-joined] .gc-history-panel__triggers {
+    border-radius: var(--palette-game-panel-radius);
+  }
+
+  :root [data-gc-page-fullscreen] [data-gc-history-rail] [data-gc-history-trigger] {
+    padding-inline: 4px;
+    font-size: 1em;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail] .gc-history-panel__trigger-label {
+    display: none;
+  }
+
+  :root [data-gc-page-fullscreen] [data-gc-history-side="left"] [data-gc-history-trigger] {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-side="left"] .gc-history-panel__section {
+    position: fixed;
+    z-index: 20;
+    inset: max(4px, env(safe-area-inset-top)) auto
+      max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    /* Preserve room for the original three-column scorecard next to the grip. */
+    --gc-history-grip-width: 44px;
+    --gc-history-edge-direction: to left;
+    --gc-history-shadow-offset: 5px 0;
+    inline-size: min(calc(300px + var(--gc-history-grip-width)), 60vw);
+    max-block-size: none;
+    border-radius: var(--palette-game-panel-radius);
+    clip-path: none;
+  }
+
+  /* The drawer always opens from the physical left. Keep the grip outside the scrollport. */
+  [data-gc-page-fullscreen] [data-gc-history-side="left"] .gc-history-panel__surface {
+    flex-direction: row-reverse;
+    border-block-end: 1px solid var(--palette-control-line);
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-side="left"] .gc-history-panel__surface:dir(rtl) {
+    flex-direction: row;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-side="left"] .gc-history-panel__header {
+    align-items: center;
+  }
+
+  :root [data-gc-page-fullscreen] [data-gc-history-side="left"] [data-gc-history-close] {
+    inline-size: var(--gc-history-grip-width);
+    block-size: min(80px, 100%);
+  }
+
+  /* Center the marks on the physical right edge, keeping the full hit target. */
+  [data-gc-page-fullscreen] [data-gc-history-side="left"] [data-gc-history-close]::before,
+  [data-gc-page-fullscreen] [data-gc-history-side="left"] [data-gc-history-close]::after {
+    inset: 0 calc(var(--gc-history-edge-width) / 2 + 2px) 0 auto;
+    inline-size: 2px;
+    block-size: 36px;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-side="left"] [data-gc-history-close]::after {
+    right: calc(var(--gc-history-edge-width) / 2 - 4px);
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-side="left"] .gc-history-panel__scroll {
+    min-inline-size: 0;
+    padding-block-start: .65em;
+  }
+
+  :root:not([data-high-contrast], [data-theme="contrast"], [data-gc-palette="contrast"])
+    [data-gc-page-fullscreen] [data-gc-history-side="left"] .gc-history-panel__scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--palette-muted) 48%, transparent) transparent;
+  }
+
+  .gc-history-panel__section[data-gc-history-dragging="left"] > .gc-history-panel__surface {
+    transform: translateX(calc(-1 * var(--gc-history-drag-offset, 0px)));
+  }
+}
+
+/* A top rail stays in the game's score strip. Only the drawer and shade
+   overlay the board, starting at the physical lower-right corner of the strip. */
+@media (orientation: landscape) {
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-side="top"] {
+    position: static;
+    display: block;
+    inline-size: auto;
+    margin: 0;
+    padding: 0;
+    pointer-events: auto;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-side="top"]::before {
+    position: fixed;
+    inset: var(--gc-history-top) 0 0;
+    border-radius: 0;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-side="top"] .gc-history-panel__triggers {
+    padding: 0;
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-side="top"] .gc-history-panel__section {
+    --gc-history-edge-direction: to top;
+    --gc-history-shadow-offset: 0 5px;
+    position: fixed;
+    z-index: 20;
+    inset: var(--gc-history-top) var(--gc-history-right) auto auto;
+    inline-size: min(60vw, 26rem, calc(100vw - var(--gc-history-right) - env(safe-area-inset-left)));
+    max-block-size: calc(100dvh - var(--gc-history-top) - max(4px, env(safe-area-inset-bottom)));
+    border-radius: 0 0 var(--palette-game-panel-radius) var(--palette-game-panel-radius);
+    clip-path: inset(0 -24px -24px);
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-side="top"] .gc-history-panel__surface {
+    flex-direction: column-reverse;
+    border-block-start: 0;
+    border-block-end: 1px solid var(--palette-control-line);
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-side="top"] [data-gc-history-dragging] > .gc-history-panel__surface {
+    transform: translateY(calc(-1 * var(--gc-history-drag-offset, 0px)));
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-side="top"] .gc-history-panel__header {
+    transform: rotate(180deg);
+  }
+
+  [data-gc-page-fullscreen] [data-gc-history-rail][data-gc-history-side="top"] .gc-history-panel__scroll {
+    padding-block: .65em 0;
+  }
+}
+
+/* History follows reading order, independent of physical seats at the table. */
+.gc-history-trick {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--gc-play-count), minmax(0, 1fr));
+  gap: 3px 4px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: .85em;
+}
+.gc-history-trick > li {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  align-items: end;
+  min-inline-size: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.gc-history-trick__winner { font-weight: 750; }
+.gc-history-trick .gc-pc-mini {
+  /* Leave room for a winning ten and its check in a narrow four-player row. */
+  font-size: min(1.1em, 23cqi / var(--gc-play-count));
+}
+
+/* Move order belongs to the scrollable history, including in the side drawer. */
+.gc-history-order:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-inline-size: 24em;
+  margin: 0 auto .5em;
+}
+.gc-history-order > label {
+  position: relative;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  display: grid;
+  place-items: center;
+  padding: .3em .2em;
+  border: 1px solid var(--palette-control-line);
+  border-radius: var(--palette-control-radius);
+  background: var(--palette-paper);
+  color: var(--palette-ink);
+  font: inherit;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.gc-history-order input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.gc-history-order > label:has(:checked) {
+  border-color: var(--palette-primary-border);
+  background: var(--palette-primary-bg);
+  color: var(--palette-primary-ink);
+  font-weight: 700;
+}
+.gc-history-order > label:has(:focus-visible) {
+  outline: 2px solid var(--palette-accent);
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .gc-history-order > label:has(:checked) {
+    border-color: Highlight;
+    text-decoration: underline;
+  }
+}
