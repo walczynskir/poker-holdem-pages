@@ -8,7 +8,6 @@ const avatarCopy = {
   'Poziomo': ['Horizontal','Horizontal','Horizontal','Horizontal','Orizzontale','Горизонтально','أفقيًا','क्षैतिज','水平'],
   'Pionowo': ['Vertical','Vertikal','Vertical','Vertical','Verticale','Вертикально','عموديًا','लंबवत','垂直'],
   'Zmień awatar': ['Change avatar','Avatar ändern','Cambiar avatar','Changer d’avatar','Cambia avatar','Змінити аватар','غيّر صورتك الرمزية','अवतार बदलें','更改头像'],
-  'Więcej opcji': ['More options','Weitere Optionen','Más opciones','Plus d’options','Altre opzioni','Більше параметрів','المزيد من الخيارات','और विकल्प','更多选项'],
   'Wybierz zdjęcie': ['Choose a photo','Foto auswählen','Elegir foto','Choisir une photo','Scegli una foto','Вибрати фото','اختر صورة','फ़ोटो चुनें','选择照片'],
   'Przywróć inicjał': ['Restore initial','Initiale wiederherstellen','Restaurar inicial','Rétablir l’initiale','Ripristina iniziale','Відновити ініціал','استعادة الحرف الأول','आद्याक्षर वापस लाएँ','恢复首字母'],
   'Nie udało się wczytać tego pliku. Spróbuj użyć JPG lub PNG.': ['Could not load this file. Try a JPG or PNG.','Diese Datei konnte nicht geladen werden. Versuche es mit JPG oder PNG.','No se pudo cargar el archivo. Prueba con JPG o PNG.','Impossible de charger ce fichier. Essaie un JPG ou un PNG.','Impossibile caricare il file. Prova con JPG o PNG.','Не вдалося завантажити файл. Спробуйте JPG або PNG.','تعذّر تحميل الملف. جرّب JPG أو PNG.','फ़ाइल लोड नहीं हो सकी। JPG या PNG आज़माएँ।','无法加载文件。请尝试 JPG 或 PNG。'],
@@ -126,24 +125,6 @@ export function createAvatarEditor({
       </label>`);
   }
   const lock = $('avatar-editing-lock');
-
-  // Native scrollbars can disappear on phones. Keep the cue outside the scrolling region.
-  const { body } = windowView;
-  const more = document.createElement('button');
-  more.type = 'button';
-  more.className = 'avatar-more gc-dialog-button';
-  more.textContent = '↓';
-  more.hidden = true;
-  dialog.querySelector('[data-gc-dialog-footer]').prepend(more);
-  const updateMore = () => {
-    const atEnd = body.scrollHeight - body.clientHeight - body.scrollTop <= 1;
-    if (atEnd && more === document.activeElement) body.focus({ preventScroll: true });
-    more.hidden = atEnd;
-  };
-  more.onclick = () => body.scrollBy(0, Math.max(44, body.clientHeight - 44));
-  body.addEventListener('scroll', updateMore);
-  const observer = new ResizeObserver(updateMore);
-  dialog.addEventListener('close', () => observer.disconnect());
 
   function face(player, photo) {
     return createAvatarFace({ portraitOrPhoto: photo, name: playerName(player), language: language() });
@@ -317,11 +298,7 @@ export function createAvatarEditor({
     const initialChoice = presets.querySelector('[aria-pressed="true"]') ?? presets.querySelector("button:not([hidden])");
     initialChoice.setAttribute('autofocus', '');
     onOpen?.();
-    more.setAttribute('aria-label', t('Więcej opcji'));
     windowView.open();
-    observer.observe(body);
-    observer.observe(form);
-    updateMore();
   }
 
   // Computer turns can redraw the table while Settings is open. Keep the

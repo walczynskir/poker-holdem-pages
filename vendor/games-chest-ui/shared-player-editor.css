@@ -150,13 +150,6 @@
   cursor: pointer;
 }
 .avatar-upload:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
-#avatar-dialog .avatar-more {
-  margin-inline-end: auto;
-  border-color: transparent;
-  padding: 0;
-  font-size: 22px;
-}
-#avatar-dialog .avatar-more[hidden] { display: none; }
 #avatar-error:empty { display: none; }
 
 .player-avatar-realistic {

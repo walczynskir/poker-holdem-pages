@@ -227,7 +227,7 @@ dialog.gc-new-game-dialog:not(.gc-dialog-window)[open] { display: flex; }
   pointer-events: none;
 }
 
-.gc-new-game-dialog__scroll-frame[data-gc-scroll-more]::before {
+.gc-new-game-dialog:not(.gc-dialog-window) .gc-new-game-dialog__scroll-frame[data-gc-scroll-more]::before {
   content: '';
   position: absolute;
   z-index: 1;

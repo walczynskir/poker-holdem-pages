@@ -106,3 +106,35 @@ dialog.gc-dialog-window[data-gc-confirmation] {
 }
 [data-gc-confirmation] > .gc-dialog-window__body > p:first-child { margin-block-start: 0; }
 [data-gc-confirmation] > .gc-dialog-window__body > p:last-child { margin-block-end: 0; }
+
+/* A fixed target outside the scrolling content, even with overlay scrollbars. */
+:root dialog.gc-dialog-window .gc-dialog-window__more {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--palette-control-radius, 8px);
+  color: inherit;
+  background: transparent;
+  font: 650 22px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+:root dialog.gc-dialog-window .gc-dialog-window__more[hidden] { display: none; }
+.gc-dialog-window__more:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.gc-dialog-window__header:has(> .gc-dialog-window__more:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  column-gap: 6px;
+}
+.gc-dialog-window__header > .gc-dialog-window__more { grid-area: 1 / 2; }
+.gc-dialog-window__header:has(> .gc-dialog-window__more:not([hidden])) > .gc-dialog-close { grid-column: 3; }
+.gc-dialog-window__footer:has(> .gc-dialog-window__more) { position: relative; }
+.gc-dialog-window__footer > .gc-dialog-window__more {
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}

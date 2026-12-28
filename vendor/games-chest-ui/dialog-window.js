@@ -1,5 +1,106 @@
 /* Shared chrome for a native dialog. The caller supplies its content and actions. */
 (() => {
+  const scrollLabels = {
+    pl: 'Przewiń w dół', en: 'Scroll down', de: 'Nach unten scrollen', es: 'Desplazar hacia abajo',
+    fr: 'Faire défiler vers le bas', it: 'Scorri verso il basso', uk: 'Прокрутити вниз',
+    ar: 'مرّر لأسفل', hi: 'नीचे स्क्रॉल करें', zh: '向下滚动',
+  };
+
+  function bindScrollButton(dialog, header, close) {
+    const doc = dialog.ownerDocument;
+    const view = doc.defaultView;
+    const more = doc.createElement('button');
+    more.type = 'button';
+    more.className = 'gc-dialog-window__more';
+    more.translate = false;
+    more.textContent = '↓';
+    more.hidden = true;
+    let body, footer, regions, frame;
+
+    // Use spare space in a standard action row. Never resize or cover the actions.
+    function hasRoom() {
+      if (!footer || footer.clientHeight < 44) return false;
+      const group = footer.querySelector(':scope > :is(.gc-dialog-window__actions, .gc-new-game-dialog__actions)');
+      if (!group || [...footer.children].some(el => el !== group && el !== more && el.offsetHeight)) return false;
+      const bounds = footer.getBoundingClientRect();
+      const rtl = view.getComputedStyle(footer).direction === 'rtl';
+      return [...group.children].every(el => {
+        if (!el.offsetWidth) return true;
+        const rect = el.getBoundingClientRect();
+        return (rtl ? bounds.right - rect.right : rect.left - bounds.left) >= 56;
+      });
+    }
+
+    const remaining = region => region.scrollHeight - region.clientHeight - Math.max(0, region.scrollTop);
+    function target() {
+      return regions.find(region => region.clientHeight && remaining(region) > 1);
+    }
+    function update() {
+      frame = undefined;
+      if (!dialog.open) return;
+      const next = target();
+      if (!next && more === doc.activeElement) {
+        if (!body.hasAttribute('tabindex')) body.tabIndex = -1;
+        body.focus({ preventScroll: true });
+      }
+      // Reserve the header space at the end so scrolling cannot rewrap the title.
+      more.hidden = !regions.some(region => region.clientHeight && region.scrollHeight > region.clientHeight + 1);
+      more.style.visibility = next ? '' : 'hidden';
+      if (more.hidden) return;
+      const host = hasRoom() ? footer : header;
+      if (more.parentNode !== host) {
+        const focused = more === doc.activeElement;
+        if (host === header) close.before(more);
+        else footer.prepend(more);
+        if (focused) more.focus({ preventScroll: true });
+      }
+    }
+    function schedule() {
+      if (!frame) frame = view.requestAnimationFrame(update);
+    }
+    more.addEventListener('click', () => {
+      const next = target();
+      if (next) next.scrollBy(0, Math.max(next.clientHeight / 2, next.clientHeight - 44));
+    });
+
+    const sizes = new view.ResizeObserver(schedule);
+    function track() {
+      sizes.disconnect();
+      regions = [...body.querySelectorAll('[data-gc-dialog-scroll]'), body];
+      for (const region of regions) {
+        sizes.observe(region);
+        for (const child of region.children) sizes.observe(child);
+      }
+      if (footer) sizes.observe(footer);
+      schedule();
+    }
+    const changes = new view.MutationObserver(records => {
+      if (records.some(record => record.type === 'childList')) track();
+      else schedule();
+    });
+    function sync() {
+      view.cancelAnimationFrame(frame);
+      frame = undefined;
+      sizes.disconnect();
+      changes.disconnect();
+      body?.removeEventListener('scroll', schedule, true);
+      more.remove();
+      if (!dialog.open) return;
+      body = dialog.querySelector('.gc-dialog-window__body');
+      if (!body) return;
+      footer = dialog.querySelector('.gc-dialog-window__footer');
+      const lang = dialog.closest('[lang]')?.lang.split('-')[0];
+      more.setAttribute('aria-label', scrollLabels[lang] || scrollLabels.en);
+      body.addEventListener('scroll', schedule, true);
+      changes.observe(body, { subtree: true, childList: true, characterData: true,
+        attributes: true, attributeFilter: ['hidden', 'open', 'class', 'style'] });
+      track();
+    }
+    // bind() also serves custom shells that call showModal() themselves.
+    new view.MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    if (dialog.open) sync();
+  }
+
   function bind(dialog, { header, accentHeader = false, closeValue = '', restoreFocus }) {
     const close = dialog.ownerDocument.createElement('button');
     close.className = 'gc-dialog-button gc-dialog-close';
@@ -9,6 +110,7 @@
     header.classList.add('gc-dialog-window__header');
     header.toggleAttribute('data-gc-dialog-accent', accentHeader);
     header.append(close);
+    bindScrollButton(dialog, header, close);
     const view = dialog.ownerDocument.defaultView;
     let observer, measuredWidth, measuredFooter, frame;
     const footerHeight = () => dialog.querySelector('.gc-dialog-window__footer')?.offsetHeight;
