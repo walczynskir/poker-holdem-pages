@@ -24,31 +24,7 @@ const rows = {
 
 // Same locale order as languageNames.
 const settingsCopy = {
-  lockMyProfile: "Zablokuj edycję mojego imienia i awatara|Lock my name and avatar|Meinen Namen und Avatar sperren|Bloquear mi nombre y avatar|Verrouiller mon nom et mon avatar|Blocca il mio nome e avatar|Заблокувати зміну мого імені й аватара|قفل تعديل اسمي وصورتي|मेरे नाम और अवतार में बदलाव रोकें|锁定我的名字和头像".split("|"),
-  portraitHint: [
-    "Dotknij rywala, aby zobaczyć jego wyniki i zagrania. Po wyłączeniu blokady możesz dotknąć swojego portretu, aby zmienić imię lub awatar.",
-    "Tap an opponent to see their results and actions. With editing unlocked, tap your own portrait to change your name or avatar.",
-    "Tippe auf einen Gegner, um Ergebnisse und Aktionen zu sehen. Bei aufgehobener Sperre kannst du über dein Porträt deinen Namen oder Avatar ändern.",
-    "Toca a un rival para ver sus resultados y acciones. Con la edición desbloqueada, toca tu retrato para cambiar tu nombre o avatar.",
-    "Touchez un adversaire pour voir ses résultats et ses actions. Une fois la modification déverrouillée, touchez votre portrait pour changer votre nom ou votre avatar.",
-    "Tocca un avversario per vedere risultati e azioni. Con le modifiche abilitate, tocca il tuo ritratto per cambiare nome o avatar.",
-    "Торкніться суперника, щоб переглянути його результати й дії. Після розблокування торкніться свого портрета, щоб змінити ім’я або аватар.",
-    "اضغط على خصم لعرض نتائجه وإجراءاته. بعد إلغاء قفل التعديل، اضغط على صورتك لتغيير اسمك أو صورتك الرمزية.",
-    "किसी प्रतिद्वंद्वी के नतीजे और चालें देखने के लिए उस पर टैप करें। लॉक हटाकर अपना नाम या अवतार बदलने के लिए अपनी तस्वीर पर टैप करें।",
-    "点按对手即可查看其战绩与行动。解锁编辑后，点按自己的头像即可更改名字或头像。"
-  ],
-  unlockEditing: [
-    "Edycję odblokujesz w Ustawieniach.",
-    "You can unlock editing in Settings.",
-    "Du kannst die Bearbeitung in den Einstellungen wieder freigeben.",
-    "Puedes desbloquear la edición en Ajustes.",
-    "Vous pouvez déverrouiller la modification dans les paramètres.",
-    "Puoi riattivare le modifiche nelle impostazioni.",
-    "Редагування можна розблокувати в налаштуваннях.",
-    "يمكنك إلغاء قفل التعديل في الإعدادات.",
-    "आप सेटिंग में संपादन का लॉक खोल सकते हैं।",
-    "可在设置中解锁编辑。"
-  ],
+  myProfile: "Moje imię i zdjęcie|My name and photo|Mein Name und Foto|Mi nombre y foto|Mon nom et ma photo|Il mio nome e la mia foto|Моє ім’я та фото|اسمي وصورتي|मेरा नाम और फ़ोटो|我的名字和照片".split("|"),
   betLayout: "Panel licytacji|Betting panel|Einsatzbereich|Panel de apuestas|Volet de mise|Pannello puntate|Панель ставок|لوحة الرهان|दाँव पैनल|下注面板".split("|"),
   overlay: "Na stole|Over the table|Über dem Tisch|Sobre la mesa|Sur la table|Sul tavolo|На столі|فوق الطاولة|मेज़ के ऊपर|覆盖牌桌".split("|"),
   beside: "Obok stołu|Beside the table|Neben dem Tisch|Junto a la mesa|À côté de la table|Accanto al tavolo|Поряд зі столом|بجانب الطاولة|मेज़ के बगल में|牌桌旁边".split("|"),

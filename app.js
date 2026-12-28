@@ -4,7 +4,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.35.0-2e72a23fcfcb';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.35.0-2e72a23fcfcb';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.35.0-2e72a23fcfcb';
-import { copy, languageNames, rules } from './strings.js?v=0.46.0';
+import { copy, languageNames, rules } from './strings.js?v=0.47.0';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.35.0-2e72a23fcfcb';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.35.0-2e72a23fcfcb';
 import { act, actions, botView, buyIn, handStarted, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.45.0';
@@ -92,9 +92,6 @@ let heroName = '';
 try { heroName = (storedProfile?.names ?? JSON.parse(localStorage.getItem(namesKey)))?.[0] ?? ''; } catch {}
 const playerName = id => id===0 && heroName ? heroName : defaultName(id);
 const name = seat => playerName(playerId(seat));
-const editingKey = key + '.avatar-editing-locked';
-let editingLocked = false;
-try { editingLocked = storedProfile?.editingLocked ?? (localStorage.getItem(editingKey) === 'true'); } catch {}
 const avatarLabels = new Map([
   ['Anuluj', 'cancel'], ['Zamknij', 'close'], ['Zapisz', 'saveAvatar'],
   ['Nie udało się zapisać ustawień.', 'avatarSaveError']
@@ -105,32 +102,21 @@ const avatarEditor = createAvatarEditor({
   defaultPortraits: true,
   storageKey: key + '.avatars', playerName, defaultName,
   getName: () => heroName,
-  onOpen() {
-    clearTimeout(timer);
-    // Hold’em uses the portrait itself instead of a separate pencil icon.
-    $('avatar-editing-label').textContent = t('lockMyProfile');
-    $('avatar-editing-detail').textContent = t('unlockEditing');
+  saveName(player, name) {
+    if (player !== 0) return false;
+    const next = Array.from(name.trim()).slice(0, 16).join('');
+    if (!saveProfile({ names: [next] })) return false;
+    heroName = next;
+    return true;
   },
-  onSave: render, onClose: render,
-  editing: {
-    isLocked: () => editingLocked,
-    save(seat, { name, locked }) {
-      if (seat !== 0) return false;
-      const next = Array.from(name.trim()).slice(0, 16).join('');
-      if (!saveProfile({ names: [next], editingLocked: locked })) return false;
-      heroName = next;
-      editingLocked = locked;
-      return true;
-    },
-    focusWhenLocked: '#open-settings'
+  onSave() {
+    renderProfile();
+    render();
   }
 });
 
-function saveEditingLock(locked) {
-  if (editingLocked === locked) return true;
-  if (!saveProfile({ editingLocked: locked })) return false;
-  editingLocked = locked;
-  return true;
+function renderProfile() {
+  avatarEditor.renderSettings($('profile-editor'), [0]);
 }
 const number = value => value.toLocaleString(language);
 const blindLabel = bb => number(bb / 2) + '/' + number(bb);
@@ -303,12 +289,6 @@ function resultButton(seat) {
   bindResults(button,playerId(seat));
   return button;
 }
-function showHeroBalance() {
-  const stats = make('div','player-observations',walletText());
-  stats.append(make('br',''),resultButton(0));
-  $('player-name-input').after(stats);
-  $('avatar-dialog').addEventListener('close',()=>stats.remove(),{once:true});
-}
 function renderRoomStats() {
   $('wallet-balance').textContent = walletText();
   const host = $('observations');
@@ -326,9 +306,9 @@ function renderRoomStats() {
     t('joins')+' · '+name(c.seat)+' ('+number(c.buy)+')'));
 }
 
-// The shared editor remains the source of custom portraits and the edit lock.
+// Every seat opens results. Only Settings opens the shared profile editor.
 function tablePortrait(seat) {
-  const portrait = make(!seat && editingLocked ? 'span' : 'button', 'table-portrait');
+  const portrait = make('button', 'table-portrait');
   const id = playerId(seat);
   const thumbnail = avatarEditor.thumbnail(id);
   const guest = seat && regular(game,seat);
@@ -347,29 +327,19 @@ function tablePortrait(seat) {
     face.style.backgroundPosition = offset((col+.5)*side/8)+' '+offset(y);
     portrait.append(face);
   } else portrait.append(...thumbnail.childNodes);
-  if (!seat && editingLocked) return portrait;
   portrait.id = 'portrait-' + seat;
   portrait.type = 'button';
   portrait.setAttribute('aria-haspopup','dialog');
-  if (seat) {
-    portrait.setAttribute('aria-label',t('resultsLabel')+' · '+playerName(id));
-    portrait.setAttribute('aria-controls',resultsDialog.id);
-    portrait.onclick = () => {
-      clearTimeout(timer);
-      resultsDialog.addEventListener('close',()=>{
-        if (game.turn>0 || handTransition) render();
-        $(portrait.id)?.focus({preventScroll:true});
-      },{once:true});
-      resultsWindow(portrait,game,id,playerName,walletText(),importedResults);
-    };
-  } else {
-    portrait.setAttribute('aria-label',avatarEditor.label(0));
-    portrait.setAttribute('aria-controls','avatar-dialog');
-    portrait.onclick = () => {
-      avatarEditor.open(0,'#'+portrait.id);
-      showHeroBalance();
-    };
-  }
+  portrait.setAttribute('aria-label',t('resultsLabel')+' · '+playerName(id));
+  portrait.setAttribute('aria-controls',resultsDialog.id);
+  portrait.onclick = () => {
+    clearTimeout(timer);
+    resultsDialog.addEventListener('close',()=>{
+      if (game.turn>0 || handTransition) render();
+      $(portrait.id)?.focus({preventScroll:true});
+    },{once:true});
+    resultsWindow(portrait,game,id,playerName,walletText(),importedResults);
+  };
   return portrait;
 }
 
@@ -414,9 +384,9 @@ function seatPanel(seat, table) {
     GamesChestCardHand.render(cards, player.cards.map(cardData), { face: 'full' });
   }
   node.append(playerSeat, cards);
-  // One accessible button per opponent. The name, stack and cards extend
+  // One accessible button per player. The name, stack and cards extend
   // its touch target without adding extra stops to the keyboard order.
-  if (seat) node.onclick = event => {
+  node.onclick = event => {
     if (!event.target.closest('button')) node.querySelector('.table-portrait').click();
   };
   if (badges.childElementCount) node.append(badges);
@@ -1345,7 +1315,6 @@ function renderPaceSlider() {
     levels: paceSeconds.map(value => ({ value, label: seconds.format(value) }))
   });
 }
-const lockAvatarEditing = $('lock-avatar-editing');
 const layoutHost = $('bet-layout-setting');
 const layoutRadio = mountSettingsRadio(layoutHost, {
   id: 'bet-layout', values: betLayouts, onChange: chooseBetLayout
@@ -1386,7 +1355,7 @@ const settingsUI = mountSettingsDialog(settings, {
   restoreFocus: () => GamesChestToolbar.focus(settingsButton),
   onOpen() {
     clearTimeout(timer);
-    lockAvatarEditing.checked = editingLocked;
+    renderProfile();
     renderRoomStats();
   },
   backupScope: locale => copy[locale].backupScope
@@ -1399,15 +1368,10 @@ paceSlider.input.addEventListener('input', () => {
   else renderPaceSlider();
   settingsUI.showSaveResult(saved);
 });
-lockAvatarEditing.onchange = () => {
-  settingsUI.showSaveResult(saveEditingLock(lockAvatarEditing.checked));
-  lockAvatarEditing.checked = editingLocked;
-  render();
-};
 
 function profile() {
   return {
-    theme: appearance.theme, large: largeText, language, contrast, hands: appearance.hands, editingLocked,
+    theme: appearance.theme, large: largeText, language, contrast, hands: appearance.hands,
     names: [heroName],
     botPace, betLayout, strategy: coachStrategy, mutedLessons: [...mutedLessons], results:importedResults
   };
@@ -1421,10 +1385,9 @@ function saveProfile(changes = {}) {
 }
 
 const backup = settingsUI.backup;
-const legacySchema = {
+const baseSchema = {
   game: 'texas-holdem', languages: Object.keys(copy),
   options: {
-    editingLocked: value => typeof value === 'boolean',
     names: value => Array.isArray(value) && value.length <= 10000 &&
       value.every(name => typeof name === 'string' && Array.from(name).length <= 16),
     strategy: value => strategies.includes(value),
@@ -1435,8 +1398,12 @@ const legacySchema = {
     (!Object.hasOwn(value,'results') || validResults(value.results)) &&
     Number.isSafeInteger(value.hands) && value.hands >= 0
 };
+const schema = { ...baseSchema, options: { ...baseSchema.options, botPace: validPace, betLayout: validBetLayout } };
+// Old backups have an exact set of options. Validate the former table lock
+// before discarding it, including files from before pace and layout options.
+const legacySchema = { ...baseSchema, options: { ...baseSchema.options, editingLocked: value => typeof value === 'boolean' } };
 const paceSchema = { ...legacySchema, options: { ...legacySchema.options, botPace: validPace } };
-const schema = { ...paceSchema, options: { ...paceSchema.options, betLayout: validBetLayout } };
+const layoutSchema = { ...paceSchema, options: { ...paceSchema.options, betLayout: validBetLayout } };
 backup.exportButton.onclick = () => {
   try {
     const current = profile();
@@ -1470,8 +1437,9 @@ backup.file.onchange = async () => {
     if (generation !== importGeneration || !settings.open) return;
     // Older backups use exact option sets from before the layout or pace setting.
     const options = JSON.parse(text)?.configuration?.options;
-    const format = Object.hasOwn(options ?? {}, 'betLayout') ? schema
-      : Object.hasOwn(options ?? {}, 'botPace') ? paceSchema : legacySchema;
+    const format = !Object.hasOwn(options ?? {}, 'editingLocked') ? schema
+      : Object.hasOwn(options, 'betLayout') ? layoutSchema
+      : Object.hasOwn(options, 'botPace') ? paceSchema : legacySchema;
     pendingImport = GamesChestBackup.parse(text, format);
     openImportConfirmation({ opener: backup.importButton, heading: t('restoreTitle'), closeLabel: t('close') });
   } catch {
@@ -1491,7 +1459,7 @@ confirmSettingsImport.addEventListener('close', () => {
     const next = {
       theme: canUseTheme ? preferences.theme : appearance.theme, large: preferences.large,
       language: preferences.language ?? language, contrast: preferences.contrast === true, hands,
-      editingLocked: preferences.editingLocked, names: [preferences.names[0] ?? ''],
+      names: [preferences.names[0] ?? ''],
       botPace: preferences.botPace ?? botPace, betLayout: preferences.betLayout ?? betLayout,
       strategy: preferences.strategy, mutedLessons: preferences.mutedLessons, results
     };
@@ -1501,13 +1469,11 @@ confirmSettingsImport.addEventListener('close', () => {
       largeText = next.large;
       language = next.language;
       contrast = next.contrast;
-      editingLocked = next.editingLocked;
       botPace = next.botPace;
       betLayout = next.betLayout;
       heroName = next.names[0];
       mutedLessons = new Set(next.mutedLessons);
       coachStrategy = next.strategy;
-      lockAvatarEditing.checked = editingLocked;
       refreshInterface();
       applyTextSize();
       render();
@@ -1847,6 +1813,7 @@ function refreshInterface() {
   renderPaceSlider();
   renderBetLayout();
   settingsUI.render(language);
+  renderProfile();
   renderRoomStats();
   applyAppearance();
   refreshHeader();
