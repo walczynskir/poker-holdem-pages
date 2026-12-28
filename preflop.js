@@ -1,7 +1,7 @@
-import { handShape } from './opening-ranges.js?v=0.55.1';
+import { handShape } from './opening-ranges.js?v=0.56.2';
 export { handShape };
 import { blindDefence } from './blind-defence.js?v=0.55.0';
-import { chartCode, explainPrice, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.55.1';
+import { chartCode, explainPrice, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.56.2';
 import { tableBlind } from './engine.js?v=0.55.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.55.0';
@@ -90,12 +90,12 @@ function speculativeCall(view, spot, kind, strategy, equity) {
   const credit = Math.min(1, depth / (2 * needed)) * allowance * (close && !inPosition ? .5 : 1);
   const margin = pending ? .015 * Math.min(playersBehind, 4) + (invested ? .03 : 0) : inPosition ? .015 : .04;
   const threshold = price + margin - credit;
-  if (equity() + credit < price + margin) return { ...fold, threshold };
+  if (equity(threshold) < threshold) return { ...fold, threshold };
   if (strategy === 'exploit' && pending && !opener.limpers?.length) {
     for (const r of view.ranges) {
       if (!r.canReraise) continue;
       const stats = responseRead([r.profile], 'vsOpen');
-      if (stats.enough && stats.raises / stats.total >= .25 && equity() + credit < price + margin + .06) {
+      if (stats.enough && stats.raises / stats.total >= .25 && equity(threshold + .06) < threshold + .06) {
         return { ...fold, threshold:threshold + .06, pressure:{ name:r.name, ...stats } };
       }
     }
@@ -271,7 +271,17 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   const hand = handShape(cards);
   let estimate;
   const trials = level === 1 && !allIn && !short && speculativeKind(hand) && (callers || pending) ? 4096 : 1024;
-  const equity = () => estimate ??= simulate(cards, [], modeled.length, trials, modeled);
+  // A small change in the opener's range can move a marginal call by
+  // less than the sampling error. Refine only close speculative calls.
+  let refined = false;
+  const equity = threshold => {
+    estimate ??= simulate(cards, [], modeled.length, trials, modeled);
+    if (!refined && threshold != null && Math.abs(estimate - threshold) < .01) {
+      estimate = simulate(cards, [], modeled.length, 32768, modeled);
+      refined = true;
+    }
+    return estimate;
+  };
   const choice = plan(view, spot, hand, strategy, equity);
   let why = explainResponse(view, spot, hand, choice, estimate, l);
   const { move, amount, multiple, cheaper, bluff, kind, shallow, pressure, defence } = choice;

@@ -1,4 +1,4 @@
-import { openingHand, chartCode, handShape } from './opening-ranges.js?v=0.55.1';
+import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.56.2';
 import { blindPlan } from './blind-defence.js?v=0.55.0';
 import { readOpener } from './preflop-reads.js?v=0.55.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
@@ -188,13 +188,15 @@ function openPot(view, aggression, premium, random) {
   if (depth <= 8) return openingHand(cards,behind,'short') ? ['raise',legal.max] : ['fold'];
   const read = responseRead(opponents,'vsOpen');
   const roll = random();
-  // Steal more often with a clear path to the blinds. Frequent resistance
-  // takes priority. Against a single blind mix more of the baseline in.
-  const steal = aggression > 0 && behind > 1 && depth >= 20 && roll < .9 && read.style !== 'tight';
+  // With five or more opponents still to act, an aggressive personality
+  // alone cannot justify a speculative steal. Widen only on observed folds.
+  const speculative = behind >= 5 && speculativeSuited(handShape(cards));
+  const steal = !speculative && aggression > 0 && behind > 1 && depth >= 20 && roll < .9 && read.style !== 'tight';
   const position = steal ? Math.max(1, behind - (roll < .55 && behind <= 5 ? 2 : 1)) : behind;
   const adjust = roll < (behind === 1 ? .45 : .85);
   const style = read.style !== 'base' ? read.style
-    : adjust && aggression ? (aggression > 0 ? 'wide' : 'tight') : 'base';
+    : adjust && aggression < 0 ? 'tight'
+    : adjust && aggression > 0 && !speculative ? 'wide' : 'base';
   if (!openingHand(cards,position,style)) return ['fold'];
   // Keep the existing rare traps, even with a chart-approved opening hand.
   if (premium && roll >= .98 + .02 * aggression) return ['call'];

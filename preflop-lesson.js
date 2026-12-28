@@ -1,4 +1,4 @@
-import { chartCode, openingHand } from './opening-ranges.js?v=0.55.1';
+import { chartCode, openingHand, speculativeSuited } from './opening-ranges.js?v=0.56.2';
 export { chartCode };
 import { ranks, suits, tableBlind } from './engine.js?v=0.55.0';
 
@@ -16,6 +16,13 @@ export function compareOpening(view, behind) {
 
 export const rank = value => ranks[value - 2].replace('T', '10');
 const cardsOf = (high, low, suited = false) => [high - 2, low - 2 + (suited && high !== low ? 0 : 13)];
+
+function straightExample(high, low, l) {
+  const first = Math.max(2, Math.min(10, high - 3, low));
+  const straight = Array.from({length:5}, (_,i) => first+i);
+  const flop = straight.filter(r => r !== high && r !== low);
+  return l('straightPath', flop.map(rank).join('–'), straight.map(rank).join('–'));
+}
 
 // Use both hole cards in worked examples. A hypothetical high-card flop
 // must not pair the kicker, make a straight, or give the opponent a set.
@@ -50,10 +57,7 @@ export function handLesson({ high, low, suited }, move, l, kind) {
       + (kind ? ' ' + l('lowerFlush') : '');
   }
   if (high - low <= 4 && (high < 11 || low < 10)) {
-    const first = Math.max(2, Math.min(10, high - 3, low));
-    const straight = Array.from({length:5}, (_,i) => first+i);
-    const flop = straight.filter(r => r !== high && r !== low);
-    return l('straightPath', flop.map(rank).join('–'), straight.map(rank).join('–'))
+    return straightExample(high, low, l)
       + (suited ? ' ' + l('suited') : '');
   }
   if (low >= 10) {
@@ -156,6 +160,22 @@ export function handRisk({ high, low, suited }, l) {
   if (high <= 10 && high - low > 4) return l(suited ? 'lowGap' : 'offGap');
   if (high >= 11 && low < 13) return l('whyKicker', rank(high), rank(low));
   return l('strongerPrice');
+}
+
+// Compare the same top pair with a better kicker. Keep both side cards
+// below our kicker, including on the lowest suited connectors in the chart.
+export function speculativeOpening(hand, behind, l) {
+  const { high, low } = hand;
+  if (behind < 4 || !speculativeSuited(hand) || high - low > 4 ||
+      !openingHand(cardsOf(high,low,true), 4)) return;
+  const flop = [high, low > 7 ? 7 : 3, 2].map(rank).join('–');
+  const kicker = low + 1 === high ? high + 1 : low + 1;
+  const better = [high, kicker].sort((a,b) => b-a).map(rank).join('–');
+  return {
+    draw:straightExample(high, low, l),
+    strength:l('suitedHigh',rank(high)+'–'+rank(low)),
+    risk:l('topPairRisk',flop,better)
+  };
 }
 
 // KQs already has a separate comparison against both weaker and stronger kings.

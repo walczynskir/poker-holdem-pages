@@ -98,7 +98,7 @@ export const messages = {
     "你已有 {0}。小对子可能跟注，平跟会让对手低价补牌。",
   ],
   suitedHigh: [
-    "Z {0} możesz ułożyć strita. Dwie karty tej samej maści dają Ci też szansę na kolor.",
+    "Z {0} w tej samej maści możesz ułożyć strita lub kolor.",
     "Both cards in {0} can help you make a straight. Being suited also makes a flush easier.",
     "Mit {0} in derselben Farbe kannst du beide Karten für eine Straße oder einen Flush nutzen.",
     "Con {0} del mismo palo puedes usar ambas cartas para formar una escalera o un color.",
@@ -108,6 +108,18 @@ export const messages = {
     "مع {0} من النوع نفسه يمكنك استخدام الورقتين معًا لتكوين ستريت أو فلاش.",
     "एक ही सूट के {0} से आप दोनों पत्तों का इस्तेमाल करके स्ट्रेट या फ़्लश बना सकते हैं।",
     "拿到同花色的 {0}，两张底牌都能用来凑顺子或同花。",
+  ],
+  speculativeEntry: [
+    "Przy tylu rywalach trudno wygrać samym podbiciem. Jeśli sprawdzisz za {0}, ktoś może podbić i zmusić Cię do pasu przed flopem.",
+    "With this many players left, a raise is less likely to win the pot outright. If you just call {0}, someone can raise and force you to fold before the flop.",
+    "Bei so vielen Gegnern gewinnst du den Pot seltener direkt mit einer Erhöhung. Zahlst du nur {0}, kann dich eine Erhöhung noch vor dem Flop zum Aussteigen zwingen.",
+    "Con tantos rivales es difícil llevarte el bote con una subida. Si solo pagas {0}, alguien puede subir y obligarte a retirarte antes del flop.",
+    "Avec autant de joueurs, une relance suffit rarement à gagner le pot. Si tu paies juste {0}, une relance peut te forcer à passer avant le flop.",
+    "Con così tanti avversari è difficile vincere subito il piatto con un rilancio. Se ti limiti a vedere per {0}, un rilancio può costringerti a passare prima del flop.",
+    "Коли суперників так багато, важко забрати банк одним підвищенням. Якщо просто зрівняти за {0}, хтось може підвищити ставку й змусити тебе скинути карти ще до флопу.",
+    "مع هذا العدد من المنافسين يصعب الفوز بالمجموع بمجرد رفع الرهان. إذا اكتفيت بدفع {0}، فقد يرفع أحدهم الرهان ويجبرك على الانسحاب قبل الفلوب.",
+    "इतने खिलाड़ियों के रहते सिर्फ़ रेज़ करके पॉट जीतना मुश्किल है। अगर आप सिर्फ़ {0} कॉल करते हैं, तो कोई रेज़ करके आपको फ़्लॉप से पहले ही फ़ोल्ड करने पर मजबूर कर सकता है।",
+    "还有这么多人没行动，单靠加注很难直接拿下底池。如果你只跟注 {0}，后面的人可能加注，迫使你在翻牌前弃牌。",
   ],
   topPairRisk: [
     "Na flopie {0} masz najwyższą parę, ale rywal z {1} prowadzi dzięki wyższej drugiej karcie.",
@@ -434,7 +446,7 @@ export const messages = {
     "在这个位置，表中建议加注的最小对子是 {0}。",
   ],
   buttonChoice: [
-    "Na buttonie po Tobie grają tylko dwaj rywale. Wtedy z tymi kartami tabela podpowiada „{0}”.",
+    "Na buttonie zostają tylko dwaj rywale. Wtedy tabela zaleca „{0}”.",
     "On the button only the two blinds can respond. With the same cards the chart then says “{0}”.",
     "Am Button können nur die beiden Blinds reagieren. Mit denselben Karten empfiehlt die Tabelle dann „{0}“.",
     "En el botón solo pueden responder las dos ciegas. Con las mismas cartas la tabla indica «{0}».",

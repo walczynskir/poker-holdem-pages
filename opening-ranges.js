@@ -13,6 +13,12 @@ export function handShape(cards) {
     suited: Math.floor(cards[0] / 13) === Math.floor(cards[1] / 13) };
 }
 
+// Suited hands below two broadways without an ace rely on improving
+// beyond one pair. Use the actual seat for these speculative opens.
+export function speculativeSuited({ high, low, suited }) {
+  return suited && high < 14 && low < 10 && high > low;
+}
+
 export function openingHand(cards, playersBehind, style = 'base') {
   if (style !== 'short') return opens(chartCode(cards), playersBehind, style);
   const { high, low, suited } = handShape(cards);
@@ -31,16 +37,16 @@ export function openingHand(cards, playersBehind, style = 'base') {
 // only for that particular seat.
 const seats = [
   // behind, additions to baseline, remove against resistance, add against frequent folds
-  [8, 'AA KK QQ JJ TT 99 88 77 AKs AQs AJs ATs A5s A4s KQs KJs KTs QJs QTs JTs J9s T9s 98s AKo AQo',
-      '77 ATs A5s A4s KTs QTs J9s T9s 98s', '66 55 A9s A8s AJo KQo'],
-  [7, '66 A9s K9s Q9s',
-      '66 ATs A9s A4s KTs K9s QTs Q9s J9s 98s', '55 A8s A7s AJo KQo'],
-  [6, '55 A8s KQo T8s',
-      '55 A9s A8s K9s QTs Q9s T8s 98s KQo', '44 A7s A6s A3s A2s 87s AJo'],
-  [5, 'A7s A6s A3s A2s 87s 76s AJo',
-      '55 A7s A6s A3s A2s T8s 87s 76s AJo', '44 33 K8s 97s 65s ATo KJo'],
-  [4, 'K8s 97s 65s 54s ATo KJo QJo',
-      'A6s A2s K8s 97s 65s 54s ATo KJo QJo', '44 33 22 K7s Q8s J8s 86s 75s A9o KTo'],
+  [8, 'AA KK QQ JJ TT 99 88 77 AKs AQs AJs ATs A5s A4s KQs KJs KTs QJs QTs JTs T9s AKo AQo',
+      '77 ATs A5s A4s KTs QTs T9s', '66 55 A9s A8s J9s 98s AJo KQo'],
+  [7, '66 A9s',
+      '66 ATs A9s A4s KTs QTs', '55 A8s A7s K9s Q9s J9s 98s AJo KQo'],
+  [6, '55 A8s KQo',
+      '55 A9s A8s QTs KQo', '44 A7s A6s A3s A2s K9s Q9s J9s T8s 98s 87s AJo'],
+  [5, 'A7s A6s A3s A2s 98s AJo',
+      '55 A7s A6s A3s A2s 98s AJo', '44 33 K9s K8s Q9s J9s T8s 97s 87s 76s 65s ATo KJo'],
+  [4, 'K9s K8s Q9s J9s T8s 97s 87s 76s 65s 54s ATo KJo QJo',
+      'A6s A2s K9s K8s Q9s J9s T8s 97s 87s 76s 65s 54s ATo KJo QJo', '44 33 22 K7s Q8s J8s 86s 75s A9o KTo'],
   [3, '44 33 22 K7s K6s K5s Q8s J8s 86s 75s KTo QTo JTo',
       '33 22 K6s K5s Q8s J8s 86s 75s KTo QTo JTo', 'K4s Q7s J7s T7s 96s 85s 64s A9o A8o K9o Q9o'],
   [2, 'K4s K3s K2s Q7s Q6s Q5s J7s T7s T6s 96s 85s 64s 53s 43s A9o A8o A7o A6o A5o A4o K9o K8o Q9o J9o T9o 98o',
