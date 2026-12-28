@@ -780,6 +780,13 @@ function chipStacks(amount, mixed = false) {
 const felt = tableStage.querySelector('.table');
 const motion = GamesChestCardMotion.mount(tableStage);
 const potChips = $('pot-chips');
+// Let the two inner bets follow the seats until they reach the actual
+// label group. Its width depends on the language, blinds and current pot.
+// Use layout pixels so a manually rotated table has the same coordinates.
+const roundSize = new ResizeObserver(([entry]) => {
+  $('wagers').style.setProperty('--round-half', entry.contentRect.width / 2 + 'px');
+});
+roundSize.observe(felt.querySelector('.round'));
 
 function renderPot(table) {
   const amount = pot(table);

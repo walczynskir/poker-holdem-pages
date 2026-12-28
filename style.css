@@ -155,14 +155,27 @@ a{color:var(--accent)}
   padding-bottom:var(--lane);
 }
 .round {justify-content:center;flex-wrap:wrap;gap:0 .65rem;font-weight:700;line-height:1.2;min-height:var(--lane)}
+.four-across .round {
+  width:max-content;margin-inline:auto;justify-self:center;white-space:nowrap;
+  display:grid;grid-template-columns:auto auto;line-height:1.05;align-content:center;
+}
+.four-across #pot {grid-area:1/2/3/3}
+.four-across #street {grid-area:1/1}
+.four-across #table-blinds {grid-area:2/1}
 .table:has(.seat[data-position="north"]) .round {
-  display:grid;grid-template-columns:1fr calc(var(--chip-size)*2.5) 1fr;
+  display:grid;grid-template-columns:minmax(0,1fr) calc(var(--chip-type)*3.9) minmax(0,1fr);
   gap:0 6px;line-height:1.05;justify-items:center;
 }
 .table:has(.seat[data-position="north"]) #street {grid-area:1/1;align-self:end}
 .table:has(.seat[data-position="north"]) #table-blinds {grid-area:2/1;align-self:start}
-.table:has(.seat[data-position="north"]) #pot {grid-area:1/3/3/4;justify-self:center}
-#wagers {position:absolute;inset:0;pointer-events:none}
+.table:has(.seat[data-position="north"]) #pot {grid-area:1/3/3/4;justify-self:safe center}
+#wagers {
+  position:absolute;inset:0;pointer-events:none;
+  /* The four upper seats sit at 12.5%, 37.5%, 62.5% and 87.5% of
+     the felt. Reserve room for three chip stacks or a five-digit bet. */
+  --clearance:max(1.2 * var(--chip-size),2 * var(--chip-type));
+  --inner:min(25%,50% - var(--round-half, 25%) - var(--clearance) - 6px);
+}
 .wager {
   position:absolute;left:var(--x);top:calc(var(--lane)/2);transform:translate(-50%,-50%);
   display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -171,16 +184,20 @@ a{color:var(--accent)}
 .wager[data-position="northwest"] {--x:-8%}
 .wager[data-position="southwest"] {--x:4%}
 .wager[data-position="northeast"] {--x:108%}
+/* At a three-seat top rail the centre bet splits the round and pot.
+   Keep the outer bets clear of both, even for long localized amounts. */
+.table:has(.seat[data-position="north"]) .wager[data-position="northeast"] {--x:112%}
+.table:has(.seat[data-position="north"]) .wager[data-position="northwest"] {--x:-12%}
 .wager[data-position="southeast"] {--x:96%}
 .four-across .wager[data-position="northwest"] {--x:-23%}
 .four-across .wager[data-position="northeast"] {--x:123%}
-.wager[data-position="north-west"] {--x:clamp(5%,50% - 196px,18%)}
-.wager[data-position="north-east"] {--x:clamp(82%,50% + 196px,95%)}
+.wager[data-position="north-west"] {--x:var(--inner)}
+.wager[data-position="north-east"] {--x:calc(100% - var(--inner))}
 .wager[data-position="north"],.wager[data-position="south"] {--x:50%}
 .wager[data-position^="south"] {top:calc(100% - var(--lane)/2)}
 .wager:is([data-position="west"],[data-position="east"]) {
   top:50%;
-  --chip-size:min(var(--side-space)*.39,22px);
+  --chip-size:min(var(--side-space)*.37,22px);
 }
 .wager[data-position="west"] {--x:calc(var(--side-space) / 2)}
 .wager[data-position="east"] {--x:calc(100% - var(--side-space) / 2)}
@@ -491,6 +508,7 @@ html[data-large-text] .table-only {--control-type:clamp(13px,2.1cqw,21px)}
   width:96%;padding:1px 2px;
   font-size:clamp(11px,1.58cqw,16px);
 }
+html[data-large-text] :is(.table-only,.sizing) .seat {font-size:clamp(14px,min(1.9vw,4.65cqh),18px)}
 :is(.table-only,.sizing) .table-portrait {border-radius:min(.7cqw,8px)}
 :is(.table-only,.sizing) .seat[data-position^="north"] {top:.55cqh}
 :is(.table-only,.sizing) .four-across .seat[data-position="northwest"] {left:2cqw}
@@ -520,13 +538,13 @@ html[data-large-text] .table-only {--control-type:clamp(13px,2.1cqw,21px)}
 }
 :is(.table-only,.sizing) .round {align-self:end;font-size:clamp(12px,1.94cqw,19px);margin:0;gap:0 min(1.15cqw,12px)}
 :is(.table-only,.sizing) .community {width:102.4%;margin-left:-1.2%}
-:is(.table-only,.sizing) .wager {top:calc((48cqh - min(var(--board-size), (51.2cqw - 16px - 2 * var(--side-space))/5) * 1.48)/4)}
+:is(.table-only,.sizing) .wager[data-position^="north"] {top:calc(var(--lane)/2 + 2px)}
 :is(.table-only,.sizing) .wager[data-position^="south"] {top:calc(100% - var(--lane)/2)}
 :is(.table-only,.sizing) .wager:is([data-position="west"],[data-position="east"]) {top:50%}
 :is(.table-only,.sizing) .wager[data-position="west"] {--x:calc(var(--side-space)/2 - 1.2%)}
 :is(.table-only,.sizing) .wager[data-position="east"] {--x:calc(101.2% - var(--side-space)/2)}
-:is(.table-only,.sizing) .four-across .wager[data-position="northwest"] {--x:-20%}
-:is(.table-only,.sizing) .four-across .wager[data-position="northeast"] {--x:120%}
+:is(.table-only,.sizing) .four-across .wager[data-position="northwest"] {--x:-21%}
+:is(.table-only,.sizing) .four-across .wager[data-position="northeast"] {--x:121%}
 :is(.table-only,.sizing) .wager[data-position="southwest"] {--x:8%}
 :is(.table-only,.sizing) .wager[data-position="southeast"] {--x:92%}
 @container (height < 350px) or (width < 820px) {
@@ -784,6 +802,15 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
   --drawer-gold:#ffec63;--danger-bg:#58061a;--submit-bg:#005d3f;--muted-bet:white;--rail:white;
 }
 
+@container (width < 900px) {
+  #table-stage:not(.sizing,.table-only) .round {font-size:clamp(11px,1.9cqw,14px);gap:0 4px;line-height:1.05}
+  #table-stage:not(.sizing,.table-only) #pot {padding-inline:4px;gap:3px}
+  #table-stage:not(.sizing,.table-only) .center {--chip-type:11px;--chip-size:13px}
+}
+@container (width < 650px) {
+  #table-stage:not(.sizing,.table-only) .wager[data-position^="north"] {top:8px}
+  .table:has(.seat[data-position="north"]) #pot-chips {--chip-size:10px}
+}
 /* The narrow felt uses smaller fans and keeps a separate line above
    the round for the bets of the players along the top edge. */
 #table-stage.sizing[data-bet-layout="beside"] .seat {--rival-size:min(3.9dvmax,10.6cqh,53px)}
@@ -801,7 +828,7 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
     --gc-player-avatar-size:27px;font-size:12px;
   }
   #table-stage .table .hero .stake {bottom:-5px}
-  #table-stage .table .center {--side-space:37px;--chip-type:10px;--chip-size:12px}
+  #table-stage .table .center {--side-space:44px;--chip-type:10px;--chip-size:12px}
   #table-stage .table .round {font-size:11px;gap:3px;min-height:26px;margin-bottom:1px}
   #table-stage .table .seat .stake {
     max-width:calc(100% + 1.15 * var(--rival-size));text-overflow:ellipsis;
@@ -810,8 +837,15 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
   #table-stage .table .seat[data-position^="south"] {top:-11cqh}
   #table-stage .table .seat[data-position="southwest"] {right:7.8cqw}
   #table-stage .table .seat[data-position="southeast"] {left:7.8cqw}
-  #table-stage .table .wager[data-position^="north"] {top:11px}
-  #table-stage .table .wager[data-position^="south"] {top:calc(100% - 24px)}
+  #table-stage:is(.table-only,.sizing) .table .wager[data-position^="north"] {top:11px}
+  #table-stage:is(.table-only,.sizing) #wagers {--inner:25%}
+  #table-stage:is(.table-only,.sizing) .table .round {
+    display:flex;flex-wrap:nowrap;width:100%;margin-inline:0;align-items:center;
+  }
+  #table-stage:not(.sizing,.table-only) .seat:is([data-position="west"],[data-position="east"]) .poker-badges {
+    inset-inline-start:10px;inset-inline-end:auto;
+  }
+  #table-stage:is(.table-only,.sizing) .table .wager[data-position^="south"] {top:calc(100% - 24px)}
   #table-stage .table .seat {width:94%}
   #table-stage .table .poker-badges {top:-7px;inset-inline-start:auto;inset-inline-end:3px}
   #table-stage .table .badge {font-size:9px}
@@ -819,7 +853,7 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
 @container (width < 470px) {
   #table-stage .table .seat {grid-template-columns:24px minmax(0,1fr) 8cqw}
   #table-stage .table .round {font-size:10px}
-  #table-stage .table:has(.seat[data-position="north"]) .round {display:flex}
+  #table-stage:is(.table-only,.sizing) #pot-chips {--chip-size:9px}
 }
 /* Keep right-side bets visible beside the panel. When the rail is too
    narrow, use the lower lane, ordered clockwise from the covered seats.
@@ -843,6 +877,11 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
   }
 }
 
+@container (width < 640px) {
+  .sizing[data-bet-layout="overlay"]:has(#bet-resume[hidden]):not(:has(.looking)) #wagers {
+    gap:3px;--chip-type:10px;--chip-size:12px;
+  }
+}
 .sizing[data-bet-layout="overlay"] .table:has(.seat[data-position="north"]) #pot {justify-self:start}
 @container (width < 700px) {
   .sizing[data-bet-layout="overlay"] .table:has(.seat[data-position="north"]) #pot {
@@ -857,7 +896,7 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
 .regular-face {display:block;width:100%;height:100%;border-radius:inherit;background:url("regulars.jpg") no-repeat}
 #seat-change {
   position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);
-  width:max-content;max-width:90%;padding:.4em .8em;border-radius:.6em;
+  width:max-content;max-width:calc(100% - 2 * var(--side-space));padding:.4em .8em;border-radius:.6em;
   color:#fff;background:#0b211ff5;border:1px solid #e4c885;
   text-align:center;pointer-events:none;overflow-wrap:anywhere;line-height:1.35;
 }
