@@ -1,8 +1,8 @@
 {
   "format": 1,
   "package": "@games-chest/ui",
-  "version": "1.37.0",
-  "revision": "abdfc60cf85ac5f8f4046e68166b4866795a23f0",
+  "version": "1.37.1",
+  "revision": "77213d259ff5c6981fbcf211894c5f3cf588691c",
   "game": "poker",
   "modules": [
     "backup",
@@ -145,7 +145,7 @@
     "game-toolbar.js": "a9e76d13d8630575902b7c3ba08284f1faf0b7c2398e241e9e11e99964a278e7",
     "contrast-control.css": "e94b022a57d9235064b7b4f5bd96aef7499acc1e5d811b8e0f98aed4a35c3c63",
     "level-slider.css": "cb135d5e4a11c61ceecebc84779cd3b2c18da67db85f93395f8c0ebafe8905f0",
-    "level-slider.js": "1e62fb3bedc27374510fddddec4940d05aab6bcd97afbd3004bef7c85552bb46",
+    "level-slider.js": "30d50e9c43eb06651ec5f419ccec045dca622f5c72a0ec562e75ee319e7c2876",
     "new-game-dialog.css": "c75ff3516b77fd93ecf2c71146b4952aaeb2a3d437390939779b2d2a9a4c00f7",
     "new-game-dialog.js": "b7dd3aa810db2a5d24466606dad7c308a165a26c23c2e5503314425bf91a034d",
     "dialog-buttons.css": "664ea13680bf2cee35327d862855db61cbbcbe5b6a18af9533d238e35cbe9368",

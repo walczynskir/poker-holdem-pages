@@ -1,4 +1,43 @@
 (() => {
+  // The native range can emit input before a vertical pan starts. WebKit
+  // can also send pointercancel on a tap, so follow the original touch.
+  function guardTouch(input) {
+    let touch;
+    function finish(commit) {
+      const pending = touch?.pending;
+      touch = undefined;
+      if (commit && pending !== undefined && pending !== input.value) {
+        input.value = pending;
+        input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      }
+    }
+    input.addEventListener('touchstart', event => {
+      const point = event.changedTouches[0];
+      touch = { x: point.clientX, y: point.clientY, value: input.value, scrolling: event.touches.length > 1 };
+    }, { passive: true });
+    input.addEventListener('input', event => {
+      if (!touch) return;
+      event.stopImmediatePropagation();
+      touch.pending = input.value;
+      input.value = touch.value;
+    }, true);
+    function track(event) {
+      if (!touch || touch.scrolling) return;
+      const point = event.changedTouches[0];
+      const dx = Math.abs(point.clientX - touch.x);
+      const dy = Math.abs(point.clientY - touch.y);
+      if (Math.max(dx, dy) < 8) return;
+      if (dx > dy) finish(true);
+      else touch.scrolling = true;
+    }
+    input.addEventListener('touchmove', track, { passive: true });
+    input.addEventListener('touchend', event => {
+      track(event);
+      if (!event.targetTouches.length) finish(!touch?.scrolling);
+    });
+    input.addEventListener('touchcancel', () => finish(false));
+  }
+
   // Native positions start at min. Games only read and write their own IDs.
   function mount(root, { id, min = 1, outputId = id + '-value' }) {
     const doc = root.ownerDocument;
@@ -52,6 +91,7 @@
       track.style.setProperty('--gc-level-progress', (100 * index / (levels.length - 1)) + '%');
       Array.from(track.children).forEach((tick, i) => tick.toggleAttribute('data-filled', i <= index));
     }
+    guardTouch(input);
     input.addEventListener('input', update);
     function set(options) {
       const { levels: choices, value, help, helpLabel } = options;
