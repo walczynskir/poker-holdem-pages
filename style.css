@@ -23,6 +23,11 @@ a{color:var(--accent)}
 .table-option-heading { display:flex; align-items:center; gap:10px; }
 .table-option-heading > :first-child { flex:1; min-inline-size:0; }
 .table-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-block-start:4px; }
+#rotation-mode { grid-template-columns:repeat(3,minmax(0,1fr)); overflow-wrap:anywhere; }
+#vacancy-note { margin-block-start:.4em; }
+@media (max-width:480px) {
+  #rotation-mode { grid-template-columns:1fr; }
+}
 .table-choices label { position:relative; cursor:pointer; }
 .table-choices label > span {
   display:grid; align-content:center; text-align:center; padding:6px 4px;

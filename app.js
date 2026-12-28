@@ -1,10 +1,10 @@
-import { mountResults, playerWallet } from './results-view.js?v=0.49.0';
+import { mountResults, playerWallet } from './results-view.js?v=0.51.0';
 import { mergeResults, validResults } from './results.js?v=0.45.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.35.0-2e72a23fcfcb';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.35.0-2e72a23fcfcb';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.35.0-2e72a23fcfcb';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.35.0-2e72a23fcfcb';
-import { copy, languageNames, rules } from './strings.js?v=0.48.0';
+import { copy, languageNames, rules } from './strings.js?v=0.51.0';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.35.0-2e72a23fcfcb';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.35.0-2e72a23fcfcb';
 import { act, actions, botView, buyIn, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.49.0';
@@ -12,10 +12,10 @@ import { betScale, betSizes } from './bet-sizes.js?v=0.49.0';
 import { chooseMove } from './bot.js?v=0.49.0';
 import { lesson as message } from './lessons.js?v=0.50.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.50.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.50.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.50.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.51.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.51.0';
 
-import { bankroll, entry, regular, rotations, nextRoomHand, openRoom } from './room.js?v=0.49.0';
+import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.51.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -82,6 +82,7 @@ const tableSeats = [
   ['southwest', 'west', 'northwest', 'north', 'northeast', 'east', 'southeast'],
   ['southwest', 'west', 'northwest', 'north-west', 'north-east', 'northeast', 'east', 'southeast']
 ];
+const seatPosition = (table, seat) => tableSeats[capacity(table)-2][place(table,seat)-1];
 let game = openRoom();
 const playerId = seat => game.players[seat]?.id ?? seat;
 const defaultName = id => id === 0 ? t('you') : game.room?.members.find(m=>m.id===id)?.name ?? game.room?.retired.find(m=>m.id===id)?.name ?? 'Bot ' + id;
@@ -300,9 +301,11 @@ function renderRoomStats() {
     row.append(make('bdi','',name(seat)),description);
     host.append(row);
   }
-  for (const c of game.changes ?? []) host.append(make('p','',
-    t('leftTable')+' · '+c.name+' ('+number(c.stack)+') · '+
-    t('joins')+' · '+name(c.seat)+' ('+number(c.buy)+')'));
+  for (const change of game.changes ?? []) {
+    const row = make('p','');
+    row.append(...changeLabels(change));
+    host.append(row);
+  }
 }
 
 function portraitContent(portrait,id,guest) {
@@ -362,7 +365,7 @@ function seatPanel(seat, table) {
   const player = table.players[seat];
   const node = make('div', seat ? 'seat' : 'hero');
   node.dataset.seat = seat;
-  if (seat) node.dataset.position = tableSeats[table.players.length - 2][seat - 1];
+  if (seat) node.dataset.position = seatPosition(table, seat);
   node.classList.toggle('folded', player.folded);
   const won = table.street === 'done' && table.payouts.some(payout => payout.seat === seat && !payout.returned);
   node.classList.toggle('winner', won);
@@ -487,6 +490,12 @@ function renderTableLesson(view, advice) {
     $('table-lesson-title').append(' · ', make('bdi', '', seatCode(0) === 'HJ' ? 'Hijack (HJ)' : seatCode(0)));
     context.textContent = spot?.context ?? (view.unopened ? l('only') : chartHistory(view));
     options.textContent = spot?.position ?? '';
+    // A shorter table widens the first-in range only if fewer seats
+    // can respond. The same cutoff still has three players behind.
+    if (view.unopened && game.preflopActions?.length===0 && capacity(game)-game.players.length>=2 &&
+        view.playersBehind===game.players.length-1) {
+      context.append(' ', t('shortTable').replace('{0}',number(game.players.length)).replace('{1}',number(capacity(game))));
+    }
   } else if (legal.call) {
     const total = view.pot + legal.call;
     context.textContent = l('price', legal.call, view.pot, total) + ' '
@@ -818,12 +827,11 @@ function renderWagers(table, showBets) {
     layer.replaceChildren();
     return;
   }
-  const positions = tableSeats[table.players.length - 2];
   const pending = new Map(Array.from(layer.children, node => [node.dataset.position, node]));
   table.players.forEach(({ bet }, seat) => {
     // Folded players' chips stay committed until this street closes.
     if (!bet) return;
-    const position = seat ? positions[seat - 1] : 'south';
+    const position = seat ? seatPosition(table, seat) : 'south';
     const wager = pending.get(position) ?? make('div', 'wager');
     pending.delete(position);
     wager.dataset.position = position;
@@ -842,7 +850,7 @@ function renderWagers(table, showBets) {
 }
 
 function renderSeats(table, showBets = table.street !== 'done') {
-  $('opponents').closest('.table').classList.toggle('four-across', table.players.length === 9);
+  $('opponents').closest('.table').classList.toggle('four-across', capacity(table) === 9);
   const focusedAvatar = document.activeElement?.closest('.table .table-portrait');
   $('opponents').replaceChildren(...table.players.slice(1).map((_, index) => seatPanel(index + 1, table)));
   $('hero').replaceChildren(seatPanel(0, table));
@@ -964,7 +972,7 @@ function submit(type, amount) {
   if (game.street !== previousStreet) {
     const counts = [previousCount];
     if (game.showdown) counts.push(...[3, 4, 5].filter(count => count > previousCount));
-    handTransition = { counts, previousCount, table: { players, street: previousStreet, turn: null,
+    handTransition = { counts, previousCount, table: { players, capacity:capacity(game), street: previousStreet, turn: null,
       dealer: game.dealer, small: game.small, big: game.big } };
   }
   save();
@@ -1573,23 +1581,34 @@ $('chip-choices').addEventListener('change', previewStakes);
 function chipChoice() {
   return $('reset-chips').checked ? 'fixed' : $('standard-chips').checked;
 }
+function changeLabels({seat,name:original,stack,buy}) {
+  const labels = [];
+  if (original) {
+    const departed = make('span','',t('leftTable')+' ');
+    departed.append(make('bdi','',original),' · '+number(stack));
+    labels.push(departed);
+  }
+  if (buy != null) {
+    const joined = make('strong','',t('joins')+' ');
+    joined.append(make('bdi','',name(seat)),' · '+number(buy));
+    if (labels.length) labels.push(' ');
+    labels.push(joined);
+  }
+  return labels;
+}
 let changeTimer;
 function notifyChanges() {
   clearTimeout(changeTimer);
   const notice = $('seat-change');
   notice.hidden = true;
   if (!game.changes.length || game.street!=='preflop') return;
-  const {seat,name:original,stack,buy} = game.changes[0];
   notice.dir = document.dir;
-  const departed = make('span','',t('leftTable')+' ');
-  const joined = make('strong','',t('joins')+' ');
-  departed.append(make('bdi','',original),' · '+number(stack));
-  joined.append(make('bdi','',name(seat)),' · '+number(buy));
-  notice.replaceChildren(departed,joined);
+  notice.replaceChildren(...changeLabels(game.changes[0]));
   if (game.changes.length>1) notice.append(' (+' + number(game.changes.length-1) + ')');
   notice.hidden = false;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for (const change of game.changes) {
+      if (change.buy == null) continue;
       document.querySelector('.seat[data-seat="'+change.seat+'"] .table-portrait')?.animate(
         [{ opacity:0,transform:'translateY(-5px)' },{ opacity:1,transform:'none' }], 450);
     }
@@ -1608,15 +1627,24 @@ function commitDeal(next) {
   render();
   notifyChanges();
 }
-function replaceTable(count, choice=false, blind=game.bigBlind, rotation=game.room?.rotation ?? 'natural') {
+function replaceTable(count, choice=false, blind=game.bigBlind, rotation=tableOptions(game.room)) {
   commitDeal(openRoom(game,count,blind,rotation,choice));
 }
+const rotationMode = () => $('rotation-mode').querySelector(':checked').value;
+function previewRotation() {
+  $('rotation').hidden = rotationMode()==='off';
+  $('vacancy-note').hidden = rotationMode()!=='dynamic';
+}
+$('rotation-mode').addEventListener('change', previewRotation);
 function showNewTable(opener) {
   clearTimeout(timer);
+  const {rotation,speed} = tableOptions(game.room);
+  for (const option of $('rotation-mode').querySelectorAll('input')) option.checked = option.value===rotation;
   rotationSlider.set({
-    value: game.room?.rotation ?? 'natural', label: make('strong','',t('rotation')),
-    levels: rotations.map(value=>({value,label:t(value)})), help:t('rotationHelp'), helpLabel:t('help')
+    value:speed, label:make('strong','',t('rotationSpeed')),
+    levels:speeds.map(value=>({value,label:t(value)})), help:t('speedHelp'), helpLabel:t('help')
   });
+  previewRotation();
   const committed = game.players[0].total;
   $('reset-warning').hidden = !handStarted(game);
   $('reset-warning').textContent = t('warning') + (committed ? ' ' + l('leavePot', number(committed)) : '');
@@ -1627,7 +1655,7 @@ function showNewTable(opener) {
   });
   previewStakes();
   seatSlider.set({
-    value: game.players.length, label: make('strong', '', t('players')), help: t('playerHelp'), helpLabel: t('help'),
+    value: capacity(game), label: make('strong', '', t('players')), help: t('playerHelp'), helpLabel: t('help'),
     levels: Array.from({ length: 8 }, (_, index) => {
       const value = index + 2;
       return { value, label: new Intl.NumberFormat(language).format(value) };
@@ -1639,12 +1667,13 @@ function showNewTable(opener) {
 }
 const refreshNewTable = GamesChestNewGame.mount($('new-game-controls'), {
   startId: 'new-game', optionsId: 'new-options', dialog: newTableDialog,
-  onStart: opener => confirmNewTable() ? showNewTable(opener) : replaceTable(game.players.length),
+  onStart: opener => confirmNewTable() ? showNewTable(opener) : replaceTable(capacity(game)),
   onOptions: showNewTable,
 });
 const refreshToolbar = GamesChestToolbar.mount(toolbar);
 newTableDialog.addEventListener('close', () => {
-  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, chipChoice(), stakeSlider.value, rotationSlider.value);
+  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, chipChoice(), stakeSlider.value,
+    {rotation:rotationMode(),speed:rotationSlider.value});
   else render();
 });
 const coachDialog = $('coach-dialog');
@@ -1825,7 +1854,7 @@ $('contrast').addEventListener('click', () => {
 refreshInterface();
 save();
 render();
-import('./welcome-content.js').then(promptForAnalytics);
+import('./welcome-content.js?v=0.51.0').then(promptForAnalytics);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Pamięć offline jest niedostępna.', error));

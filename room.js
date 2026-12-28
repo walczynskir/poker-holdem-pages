@@ -2,7 +2,19 @@ import { beginResults, finishResults } from './results.js?v=0.45.0';
 import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.49.0';
 
 export const initialBank = 10000;
-export const rotations = ['off', 'slow', 'natural', 'fast'];
+export const speeds = ['slow', 'natural', 'fast'];
+// Prior releases stored the continuous rotation speed in room.rotation.
+export function tableOptions(room) {
+  const legacy = speeds.includes(room?.rotation);
+  return {
+    rotation:legacy ? 'continuous' : room?.rotation ?? 'continuous',
+    speed:legacy ? room.rotation : room?.speed ?? 'natural'
+  };
+}
+
+export const capacity = game => game.capacity ?? game.players.length;
+export const place = (game,seat) => game.players[seat].place ?? seat;
+
 const pace = {off:0, slow:.45, natural:1, fast:2.4};
 const names = ('Marco Lina Erik Anna Leon Rina Hugo Mei Nico Rose Jun Eva Oscar Mia Ali Vera ' +
   'Ken Leila Leo Ines Wei Hana Max Zola Raul Ada Jin Asha Jack Liv Luis Yuki ' +
@@ -30,7 +42,7 @@ function pool(rng) {
     player.style = styles[i%3];
     return player;
   });
-  return {members,serial:56,retired:[],rotation:'natural',reserve:initialBank};
+  return {members,serial:56,retired:[],reserve:initialBank};
 }
 
 export function bankroll(game) {
@@ -132,18 +144,39 @@ function departure(m, stack, loss, rotation, rng) {
   return null;
 }
 
+// Only previously vacant seats can fill this hand. At sparse tables
+// arrival chances increase. Never leave the human playing alone.
+function arrivals(gaps, vacated, seats, rng) {
+  const open = gaps.filter(i=>!vacated.has(i));
+  const chance = .155 + .135 * (gaps.length / seats) ** 2;
+  const joining = open.filter(()=>rng() < chance);
+  if (!joining.length && gaps.length===seats) joining.push(pick(open.length ? open : gaps,rng));
+  return joining;
+}
+
 // A single transaction between hands. All chips on the felt belong to
 // game.players. Only uncommitted reserves are stored in the room.
-function seatPlayers(previous, count, blind, rotation, standard, continuing, rng) {
+function seatPlayers(previous, count, blind, {rotation,speed}, standard, continuing, rng) {
   const old = previous && structuredClone(previous);
   const room = old?.room ?? pool(rng);
   if (old && !old.room) migrate(old,room);
   room.rotation = rotation;
+  room.speed = speed;
+  const dynamic = rotation==='dynamic' && continuing;
+  const rate = rotation==='off' ? 'off' : speed;
   const {chips,left} = entry(old,blind,standard);
   room.reserve = left;
   const line = Array(count-1).fill(null);
   const excluded = new Set();
   const changes = [];
+  const vacated = new Set();
+  // Sometimes several people take a break together.
+  const breaks = new Set();
+  if (dynamic && old.players.length>3 && rng()<.045*pace[rate]) {
+    const seats = old.players.slice(1).map((_,i)=>i+1);
+    const n = Math.min(seats.length-1, 2+Math.floor(rng()*3));
+    while (breaks.size<n) breaks.add(seats.splice(Math.floor(rng()*seats.length),1)[0]);
+  }
   if (old) {
     const stacks = abandonedStacks(old);
     if (handStarted(old)) finishResults(old,stacks);
@@ -158,17 +191,22 @@ function seatPlayers(previous, count, blind, rotation, standard, continuing, rng
         m.session.age++;
       }
       const payout = old.payouts.filter(a=>a.seat===i).reduce((sum,a)=>sum+a.amount,0);
-      const why = continuing ? departure(m,stack,p.total-payout,rotation,rng) : 'table';
+      const slot = place(old,i)-1;
+      const why = continuing ? departure(m,stack,p.total-payout,rate,rng) ||
+        (breaks.has(i) ? 'break' : null) : 'table';
       if (continuing && !stack && rotation==='off' && m.reserve) {
         const rebuy = Math.min(m.reserve,100*blind);
         m.reserve -= rebuy;
         m.session = {...m.session,age:0,start:rebuy};
-        line[i-1] = {m,stack:rebuy};
-      } else if (!why) line[i-1] = {m,stack};
+        line[slot] = {m,stack:rebuy};
+      } else if (!why) line[slot] = {m,stack};
       else {
         m.reserve += stack;
         delete m.session;
-        if (continuing) changes.push({seat:i,id:m.id,name:m.name,stack,why});
+        if (continuing) {
+          changes.push({place:slot+1,id:m.id,name:m.name,stack,why});
+          vacated.add(slot);
+        }
         if (!m.reserve) retire(room,m,rng);
       }
       excluded.add(m.id);
@@ -176,29 +214,51 @@ function seatPlayers(previous, count, blind, rotation, standard, continuing, rng
   }
   const risk = line.some(slot=>slot?.m.style==='aggressive');
   const gaps = line.flatMap((s,i)=>s ? [] : [i]);
-  const boldSeat = gaps.length && !risk ? pick(gaps,rng) : -1;
-  for (const i of gaps) {
+  const joining = dynamic ? arrivals(gaps,vacated,line.length,rng) : gaps;
+  const boldSeat = joining.length && !risk ? pick(joining,rng) : -1;
+  for (const i of joining) {
     line[i] = arrival(room,excluded,blind,i===boldSeat,rng);
     excluded.add(line[i].m.id);
   }
+
+  // The engine deals clockwise to a dense list. Physical places stay
+  // fixed even when the previous dealer leaves or a lower seat fills.
+  const places = [0,...line.flatMap((slot,i)=>slot ? [i+1] : [])];
+  const occupied = line.filter(Boolean);
   const players = [{stack:chips,profile:old?.players[0].profile,reads:old?.players[0].reads},
-    ...line.map(({m,stack})=>({stack,profile:m.profile,reads:m.reads}))];
-  const game = deal(count,{players,bigBlind:blind,botStyles:line.map(({m})=>m.style),
-    hand:continuing?old.hand:0,dealer:continuing?old.dealer:-1},rng);
+    ...occupied.map(({m,stack})=>({stack,profile:m.profile,reads:m.reads}))];
+  const button = continuing ? place(old,old.dealer) : -1;
+  const dealer = places.findLastIndex(i=>i<=button);
+  const game = deal(players.length,{players,bigBlind:blind,botStyles:occupied.map(({m})=>m.style),
+    hand:continuing?old.hand:0,dealer},rng);
   game.room = room;
-  game.players.forEach((p,i)=>{ p.id = i ? line[i-1].m.id : 0; });
+  game.capacity = count;
+  game.players.forEach((p,i)=>{
+    p.id = i ? occupied[i-1].m.id : 0;
+    p.place = places[i];
+  });
   beginResults(game,old?.results);
-  game.changes = changes.map(change=>({...change,buy:line[change.seat-1].stack}));
+  if (continuing) for (const i of joining) {
+    const change = changes.find(c=>c.place===i+1);
+    const joined = {place:i+1,seat:places.indexOf(i+1),buy:line[i].stack};
+    if (change) Object.assign(change,joined);
+    else changes.push(joined);
+  }
+  game.changes = changes;
   return game;
 }
 
 export function openRoom(previous=null, count=6, blind=bigBlind,
-    rotation=previous?.room?.rotation ?? 'natural', standard=false, rng=Math.random) {
-  if (!stakes.includes(blind) || !rotations.includes(rotation)) throw new RangeError('Table options');
-  return seatPlayers(previous,count,blind,rotation,standard,false,rng);
+    selection=tableOptions(previous?.room), standard=false, rng=Math.random) {
+  const options = tableOptions(typeof selection==='string' ? {rotation:selection} : selection);
+  if (!stakes.includes(blind) || !['off','continuous','dynamic'].includes(options.rotation) ||
+      !speeds.includes(options.speed) || !Number.isInteger(count) || count<2 || count>9) {
+    throw new RangeError('Table options');
+  }
+  return seatPlayers(previous,count,blind,options,standard,false,rng);
 }
 
 export function nextRoomHand(game,rng=Math.random) {
   if (game.street!=='done' || !bankroll(game).total) throw new Error('Choose a new table');
-  return seatPlayers(game,game.players.length,game.bigBlind,game.room?.rotation ?? 'natural',false,true,rng);
+  return seatPlayers(game,capacity(game),game.bigBlind,tableOptions(game.room),false,true,rng);
 }
