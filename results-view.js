@@ -110,6 +110,9 @@ export function mountResults(dialog, ui) {
       const chart=make('section','result-chart');
       panel.append(chart);
       if (personal) chart.append(make('div','result-wallet',wallet));
+      const seat=source ? -1 : current.indexOf(id);
+      const observations=seat>0 ? ui.statsText(seat) : '';
+      if (observations) chart.append(make('div','player-observations',observations));
       if (!series) {
         chart.append(make('p','',t('emptyResults')));
         return;

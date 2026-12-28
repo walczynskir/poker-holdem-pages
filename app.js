@@ -1,11 +1,11 @@
-import { mountResults } from './results-view.js?v=0.45.0';
+import { mountResults } from './results-view.js?v=0.46.0';
 import { mergeResults, validResults } from './results.js?v=0.45.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.35.0-2e72a23fcfcb';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.35.0-2e72a23fcfcb';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.35.0-2e72a23fcfcb';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.35.0-2e72a23fcfcb';
-import { copy, languageNames, rules } from './strings.js?v=0.45.2';
-import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.35.0-2e72a23fcfcb';
+import { copy, languageNames, rules } from './strings.js?v=0.46.0';
+import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.35.0-2e72a23fcfcb';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.35.0-2e72a23fcfcb';
 import { act, actions, botView, buyIn, handStarted, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.45.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.45.0';
@@ -86,9 +86,11 @@ let game = openRoom();
 const playerId = seat => game.players[seat]?.id ?? seat;
 const defaultName = id => id === 0 ? t('you') : game.room?.members.find(m=>m.id===id)?.name ?? game.room?.retired.find(m=>m.id===id)?.name ?? 'Bot ' + id;
 const namesKey = key + '.names';
-let names = [];
-try { names = storedProfile?.names ?? JSON.parse(localStorage.getItem(namesKey)) ?? []; } catch {}
-const playerName = id => names[id] || defaultName(id);
+// Older profiles and backups allowed seat aliases. Only the human owns a
+// nickname. Regulars keep their room identity, including after retirement.
+let heroName = '';
+try { heroName = (storedProfile?.names ?? JSON.parse(localStorage.getItem(namesKey)))?.[0] ?? ''; } catch {}
+const playerName = id => id===0 && heroName ? heroName : defaultName(id);
 const name = seat => playerName(playerId(seat));
 const editingKey = key + '.avatar-editing-locked';
 let editingLocked = false;
@@ -102,20 +104,21 @@ const avatarEditor = createAvatarEditor({
   translate: label => avatarLabels.has(label) ? t(avatarLabels.get(label)) : label,
   defaultPortraits: true,
   storageKey: key + '.avatars', playerName, defaultName,
-  getName: seat => names[seat] ?? '',
+  getName: () => heroName,
   onOpen() {
     clearTimeout(timer);
     // Hold’em uses the portrait itself instead of a separate pencil icon.
+    $('avatar-editing-label').textContent = t('lockMyProfile');
     $('avatar-editing-detail').textContent = t('unlockEditing');
   },
   onSave: render, onClose: render,
   editing: {
     isLocked: () => editingLocked,
     save(seat, { name, locked }) {
-      const next = names.slice();
-      next[seat] = Array.from(name.trim()).slice(0, 16).join('');
-      if (!saveProfile({ names: next, editingLocked: locked })) return false;
-      names = next;
+      if (seat !== 0) return false;
+      const next = Array.from(name.trim()).slice(0, 16).join('');
+      if (!saveProfile({ names: [next], editingLocked: locked })) return false;
+      heroName = next;
       editingLocked = locked;
       return true;
     },
@@ -285,7 +288,8 @@ function walletText() {
   return t('bankroll')+' '+number(stack+reserve)+' · '+t('onFelt')+' '+number(stack)+' · '+
     t('reserve')+' '+number(reserve)+(atRisk ? ' · '+t('atRisk')+' '+number(atRisk) : '');
 }
-const resultsWindow = mountResults($('results-dialog'),{make,t,number});
+const resultsDialog = $('results-dialog');
+const resultsWindow = mountResults(resultsDialog,{make,t,number,statsText});
 function bindResults(button,id=0) {
   button.onclick = ()=>resultsWindow(button,game,id,playerName,walletText(),importedResults);
 }
@@ -299,9 +303,9 @@ function resultButton(seat) {
   bindResults(button,playerId(seat));
   return button;
 }
-function showStats(seat) {
-  const stats = make('div','player-observations',seat ? statsText(seat) : walletText());
-  stats.append(make('br',''),resultButton(seat));
+function showHeroBalance() {
+  const stats = make('div','player-observations',walletText());
+  stats.append(make('br',''),resultButton(0));
   $('player-name-input').after(stats);
   $('avatar-dialog').addEventListener('close',()=>stats.remove(),{once:true});
 }
@@ -318,13 +322,13 @@ function renderRoomStats() {
     host.append(row);
   }
   for (const c of game.changes ?? []) host.append(make('p','',
-    t('leftTable')+' · '+(names[c.id]||c.name)+' ('+number(c.stack)+') · '+
+    t('leftTable')+' · '+c.name+' ('+number(c.stack)+') · '+
     t('joins')+' · '+name(c.seat)+' ('+number(c.buy)+')'));
 }
 
 // The shared editor remains the source of custom portraits and the edit lock.
 function tablePortrait(seat) {
-  const portrait = make(editingLocked ? 'span' : 'button', 'table-portrait');
+  const portrait = make(!seat && editingLocked ? 'span' : 'button', 'table-portrait');
   const id = playerId(seat);
   const thumbnail = avatarEditor.thumbnail(id);
   const guest = seat && regular(game,seat);
@@ -343,17 +347,27 @@ function tablePortrait(seat) {
     face.style.backgroundPosition = offset((col+.5)*side/8)+' '+offset(y);
     portrait.append(face);
   } else portrait.append(...thumbnail.childNodes);
-  if (!editingLocked) {
-    portrait.id = 'portrait-' + seat;
-    portrait.type = 'button';
-    portrait.setAttribute('aria-label', avatarEditor.label(id));
-    portrait.setAttribute('aria-haspopup', 'dialog');
-    portrait.setAttribute('aria-controls', 'avatar-dialog');
+  if (!seat && editingLocked) return portrait;
+  portrait.id = 'portrait-' + seat;
+  portrait.type = 'button';
+  portrait.setAttribute('aria-haspopup','dialog');
+  if (seat) {
+    portrait.setAttribute('aria-label',t('resultsLabel')+' · '+playerName(id));
+    portrait.setAttribute('aria-controls',resultsDialog.id);
     portrait.onclick = () => {
-      avatarEditor.open(id, '#' + portrait.id);
-      showStats(seat);
-      const sprite = portrait.querySelector('.regular-face');
-      if (sprite) $('avatar-preview').replaceChildren(sprite.cloneNode());
+      clearTimeout(timer);
+      resultsDialog.addEventListener('close',()=>{
+        if (game.turn>0 || handTransition) render();
+        $(portrait.id)?.focus({preventScroll:true});
+      },{once:true});
+      resultsWindow(portrait,game,id,playerName,walletText(),importedResults);
+    };
+  } else {
+    portrait.setAttribute('aria-label',avatarEditor.label(0));
+    portrait.setAttribute('aria-controls','avatar-dialog');
+    portrait.onclick = () => {
+      avatarEditor.open(0,'#'+portrait.id);
+      showHeroBalance();
     };
   }
   return portrait;
@@ -387,7 +401,7 @@ function seatPanel(seat, table) {
   const status = won ? l('win') : actionLabel(player, table.street);
   const playerSeat = createPlayerSeat({
     avatar: tablePortrait(seat), name: name(seat), value: number(player.stack),
-    shortName: seat && !game.room && !names[seat] ? 'B' + seat : undefined,
+    shortName: seat && !game.room ? 'B' + seat : undefined,
     valueLabel: [number(player.stack), status].filter(Boolean).join(' · '),
     active: table.turn === seat, layout: 'grid', winner: won,
   });
@@ -400,6 +414,11 @@ function seatPanel(seat, table) {
     GamesChestCardHand.render(cards, player.cards.map(cardData), { face: 'full' });
   }
   node.append(playerSeat, cards);
+  // One accessible button per opponent. The name, stack and cards extend
+  // its touch target without adding extra stops to the keyboard order.
+  if (seat) node.onclick = event => {
+    if (!event.target.closest('button')) node.querySelector('.table-portrait').click();
+  };
   if (badges.childElementCount) node.append(badges);
   if (status) {
     const badge = make('span', 'stake', status);
@@ -888,7 +907,7 @@ function renderHandTransition() {
   closeBet();
   for (const id of ['fold', 'call', 'raise-open']) $(id).disabled = true;
   renderCoach();
-  if (!tableStage.hidden && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+  if (!tableStage.hidden && !resultsDialog.open && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     const pause = closingStreet && latestSeat > 0 ? botPace * 1000 : 850;
     if (closingStreet) {
       const layer = $('wagers');
@@ -950,7 +969,7 @@ function render() {
   const allInOnly = legal?.raise && legal.min === legal.max;
   $('raise-open').textContent = allInOnly ? 'All-in · ' + number(legal.max) : t(game.target ? 'raise' : 'bet');
   if (allInOnly) $('raise-open').removeAttribute('aria-expanded');
-  if (!tableStage.hidden && !$('coach-dialog').open && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
+  if (!tableStage.hidden && !resultsDialog.open && !$('coach-dialog').open && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
     const delay = botPace * 1000;
     timer = setTimeout(() => {
       const move = chooseMove(botView(game));
@@ -1373,7 +1392,6 @@ const settingsUI = mountSettingsDialog(settings, {
   backupScope: locale => copy[locale].backupScope
 });
 settingsUI.render(language);
-$('lock-avatar-editing-label').textContent = avatarEditingText('label', 'pl');
 paceSlider.input.addEventListener('input', () => {
   const next = paceSlider.value;
   const saved = saveProfile({ botPace: next });
@@ -1390,7 +1408,7 @@ lockAvatarEditing.onchange = () => {
 function profile() {
   return {
     theme: appearance.theme, large: largeText, language, contrast, hands: appearance.hands, editingLocked,
-    names: Array.from(names, value => value ?? ''),
+    names: [heroName],
     botPace, betLayout, strategy: coachStrategy, mutedLessons: [...mutedLessons], results:importedResults
   };
 }
@@ -1423,9 +1441,7 @@ backup.exportButton.onclick = () => {
   try {
     const current = profile();
     const local = game.results && structuredClone(game.results);
-    if (local) for (const [id,series] of Object.entries(local.players)) {
-      if (names[id]) series.name=names[id];
-    }
+    if (local?.players[0]) local.players[0].name=heroName;
     const results = mergeResults(importedResults,local);
     const text = GamesChestBackup.stringify(current,
       { hands: current.hands, results }, schema);
@@ -1475,7 +1491,7 @@ confirmSettingsImport.addEventListener('close', () => {
     const next = {
       theme: canUseTheme ? preferences.theme : appearance.theme, large: preferences.large,
       language: preferences.language ?? language, contrast: preferences.contrast === true, hands,
-      editingLocked: preferences.editingLocked, names: preferences.names,
+      editingLocked: preferences.editingLocked, names: [preferences.names[0] ?? ''],
       botPace: preferences.botPace ?? botPace, betLayout: preferences.betLayout ?? betLayout,
       strategy: preferences.strategy, mutedLessons: preferences.mutedLessons, results
     };
@@ -1488,7 +1504,7 @@ confirmSettingsImport.addEventListener('close', () => {
       editingLocked = next.editingLocked;
       botPace = next.botPace;
       betLayout = next.betLayout;
-      names = next.names;
+      heroName = next.names[0];
       mutedLessons = new Set(next.mutedLessons);
       coachStrategy = next.strategy;
       lockAvatarEditing.checked = editingLocked;
@@ -1605,11 +1621,11 @@ function notifyChanges() {
   const notice = $('seat-change');
   notice.hidden = true;
   if (!game.changes.length || game.street!=='preflop') return;
-  const {seat,id,name:original,stack,buy} = game.changes[0];
+  const {seat,name:original,stack,buy} = game.changes[0];
   notice.dir = document.dir;
   const departed = make('span','',t('leftTable')+' ');
   const joined = make('strong','',t('joins')+' ');
-  departed.append(make('bdi','',names[id] || original),' · '+number(stack));
+  departed.append(make('bdi','',original),' · '+number(stack));
   joined.append(make('bdi','',name(seat)),' · '+number(buy));
   notice.replaceChildren(departed,joined);
   if (game.changes.length>1) notice.append(' (+' + number(game.changes.length-1) + ')');
@@ -1831,7 +1847,6 @@ function refreshInterface() {
   renderPaceSlider();
   renderBetLayout();
   settingsUI.render(language);
-  $('lock-avatar-editing-label').textContent = avatarEditingText('label', language);
   renderRoomStats();
   applyAppearance();
   refreshHeader();

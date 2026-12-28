@@ -87,6 +87,7 @@ a{color:var(--accent)}
 }
 /* Use the same space for the portrait, action and two cards throughout the hand. */
 .seat {
+  cursor:pointer;
   --action-height:calc(1.15em + 6px);
   --gc-player-avatar-size:clamp(28px,calc(var(--rival-size) * 1.48 - var(--action-height)),60px);
   max-width:min(225px,calc(var(--gc-player-avatar-size) + 3.75em + 1.92 * var(--rival-size) + 10px));
@@ -642,7 +643,7 @@ html[data-large-text] .table-only {--control-type:clamp(13px,2.1cqw,21px)}
 #table-stage.sizing[data-bet-layout="beside"] .table {
   width:calc(100% - var(--panel-width));margin-right:auto;margin-left:0;
 }
-#table-stage[data-bet-layout="overlay"].sizing .table-portrait {pointer-events:none}
+#table-stage[data-bet-layout="overlay"].sizing :is(.seat,.table-portrait) {pointer-events:none}
 #controls #raise-panel {
   position:absolute;right:0;top:0;z-index:4;
   width:var(--panel-width);height:var(--felt-height);container-type:size;
@@ -867,6 +868,7 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
 .result-panel { display:grid; gap:1em; align-items:start; border-block-start:1px solid var(--edge); padding-block-start:.65em }
 .result-chart,.result-counts { min-width:0 }
 .result-chart { display:flex; flex-direction:column }
+.result-chart .player-observations { order:1 }
 .result-area { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.5em; direction:ltr; margin-block-start:.45em }
 .result-scale { display:flex; flex-direction:column; justify-content:space-between; text-align:end }
 .result-axis { align-items:baseline }

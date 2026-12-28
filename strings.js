@@ -24,17 +24,18 @@ const rows = {
 
 // Same locale order as languageNames.
 const settingsCopy = {
+  lockMyProfile: "Zablokuj edycję mojego imienia i awatara|Lock my name and avatar|Meinen Namen und Avatar sperren|Bloquear mi nombre y avatar|Verrouiller mon nom et mon avatar|Blocca il mio nome e avatar|Заблокувати зміну мого імені й аватара|قفل تعديل اسمي وصورتي|मेरे नाम और अवतार में बदलाव रोकें|锁定我的名字和头像".split("|"),
   portraitHint: [
-    "Gdy edycja jest odblokowana, dotknij portretu gracza przy stole, aby zmienić jego imię lub awatar.",
-    "When editing is unlocked, tap a player’s portrait at the table to change their name or avatar.",
-    "Wenn die Bearbeitung freigegeben ist, tippe auf ein Porträt am Tisch, um den Namen oder Avatar zu ändern.",
-    "Con la edición desbloqueada, toca el retrato de un jugador en la mesa para cambiar su nombre o avatar.",
-    "Quand la modification est déverrouillée, touchez le portrait d’un joueur à la table pour changer son nom ou son avatar.",
-    "Quando le modifiche sono abilitate, tocca il ritratto di un giocatore al tavolo per cambiarne il nome o l’avatar.",
-    "Коли редагування розблоковано, торкніться портрета гравця за столом, щоб змінити його ім’я або аватар.",
-    "عندما يكون التعديل متاحًا، اضغط على صورة اللاعب على الطاولة لتغيير اسمه أو صورته الرمزية.",
-    "संपादन का लॉक खुला हो तो किसी खिलाड़ी का नाम या अवतार बदलने के लिए टेबल पर उसकी तस्वीर पर टैप करें।",
-    "解锁编辑后，点按牌桌上的玩家头像即可更改名字或头像。"
+    "Dotknij rywala, aby zobaczyć jego wyniki i zagrania. Po wyłączeniu blokady możesz dotknąć swojego portretu, aby zmienić imię lub awatar.",
+    "Tap an opponent to see their results and actions. With editing unlocked, tap your own portrait to change your name or avatar.",
+    "Tippe auf einen Gegner, um Ergebnisse und Aktionen zu sehen. Bei aufgehobener Sperre kannst du über dein Porträt deinen Namen oder Avatar ändern.",
+    "Toca a un rival para ver sus resultados y acciones. Con la edición desbloqueada, toca tu retrato para cambiar tu nombre o avatar.",
+    "Touchez un adversaire pour voir ses résultats et ses actions. Une fois la modification déverrouillée, touchez votre portrait pour changer votre nom ou votre avatar.",
+    "Tocca un avversario per vedere risultati e azioni. Con le modifiche abilitate, tocca il tuo ritratto per cambiare nome o avatar.",
+    "Торкніться суперника, щоб переглянути його результати й дії. Після розблокування торкніться свого портрета, щоб змінити ім’я або аватар.",
+    "اضغط على خصم لعرض نتائجه وإجراءاته. بعد إلغاء قفل التعديل، اضغط على صورتك لتغيير اسمك أو صورتك الرمزية.",
+    "किसी प्रतिद्वंद्वी के नतीजे और चालें देखने के लिए उस पर टैप करें। लॉक हटाकर अपना नाम या अवतार बदलने के लिए अपनी तस्वीर पर टैप करें।",
+    "点按对手即可查看其战绩与行动。解锁编辑后，点按自己的头像即可更改名字或头像。"
   ],
   unlockEditing: [
     "Edycję odblokujesz w Ustawieniach.",
