@@ -1,4 +1,5 @@
-import { recordHand } from './preflop-reads.js?v=0.44.0';
+import { beginResults, finishResults, recordMove } from './results.js?v=0.45.0';
+import { recordHand } from './preflop-reads.js?v=0.45.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
@@ -225,6 +226,7 @@ export function act(game, type, amount, beforeAdvance) {
   const raisedBet = type === 'raise' && game.target > 0;
   const fullRaise = type === 'raise' && amount - game.target >= game.minRaise;
   const player = game.players[seat];
+  const startTracking = game.room && !game.tracking && !handStarted(game);
   if (type === 'fold') player.folded = true;
   else if (type === 'call') post(player, legal.call);
   else if (type === 'raise' && legal.raise && Number.isInteger(amount) && amount >= legal.min && amount <= legal.max) {
@@ -233,6 +235,8 @@ export function act(game, type, amount, beforeAdvance) {
     game.target = amount;
     post(player, amount - player.bet);
   } else return false;
+  // An untouched deal restored from before statistics can be tracked in full.
+  if (startTracking) beginResults(game);
   if (legal.raise || legal.check) {
     player.profile = recordDecision(player.profile, type, context);
     // Each regular saw only the decisions made while present. Never give a
@@ -251,6 +255,7 @@ export function act(game, type, amount, beforeAdvance) {
   player.actedAt = game.target;
   player.action = { type: type === 'call' && legal.check ? 'check' : type, amount: type === 'raise' ? amount : legal.call };
   if (raisedBet && game.street !== 'preflop') player.action.increase = true;
+  recordMove(game,seat);
   if (game.street === 'preflop' && game.preflopActions) {
     game.preflopActions.push({ seat, ...player.action, fullRaise,
       ...(!legal.raise ? { raiseBlocked:true } : {}) });
@@ -259,6 +264,7 @@ export function act(game, type, amount, beforeAdvance) {
   // Capture the just-completed move for display without delaying either operation.
   beforeAdvance?.(game.players.map(player => ({ ...player })));
   continueFrom(game, seat);
+  if (game.street==='done') finishResults(game);
   return true;
 }
 

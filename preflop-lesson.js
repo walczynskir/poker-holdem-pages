@@ -1,4 +1,4 @@
-import { ranks, suits, tableBlind } from './engine.js?v=0.44.0';
+import { ranks, suits, tableBlind } from './engine.js?v=0.45.0';
 
 export function chartCode([first, second]) {
   const high = Math.max(first % 13, second % 13);

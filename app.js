@@ -1,19 +1,21 @@
+import { mountResults } from './results-view.js?v=0.45.0';
+import { mergeResults, validResults } from './results.js?v=0.45.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.34.1-2eb01c5bd95e';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.34.1-2eb01c5bd95e';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.34.1-2eb01c5bd95e';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.34.1-2eb01c5bd95e';
-import { copy, languageNames, rules } from './strings.js?v=0.44.0';
+import { copy, languageNames, rules } from './strings.js?v=0.45.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.34.1-2eb01c5bd95e';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.34.1-2eb01c5bd95e';
-import { act, actions, botView, buyIn, handStarted, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.44.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.44.0';
-import { chooseMove } from './bot.js?v=0.44.0';
-import { lesson as message } from './lessons.js?v=0.44.0';
-import { tutorView } from './tutor-view.js?v=0.44.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.44.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.44.0';
+import { act, actions, botView, buyIn, handStarted, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.45.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.45.0';
+import { chooseMove } from './bot.js?v=0.45.0';
+import { lesson as message } from './lessons.js?v=0.45.0';
+import { tutorView } from './tutor-view.js?v=0.45.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.45.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.45.0';
 
-import { bankroll, entry, regular, rotations, nextRoomHand, openRoom } from './room.js?v=0.44.0';
+import { bankroll, entry, regular, rotations, nextRoomHand, openRoom } from './room.js?v=0.45.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -31,6 +33,7 @@ const analyticsRound = () => ({ variant: game.players.length + '-players' });
 
 let storedProfile;
 try { storedProfile = JSON.parse(localStorage.getItem(profileKey)); } catch {}
+let importedResults = validResults(storedProfile?.results) ? storedProfile.results : [];
 let language = Object.hasOwn(copy, storedProfile?.language) ? storedProfile.language : 'pl';
 let contrast = storedProfile?.contrast === true;
 let fullscreen = false;
@@ -81,7 +84,7 @@ const tableSeats = [
 ];
 let game = openRoom();
 const playerId = seat => game.players[seat]?.id ?? seat;
-const defaultName = id => id === 0 ? t('you') : game.room?.members.find(m=>m.id===id)?.name ?? 'Bot ' + id;
+const defaultName = id => id === 0 ? t('you') : game.room?.members.find(m=>m.id===id)?.name ?? game.room?.retired.find(m=>m.id===id)?.name ?? 'Bot ' + id;
 const namesKey = key + '.names';
 let names = [];
 try { names = storedProfile?.names ?? JSON.parse(localStorage.getItem(namesKey)) ?? []; } catch {}
@@ -269,22 +272,43 @@ function statsText(seat) {
   if (samples.length) stats.push(t('facing')+' · '+t('fold')+' '+count('f')+' · '+t('raise')+' '+count('r'));
   return stats.join(' · ');
 }
+function walletText() {
+  const {stack,total} = game.players[0];
+  const {reserve} = bankroll(game);
+  const atRisk = game.street==='done' ? 0 : total;
+  return t('bankroll')+' '+number(stack+reserve)+' · '+t('onFelt')+' '+number(stack)+' · '+
+    t('reserve')+' '+number(reserve)+(atRisk ? ' · '+t('atRisk')+' '+number(atRisk) : '');
+}
+const resultsWindow = mountResults($('results-dialog'),{make,t,number});
+function bindResults(button,id=0) {
+  button.onclick = ()=>resultsWindow(button,game,id,playerName,walletText(),importedResults);
+}
+bindResults($('progress-results'));
+bindResults($('wallet-results'));
+function resultButton(seat) {
+  const button = make('button','gc-dialog-button player-results',t('resultsLabel'));
+  button.type='button';
+  button.setAttribute('aria-haspopup','dialog');
+  button.setAttribute('aria-controls','results-dialog');
+  bindResults(button,playerId(seat));
+  return button;
+}
 function showStats(seat) {
-  const stats = make('small','player-observations',statsText(seat));
+  const stats = make('div','player-observations',seat ? statsText(seat) : walletText());
+  stats.append(make('br',''),resultButton(seat));
   $('player-name-input').after(stats);
   $('avatar-dialog').addEventListener('close',()=>stats.remove(),{once:true});
 }
 function renderRoomStats() {
-  const chips = game.players[0].stack;
-  const {reserve} = bankroll(game);
-  $('wallet-balance').textContent = t('bankroll')+' '+number(chips+reserve)+' · '+
-    t('onFelt')+' '+number(chips)+' · '+t('reserve')+' '+number(reserve);
+  $('wallet-balance').textContent = walletText();
   const host = $('observations');
   host.replaceChildren(make('p','',t('memoryNote')));
   for (const [seat] of game.players.entries()) {
     if (!seat) continue;
     const row = make('div','observation');
-    row.append(make('bdi','',name(seat)),make('span','',statsText(seat)));
+    const description=make('div','',statsText(seat));
+    description.append(make('br',''),resultButton(seat));
+    row.append(make('bdi','',name(seat)),description);
     host.append(row);
   }
   for (const c of game.changes ?? []) host.append(make('p','',
@@ -321,7 +345,7 @@ function tablePortrait(seat) {
     portrait.setAttribute('aria-controls', 'avatar-dialog');
     portrait.onclick = () => {
       avatarEditor.open(id, '#' + portrait.id);
-      if (seat) showStats(seat);
+      showStats(seat);
       const sprite = portrait.querySelector('.regular-face');
       if (sprite) $('avatar-preview').replaceChildren(sprite.cloneNode());
     };
@@ -1362,7 +1386,7 @@ function profile() {
   return {
     theme: appearance.theme, large: largeText, language, contrast, hands: appearance.hands, editingLocked,
     names: Array.from(names, value => value ?? ''),
-    botPace, betLayout, strategy: coachStrategy, mutedLessons: [...mutedLessons]
+    botPace, betLayout, strategy: coachStrategy, mutedLessons: [...mutedLessons], results:importedResults
   };
 }
 
@@ -1384,7 +1408,8 @@ const legacySchema = {
     mutedLessons: value => Array.isArray(value) && value.length <= 20 &&
       value.every(lesson => typeof lesson === 'string' && lesson.length <= 60)
   },
-  validProgress: value => value && Object.keys(value).length === 1 &&
+  validProgress: value => value && Object.keys(value).every(key=>key==='hands' || key==='results') &&
+    (!Object.hasOwn(value,'results') || validResults(value.results)) &&
     Number.isSafeInteger(value.hands) && value.hands >= 0
 };
 const paceSchema = { ...legacySchema, options: { ...legacySchema.options, botPace: validPace } };
@@ -1392,8 +1417,13 @@ const schema = { ...paceSchema, options: { ...paceSchema.options, betLayout: val
 backup.exportButton.onclick = () => {
   try {
     const current = profile();
+    const local = game.results && structuredClone(game.results);
+    if (local) for (const [id,series] of Object.entries(local.players)) {
+      if (names[id]) series.name=names[id];
+    }
+    const results = mergeResults(importedResults,local);
     const text = GamesChestBackup.stringify(current,
-      { hands: current.hands }, schema);
+      { hands: current.hands, results }, schema);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     link.download = 'texas-holdem-backup.json';
@@ -1433,6 +1463,8 @@ confirmSettingsImport.addEventListener('close', () => {
   if (confirmSettingsImport.returnValue === 'confirm' && pendingImport) {
     const { preferences, progress } = pendingImport;
     const hands = Math.max(progress.hands, appearance.hands);
+    // Keep imported rooms separate. Numeric player IDs are local to each room.
+    const results = mergeResults(importedResults,progress.results??[]).filter(r=>r.id!==game.results?.id);
     const canUseTheme = Object.hasOwn(skins, preferences.theme) &&
       hands >= (skins[preferences.theme].goal ?? 0);
     const next = {
@@ -1440,9 +1472,10 @@ confirmSettingsImport.addEventListener('close', () => {
       language: preferences.language ?? language, contrast: preferences.contrast === true, hands,
       editingLocked: preferences.editingLocked, names: preferences.names,
       botPace: preferences.botPace ?? botPace, betLayout: preferences.betLayout ?? betLayout,
-      strategy: preferences.strategy, mutedLessons: preferences.mutedLessons
+      strategy: preferences.strategy, mutedLessons: preferences.mutedLessons, results
     };
     if (saveProfile(next)) {
+      importedResults = results;
       appearance = { theme: next.theme, hands };
       largeText = next.large;
       language = next.language;
@@ -1743,7 +1776,9 @@ function refreshProgressView() {
   const next = entries.find(([, goal]) => appearance.hands < goal);
   refreshProgress({
     language, primary: { kind: 'completed', count: appearance.hands },
-    metrics: () => [[t('completed'), appearance.hands]],
+    metrics: () => [[t('completed'), appearance.hands],
+      [t('bankroll'),game.players[0].stack+bankroll(game).reserve],
+      [t('net'),game.results?.players[0]?.profit ?? '—']],
     rewards: { total: entries.length, unlocked: entries.filter(([, goal]) => appearance.hands >= goal).length,
       next: next && { name: GamesChestThemeGallery.catalogue.name(next[0], language), count: appearance.hands, goal: next[1] } },
   });

@@ -857,3 +857,47 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
 .observation {display:grid;grid-template-columns: minmax(4em,22%) 1fr;gap:.55em;padding-block:.5em;border-block-start:1px solid var(--edge)}
 .observation bdi {font-weight:bold}
 .player-observations {display:block;overflow-wrap:anywhere;margin-block-start:.4em}
+
+#results-dialog { --gc-dialog-window-width:790px; --gc-dialog-window-inline-padding:clamp(10px,2vmin,18px) }
+.result-content { font-variant-numeric:tabular-nums; container-type:inline-size }
+.result-picker summary { cursor:pointer; padding-block:.45em; min-block-size:44px; font-weight:bold }
+.result-people { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,7em),1fr)); gap:.4em; margin-block:.45em 1em }
+.result-people bdi { overflow-wrap:anywhere; min-width:0 }
+.result-people [aria-pressed=true] bdi::before { content:'✓ ' }
+.result-panel { display:grid; gap:1em; align-items:start; border-block-start:1px solid var(--edge); padding-block-start:.65em }
+.result-chart,.result-counts { min-width:0 }
+.result-chart { display:flex; flex-direction:column }
+.result-area { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.5em; direction:ltr; margin-block-start:.45em }
+.result-scale { display:flex; flex-direction:column; justify-content:space-between; text-align:end }
+.result-axis { align-items:baseline }
+.result-count:nth-child(-n+2) span,.result-count:last-of-type span { grid-column:1/3 }
+.result-count:nth-child(-n+2) strong,.result-count:last-of-type strong { grid-column:3 }
+.result-net,.result-split,.result-axis { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3em }
+.result-net { margin:.3em 0; align-items:baseline }
+.result-net bdi { font-size:1.28em; color:var(--gc-dialog-button-accent) }
+.result-plot { height:clamp(96px,23dvh,176px); touch-action:pan-y; cursor:crosshair; background:var(--gc-dialog-button-wash) }
+.result-plot:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+.result-plot svg { width:100%; height:100%; overflow:visible }
+.result-plot svg > * { vector-effect:non-scaling-stroke }
+.result-plot polygon { fill:var(--gc-dialog-button-accent); opacity:.15 }
+.result-plot line { stroke:currentColor; stroke-width:1 }
+.result-plot polyline { fill:none; stroke:var(--gc-dialog-button-accent); stroke-width:3; stroke-linejoin:round }
+.result-plot .result-cursor { stroke-width:2 }
+.result-readout { text-align:center; font-weight:bold; margin-block:.2em }
+.result-count { display:grid; grid-template-columns:1fr auto 3.3em; align-items:baseline; gap:.45em; padding-block:.16em }
+.result-count :is(strong,bdi) { text-align:end }
+.result-count:nth-child(2) { border-block:1px solid var(--edge); margin-block:.2em }
+.result-count:last-of-type { border-block-start:1px solid var(--edge); margin-block-start:.2em }
+.result-note { grid-column:1/-1; border-block-start:1px solid var(--edge); padding-block-start:.6em }
+#progress-results,.player-results { margin-block-start:.65em }
+@container (min-width:500px) {
+  .result-panel { grid-template-columns:1.25fr 1fr }
+  .result-chart:only-child { grid-column:1/-1 }
+}
+
+@media (max-height:430px) and (orientation:landscape) {
+  .result-wallet { order:1; margin-block-start:.4em }
+  .result-net { margin:0 }
+  .result-panel { padding-block-start:.25em }
+  .result-plot { height:clamp(72px,24dvh,102px) }
+}

@@ -1,4 +1,4 @@
-import { actions, canRaise, preflopContext, preflopPosition } from './engine.js?v=0.44.0';
+import { actions, canRaise, preflopContext, preflopPosition } from './engine.js?v=0.45.0';
 
 // Pass only information visible at seat zero. In particular, never pass
 // player objects, private styles, folded cards or the remaining deck.

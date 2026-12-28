@@ -1,4 +1,5 @@
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.44.0';
+import { beginResults, finishResults } from './results.js?v=0.45.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.45.0';
 
 export const initialBank = 10000;
 export const rotations = ['off', 'slow', 'natural', 'fast'];
@@ -145,6 +146,7 @@ function seatPlayers(previous, count, blind, rotation, standard, continuing, rng
   const changes = [];
   if (old) {
     const stacks = abandonedStacks(old);
+    if (handStarted(old)) finishResults(old,stacks);
     for (const [i,p] of old.players.entries()) {
       if (!i) continue;
       const m = regular(old,i);
@@ -185,6 +187,7 @@ function seatPlayers(previous, count, blind, rotation, standard, continuing, rng
     hand:continuing?old.hand:0,dealer:continuing?old.dealer:-1},rng);
   game.room = room;
   game.players.forEach((p,i)=>{ p.id = i ? line[i-1].m.id : 0; });
+  beginResults(game,old?.results);
   game.changes = changes.map(change=>({...change,buy:line[change.seat-1].stack}));
   return game;
 }
