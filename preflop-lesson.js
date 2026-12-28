@@ -1,4 +1,4 @@
-import { ranks, tableBlind } from './engine.js?v=0.40.0';
+import { ranks, suits, tableBlind } from './engine.js?v=0.43.0';
 
 export function chartCode([first, second]) {
   const high = Math.max(first % 13, second % 13);
@@ -81,6 +81,21 @@ export function contrast(view, hand, result, l, decide, openingHand) {
     if (button.move === 'raise') lines.push(l('buttonChoice', button.action));
   }
   if (lines.length || result.compared) return lines.join(' ');
+  // Facing a raise over a limp, teach the cost of the missing suit and
+  // kicker independently. Verify both suggestions at the current price.
+  if (move === 'fold' && high === 14 && low < 13 && !suited &&
+      view.ranges?.some(r => r.aggressor && r.limpers?.length)) {
+    const [ace, kicker] = view.cards.slice().sort((a,b) => b % 13 - a % 13);
+    const suitedAce = [ace, ace - high + low];
+    const betterKicker = [ace, kicker + 1];
+    const label = cards => cards.map(c => rank(c % 13 + 2) + suits[Math.floor(c / 13)]).join(' ')
+      + ' (' + chartCode(cards) + ')';
+    const sameSuit = decide({ ...view, cards:suitedAce });
+    const higher = decide({ ...view, cards:betterKicker });
+    if (sameSuit.move !== move) lines.push(l('suitedAceChoice', label(suitedAce), sameSuit.action));
+    if (higher.move !== move) lines.push(l('higherChoice', label(betterKicker), higher.action));
+    if (lines.length) return lines.join(' ');
+  }
   const up = move === 'fold' || move === 'check';
   const alternatives = [];
   if (pair) {

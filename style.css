@@ -263,19 +263,32 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 :is(#moves, #next-panel, #raise-panel) button {touch-action:pinch-zoom;user-select:none;cursor:pointer}
 #next:active {box-shadow:inset 0 0 0 2px currentColor}
 .coach{border:1px solid var(--edge);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--paper)}
-#coach-strategy .gc-settings-radio__options, #opening-position .gc-settings-radio__options {
+#opening-position .gc-settings-radio__options {
   grid-auto-flow: row;
   grid-auto-rows: 1fr;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
 }
-@media (max-width: 700px) {
-  #coach-strategy .gc-settings-radio__options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.coach { container-type:inline-size }
+#coach-instruction { margin:0 0 .4em; }
+#coach-strategy { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4em; margin-block-end:.35em; }
+#coach-strategy button {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:.15em; line-height:1.25; padding:.45em .2em; min-width:0; overflow-wrap:anywhere; cursor:pointer;
+}
+#coach-strategy button[aria-pressed=true] {
+  background:var(--palette-primary-bg); color:var(--palette-primary-ink);
+  border-color:var(--palette-primary-border);
+}
+#coach-strategy button[aria-pressed=true] span::before { content:'✓ '; font-weight:750; }
+#coach-strategy button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+@container (max-width:28em) {
+  #coach-strategy { grid-template-columns:1fr; }
+  #coach-strategy button { flex-direction:row; justify-content:space-between; text-align:start; gap:.6em; padding-inline:.55em; }
+  #coach-strategy strong { text-align:end; }
 }
 #coach-pick {display:none}
-#coach-dialog .coach:has(#coach-result:not([hidden])) #coach-pick {display:block}
-#coach-dialog .coach:has(#coach-result:not([hidden])) #coach-strategy .setting-caption {
-  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
-}
+#coach-dialog #coach-pick {display:block}
+#coach-difference {border-inline-start:3px solid var(--accent);padding-inline-start:.6em}
 .coach-answer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35em .8em}
 .coach-answer:has(#opening-chart-entry:not([hidden])),#coach-dialog .coach-answer {
   padding-block-end:.4em;margin-block-end:.45em;border-block-end:1px solid var(--edge);

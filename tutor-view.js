@@ -1,4 +1,4 @@
-import { actions, canRaise, preflopContext, preflopPosition } from './engine.js?v=0.40.0';
+import { actions, canRaise, preflopContext, preflopPosition } from './engine.js?v=0.43.0';
 
 // Pass only information visible at seat zero. In particular, never pass
 // player objects, private styles, folded cards or the remaining deck.
@@ -23,7 +23,14 @@ export function tutorView(game, name = seat => 'Bot ' + seat) {
   const pendingRaise = game.players.some((player, seat) => seat !== 0 &&
     hasAction(player) && canRaise(game, seat));
   const history = game.preflopActions ?? [];
-  const firstIn = history.find(action => action.type !== 'fold');
+  const firstRaise = history.findIndex(action => action.type === 'raise');
+  const limpers = firstRaise < 0 ? [] : history.slice(0, firstRaise)
+    .filter(action => action.type === 'call')
+    .map(({ seat, amount }) => {
+      const player = game.players[seat];
+      const remaining = seat !== 0 && hasAction(player) ? Math.min(player.stack, game.target - player.bet) : 0;
+      return { name:name(seat), amount, remaining };
+    });
   const ranges = rivals.map(player => {
     const seat = game.players.indexOf(player);
     const lastRaise = history.findLast(action => action.seat === seat && action.type === 'raise');
@@ -38,8 +45,9 @@ export function tutorView(game, name = seat => 'Bot ' + seat) {
       name: name(seat), reads: player.reads, wager: player.bet,
       aggressor: preflop.aggressor?.seat === seat,
       actsBeforeHero: position(seat) < position(0),
-      ...(lastRaise && lastRaise === firstIn && lastRaise.fullRaise ? {
-        behindAtOpen: game.players.length - 1 - preflopPosition(game, seat)
+      ...(lastRaise?.fullRaise && lastRaise === history[firstRaise] ? {
+        behindAtOpen: game.players.length - 1 - preflopPosition(game, seat),
+        ...(limpers.length ? { limpers } : {})
       } : {}),
       early: preflopPosition(game, seat) < game.players.length - 4,
       profile: player.profile ?? null

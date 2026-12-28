@@ -1,4 +1,4 @@
-import { recordHand } from './preflop-reads.js?v=0.40.0';
+import { recordHand } from './preflop-reads.js?v=0.43.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
@@ -242,7 +242,8 @@ export function act(game, type, amount, beforeAdvance) {
   player.action = { type: type === 'call' && legal.check ? 'check' : type, amount: type === 'raise' ? amount : legal.call };
   if (raisedBet && game.street !== 'preflop') player.action.increase = true;
   if (game.street === 'preflop' && game.preflopActions) {
-    game.preflopActions.push({ seat, ...player.action, fullRaise });
+    game.preflopActions.push({ seat, ...player.action, fullRaise,
+      ...(!legal.raise ? { raiseBlocked:true } : {}) });
   }
   // The next street clears actions and settlement credits the winners immediately.
   // Capture the just-completed move for display without delaying either operation.

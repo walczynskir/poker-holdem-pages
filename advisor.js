@@ -1,10 +1,10 @@
-import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.42.0';
+import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.43.0';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.42.0';
+import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.43.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.42.0';
+import { lesson } from './lessons.js?v=0.43.0';
 import { copy } from './strings.js?v=0.29.0';
-import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.40.0';
+import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.43.0';
 
 // New opponents sit down with 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
@@ -198,6 +198,36 @@ function afterLimp(view, strategy, l, t, language) {
     metricsTitle: l(raise ? 'isoMath' : 'callQ') };
 }
 
+// Each choice uses exactly the recommendation that would appear on the bulb.
+// Only the postflop simulation has identical inputs across all three modes.
+export function compareAdvice(view, language = 'pl') {
+  let equity;
+  const sharedPostflop = (...args) => equity ??= showdownEquity(...args);
+  const evaluate = mode => view.board.length
+    ? decision(view, mode, language, sharedPostflop) : advise(view, mode, language);
+  const gto = evaluate('gto');
+  const exploit = evaluate('exploit');
+  const small = evaluate('small');
+  const same = other => other.move === gto.move && other.amount === gto.amount;
+  const l = key => lesson(language, key);
+  const differences = [];
+  if (!same(small)) {
+    if (small.move === gto.move) differences.push(l('smallSize'));
+    else if (['raise','bet'].includes(gto.move)) differences.push(l('smallControl'));
+    else differences.push(l('small'));
+  }
+  // The selected Exploitative explanation already includes its evidence.
+  const general = differences.join(' ');
+  if (!same(exploit)) {
+    const sizing = view.board.length && exploit.move === gto.move;
+    if (exploit.evidence) {
+      differences.push('Exploitative · ' + exploit.evidence);
+    } else differences.push(l(sizing ? 'exploitSize' : 'exploitRead'));
+  }
+  const difference = differences.join(' ');
+  return { gto, exploit, small, difference, exploitSummary:exploit.evidence ? general : difference };
+}
+
 export function advise(view, strategy, language = 'pl') {
   const decide = state => decision(state, strategy, language);
   const result = decide(view);
@@ -210,7 +240,7 @@ export function advise(view, strategy, language = 'pl') {
 
 // Chart cells and hypothetical examples stop here. Only the live hand needs
 // to search for a contrasting decision.
-export function decision(view, strategy, language = 'pl') {
+export function decision(view, strategy, language = 'pl', simulate = showdownEquity) {
   const {
     cards, board, opponents, playersBehind, legal, pot, target, profiles = [], ranges = [],
     unopened, dealer, inPosition = dealer || playersBehind === 0, effectiveStack = Infinity, canBetLater = true,
@@ -238,7 +268,7 @@ export function decision(view, strategy, language = 'pl') {
   const useOpeningChart = unopened && legal.call >= target && legal.raise && !legal.check;
   const live = board.length ? ranges : ranges.filter(r => r.preflop !== 'wide' || r.stack === 0);
   const count = board.length || !ranges.length ? opponents : Math.max(1, live.length);
-  const equity = useOpeningChart ? null : showdownEquity(cards, board, count, 1024, live);
+  const equity = useOpeningChart ? null : simulate(cards, board, count, 1024, live);
   const odds = legal.call ? legal.call / (pot + legal.call) : 0;
   const raiseRisk = pendingRaise && canBetLater;
   const futureStreets = board.length < 5 && canBetLater;

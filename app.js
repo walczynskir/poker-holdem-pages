@@ -5,13 +5,13 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.34.
 import { copy, languageNames, rules } from './strings.js?v=0.35.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.34.0-93d401e7d39b';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.34.0-93d401e7d39b';
-import { act, actions, botView, buyIn, chipsForNewTable, deal, handStarted, newTable, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.40.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.40.0';
-import { chooseMove } from './bot.js?v=0.40.0';
-import { lesson as message } from './lessons.js?v=0.42.0';
-import { tutorView } from './tutor-view.js?v=0.40.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.42.0';
-import { advise, recommendBlind } from './advisor.js?v=0.42.0';
+import { act, actions, botView, buyIn, chipsForNewTable, deal, handStarted, newTable, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.43.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.43.0';
+import { chooseMove } from './bot.js?v=0.43.0';
+import { lesson as message } from './lessons.js?v=0.43.0';
+import { tutorView } from './tutor-view.js?v=0.43.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.43.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.43.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -434,7 +434,7 @@ $('lesson-mute').onclick = () => {
 $('lesson-restore').onclick = () => {
   mutedLessons.clear();
   saveMutedLessons();
-  document.querySelector('#coach-strategy input:checked').focus();
+  document.querySelector('#coach-strategy [aria-pressed=true]')?.focus();
 };
 
 const chart = $('opening-chart');
@@ -606,24 +606,49 @@ $('opening-chart-button').onclick = () => {
 };
 chart.addEventListener('close', () => stopChart?.());
 
+const strategyButtons = [...$('coach-strategy').querySelectorAll('button')];
+
 function renderCoach() {
   const strategy = coachStrategy;
-  const visible = !handTransition && game.turn === 0 && strategy !== 'off';
+  const enabled = strategy !== 'off';
+  const visible = !handTransition && game.turn === 0 && enabled;
   $('coach-quick').textContent = '';
   $('proposal').hidden = $('coach-result').hidden = !visible;
   $('lesson-restore').hidden = !mutedLessons.size;
+  $('coach-off').hidden = !enabled;
+  $('coach-instruction').textContent = l(!enabled ? 'enableCoach' : visible ? 'chooseCoach' : 'nextCoach');
+  const labels = strategyLabels();
+  const view = visible ? tutorView(game, name) : null;
+  if (visible) {
+    const key = JSON.stringify([language, view]);
+    if (adviceCache?.key !== key) {
+      adviceCache = { key, comparison:compareAdvice(view, language) };
+    }
+    if (adviceCache.strategy !== strategy) {
+      $('coach-numbers').open = false;
+      adviceCache.strategy = strategy;
+      adviceCache.result = adviceCache.comparison[strategy];
+      adviceCache.chart = null;
+    }
+  }
+  for (const button of strategyButtons) {
+    const mode = button.value;
+    button.setAttribute('aria-pressed', String(mode === strategy));
+    button.querySelector('span').textContent = labels[strategies.indexOf(mode)];
+    const action = button.querySelector('strong');
+    action.hidden = !visible;
+    action.textContent = visible ? adviceCache.comparison[mode].action : '';
+  }
   if (!visible) return;
-  const view = tutorView(game, name);
   const { legal, unopened } = view;
   chartView = view;
-  const cacheKey = JSON.stringify([language, strategy, view]);
-  if (adviceCache?.key !== cacheKey) {
-    $('coach-numbers').open = false;
-    adviceCache = { key: cacheKey, result: advise(view, strategy, language) };
-  }
   renderTableLesson(view, adviceCache.result);
   const { action, metrics, metricsTitle, reason, limp, facingOpen } = adviceCache.result;
-  $('coach-pick').textContent = l('proposal') + ' (' + strategyLabels()[strategies.indexOf(strategy)] + ') · ' + action;
+  const { difference } = adviceCache.comparison;
+  $('coach-pick').textContent = (difference ? labels[strategies.indexOf(strategy)] : l('allAgree')) + ' · ' + action;
+  const summary = strategy === 'exploit' ? adviceCache.comparison.exploitSummary : difference;
+  $('coach-difference').hidden = !summary;
+  $('coach-difference').textContent = summary;
   $('coach-quick').textContent = $('coach-action').textContent = action;
   $('coach-numbers').hidden = !metrics;
   $('coach-numbers-title').textContent = metricsTitle;
@@ -634,15 +659,21 @@ function renderCoach() {
   colorDescriptionSuits($('coach-metrics'));
 }
 
-const strategyOptions = mountSettingsRadio($('coach-strategy'), {
-  id: 'coach-strategy', values: strategies,
-  onChange(value) {
-    coachStrategy = value;
-    closeBet();
-    saveProfile();
-    renderCoach();
-  }
-});
+function selectStrategy(mode) {
+  if (mode === coachStrategy) return;
+  coachStrategy = mode;
+  closeBet();
+  saveProfile();
+  renderCoach();
+}
+
+for (const button of strategyButtons) button.onclick = () => selectStrategy(button.value);
+$('coach-off').onclick = () => {
+  selectStrategy('off');
+  strategyButtons[0].focus();
+};
+
+
 
 // The exact total is printed below a compact sample of the chip stacks.
 const chipValues = [1000, 500, 100, 25, 5, 1];
@@ -1633,8 +1664,6 @@ function refreshInterface() {
   toolbar.setAttribute('aria-label', t('toolbar'));
   $('board').setAttribute('aria-label', t('board'));
   for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t(node.dataset.copy);
-  strategyOptions.render({ label: t('coach'), timing: '', value: coachStrategy,
-    labels: strategyLabels() });
   coachWindow.render({ heading: t('coach'), closeLabel: t('close') });
   $('coach-open').title = t('coach');
   $('coach-open').setAttribute('aria-labelledby', 'coach-strategy-label coach-quick');
