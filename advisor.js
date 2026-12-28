@@ -1,9 +1,9 @@
 import { opens } from './opening-ranges.js?v=0.53.0';
-import { chartCode, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.53.4';
+import { explainPrice, handStrength, handRisk, chartCode, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.53.5';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.53.4';
+import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.53.5';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.53.4';
+import { lesson } from './lessons.js?v=0.53.5';
 import { copy } from './strings.js?v=0.51.0';
 import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.49.0';
 
@@ -186,7 +186,14 @@ function afterLimp(view, strategy, l, t, language) {
   } else if (!raise && legal.call) {
     details.push(l('price', legal.call, pot, pot + legal.call));
   }
-  return { move, action, amount: raise ? size : undefined, reason: [reason.join(' '), ...tips].join('\n'),
+  const hand = handShape(cards);
+  const why = raise ? [handStrength(hand, l), l('isolate', size, pot)]
+    : legal.check ? [l('freeFlop')]
+    : call ? [pair && high < 10 ? l('speculate', legal.call, pot)
+      : suited && low < 10 ? l('whyDraw') : l('seeFlop', legal.call),
+      pressure && singleLate && l('pressureBehind')]
+    : [handRisk(hand, l), l('limpCost', legal.call)];
+  return { why:why.filter(Boolean).join(' '), move, action, amount: raise ? size : undefined, reason: [reason.join(' '), ...tips].join('\n'),
     limp: { context, position }, metrics: details.join(' '),
     metricsTitle: l(raise ? 'isoMath' : 'callQ') };
 }
@@ -348,7 +355,12 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     legal.call && stackRisk && Number.isFinite(effectiveStack) && l('cost', effectiveStack),
   ].filter(Boolean).join(' ');
   const metricsTitle = l(useOpeningChart ? 'raiseQ' : legal.call ? 'callQ' : 'estimate');
-  const result = (move, reason, amount) => ({
+  const explainCall = move => {
+    const verdict = explainPrice(view, move, equity, threshold / realization, l);
+    return futureStreets || raiseRisk ? verdict + ' ' + l('whyRisk') : verdict;
+  };
+  const result = (move, reason, why, amount) => ({
+    why,
     move, action: move === 'call' ? call : move === 'raise' ? l('raiseTo', amount)
       : move === 'bet' ? t.bet + ' ' + amount : t[move], metrics, metricsTitle, openingStyle,
     reason: [reason, ...explanation].join(' '), amount });
@@ -386,7 +398,21 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
       if (raiseRisk) reason.push(l('risk'));
     } else if (!dealer && pendingRaise && hand.high !== hand.low) reason.push(l('avoidCall', legal.call));
 
-    const hint = result(move, reason.join(' '), raise ? amount : undefined);
+    const why = [];
+    if (complete && !raise) why.push(explainCall(move));
+    else if (short) why.push(raise ? handStrength(hand, l) : handRisk(hand, l),
+      l(raise ? 'shortOpen' : 'shortFold', depth.toLocaleString(language)));
+    else if (raise) {
+      why.push(handStrength(hand, l) || (playersBehind <= 2 ? l('whyLate') : behindText(playersBehind, language, l)),
+        ranges.some(r => r.stack === 0) ? l('sideValue', amount) : l('openPrize', amount, pot));
+    } else {
+      why.push(handRisk(hand, l), playersBehind > 2 ? behindText(playersBehind, language, l) : l('weakEntry'));
+      if (playersBehind > 2) why.push(l('fieldRisk'));
+    }
+    if (borderline && openingEvidence && openingStyle !== 'base') {
+      why.push(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
+    }
+    const hint = result(move, reason.join(' '), why.filter(Boolean).join(' '), raise ? amount : undefined);
     if (openingEvidence) hint.evidence = openingEvidence;
     if (borderline) {
       hint.borderline = true;
@@ -402,12 +428,13 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     const { high, low } = hand;
     if (legal.raise && ((high === low && high >= 11) || (high === 14 && low === 13))) {
       const amount = suggestedTotal(view, 3 * target);
-      return result('raise', handLesson(hand, 'raise', l) + ' ' + l('sideValue', amount), amount);
+      return result('raise', handLesson(hand, 'raise', l) + ' ' + l('sideValue', amount),
+        handStrength(hand, l) + ' ' + l('sideValue', amount), amount);
     }
-    if (legal.check) return result('check', handLesson(hand, 'check', l) + ' ' + l('free'));
+    if (legal.check) return result('check', handLesson(hand, 'check', l) + ' ' + l('free'), l('free'));
     const move = equity * realization >= threshold ? 'call' : 'fold';
     const reason = [handLesson(hand, move, l), priceLesson({ ...view, pendingRaise, canBetLater }, move, equity, l)];
-    return result(move, reason.join(' '));
+    return result(move, reason.join(' '), explainCall(move));
   }
   const raiseThreshold = Math.max(1 / (opponents + 1) + (strategy === 'small' ? .23 : .17), threshold + .20,
     legal.call ? .50 : 0);
@@ -415,12 +442,13 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     const size = strategy === 'small' ? .30 : strategy === 'exploit' ? .55 : .50;
     const amount = suggestedTotal(view, target + pot * size);
     return result(legal.check ? 'bet' : 'raise',
-      l('value') + (strategy === 'small' ? ' ' + l('small') : ''), amount);
+      l('value') + (strategy === 'small' ? ' ' + l('small') : ''), l('whyBet', percent(equity)), amount);
   }
-  if (legal.check) return result('check', l('free'));
+  if (legal.check) return result('check', l('free'), legal.raise ? l('whyCheck', percent(equity)) : l('free'));
   const adjusted = equity * realization;
   const comparison = l(adjusted >= threshold ? 'enough' : 'insufficient');
   const adjustment = realization < 1 || threshold !== odds
     ? ' ' + l('adjust', percent(adjusted), percent(threshold)) : '';
-  return result(adjusted >= threshold ? 'call' : 'fold', comparison + adjustment);
+  const move = adjusted >= threshold ? 'call' : 'fold';
+  return result(move, comparison + adjustment, explainCall(move));
 }

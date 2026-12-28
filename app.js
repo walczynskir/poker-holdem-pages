@@ -10,10 +10,10 @@ import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './ven
 import { act, actions, botView, buyIn, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.49.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.49.0';
 import { chooseMove } from './bot.js?v=0.49.0';
-import { lesson as message } from './lessons.js?v=0.53.4';
+import { lesson as message } from './lessons.js?v=0.53.5';
 import { tutorView, positionCode } from './tutor-view.js?v=0.50.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.53.4';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.53.4';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.53.5';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.53.5';
 
 import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.53.2';
 
@@ -717,6 +717,7 @@ function renderCoach() {
     }
     if (adviceCache.strategy !== strategy) {
       $('coach-numbers').open = false;
+      $('coach-examples').open = false;
       adviceCache.strategy = strategy;
       adviceCache.result = adviceCache.comparison[strategy];
       adviceCache.chart = null;
@@ -746,6 +747,8 @@ function renderCoach() {
   $('coach-numbers-title').textContent = metricsTitle;
   $('coach-numbers-note').hidden = !!limp || !!facingOpen || !!adviceCache.result.raised || (unopened && legal.call >= game.target && legal.raise);
   $('coach-metrics').textContent = metrics;
+  $('coach-why').textContent = adviceCache.result.why;
+  colorDescriptionSuits($('coach-why'));
   $('coach-reason').textContent = reason;
   colorDescriptionSuits($('coach-reason'));
   colorDescriptionSuits($('coach-metrics'));

@@ -141,6 +141,35 @@ export function behindText(count, language, l) {
   return l('behind') + ' · ' + count + '.';
 }
 
+// Describe the threshold used by the policy, in units of raw showdown share.
+// Never infer a probability for a chart-only decision or round a tie into a clear edge.
+export function explainPrice(view, move, share, threshold, l) {
+  const { pot, legal } = view;
+  const call = move === 'call';
+  const near = Math.abs(share - threshold) < .01;
+  const pct = n => (n * 100).toFixed(near ? 1 : 0) + '%';
+  if (pct(share) === pct(threshold)) {
+    return [l('showPrice', legal.call, pot + legal.call, pct(share)), l('whyLimit'),
+      l(call ? 'callEdge' : 'foldEdge')].join(' ');
+  }
+  return l(call ? 'goodPrice' : 'badPrice', legal.call, call ? pot + legal.call : pot,
+    pct(share), pct(threshold)) + (near ? ' ' + l('whyLimit') : '');
+}
+
+export function handRisk({ high, low, suited }, l) {
+  if (high === low) return high < 10 ? l('setOdds', rank(high) + '–' + rank(low)) : l('strongerPrice');
+  if (high <= 10 && high - low > 4) return l(suited ? 'lowGap' : 'offGap');
+  if (high >= 11 && low < 13) return l('whyKicker', rank(high), rank(low));
+  return l('strongerPrice');
+}
+
+export function handStrength({ high, low, suited }, l) {
+  if (high === low) return l(high < 6 ? 'setOdds' : 'whyPair', rank(high) + '–' + rank(low));
+  if (low >= 10) return l('whyHigh');
+  if (suited) return l(high === 14 ? 'aceFlush' : 'suited');
+  return '';
+}
+
 export function priceLesson(view, move, equity, l) {
   const { pot, legal, pendingRaise } = view;
   const total = pot + legal.call;
