@@ -31,8 +31,7 @@ const analytics = createGameAnalytics({
 });
 const analyticsRound = () => ({ variant: game.players.length + '-players' });
 
-let storedProfile;
-try { storedProfile = JSON.parse(localStorage.getItem(profileKey)); } catch {}
+const storedProfile = readProfile();
 let importedResults = validResults(storedProfile?.results) ? storedProfile.results : [];
 let language = Object.hasOwn(copy, storedProfile?.language) ? storedProfile.language : 'pl';
 let contrast = storedProfile?.contrast === true;
@@ -84,6 +83,8 @@ const tableSeats = [
 ];
 const seatPosition = (table, seat) => tableSeats[capacity(table)-2][place(table,seat)-1];
 let game = openRoom();
+let pendingDeal = true;
+let welcomeReady = false;
 const playerId = seat => game.players[seat]?.id ?? seat;
 const defaultName = id => id === 0 ? t('you') : game.room?.members.find(m=>m.id===id)?.name ?? game.room?.retired.find(m=>m.id===id)?.name ?? 'Bot ' + id;
 const namesKey = key + '.names';
@@ -152,7 +153,7 @@ function applyTextSize() {
 textSizeControl.addEventListener('change', () => {
   largeText = textSizeControl.checked;
   applyTextSize();
-  $('save-note').textContent = saveProfile() ? '' : l('saveSize');
+  $('save-note').textContent = saveProfile({ large: largeText }) ? '' : l('saveSize');
 });
 function availableTheme(id) {
   return Object.hasOwn(skins, id) && (!skins[id].goal || appearance.hands >= skins[id].goal);
@@ -184,7 +185,7 @@ function openGallery() {
       if (!availableTheme(id)) return;
       appearance.theme = id;
       applyAppearance();
-      saveProfile();
+      saveProfile({ theme: id });
     },
     onClose: render
   });
@@ -196,6 +197,7 @@ try {
     saved.bigBlind = tableBlind(saved);
     saved.botStyles = tableStyles(saved.players.length - 1, saved.botStyles);
     game = saved;
+    pendingDeal = false;
     if (Number.isSafeInteger(saved.galleryHands) && saved.galleryHands >= 0) appearance.hands = saved.galleryHands;
   }
 } catch {}
@@ -512,7 +514,7 @@ function renderTableLesson(view, advice) {
 }
 
 function saveMutedLessons() {
-  saveProfile();
+  saveProfile({ mutedLessons: [...mutedLessons] });
   renderCoach();
 }
 
@@ -743,7 +745,7 @@ function selectStrategy(mode) {
   if (mode === coachStrategy) return;
   coachStrategy = mode;
   closeBet();
-  saveProfile();
+  saveProfile({ strategy: mode });
   renderCoach();
 }
 
@@ -776,6 +778,7 @@ function chipStacks(amount, mixed = false) {
 }
 
 const felt = tableStage.querySelector('.table');
+const motion = GamesChestCardMotion.mount(tableStage);
 const potChips = $('pot-chips');
 
 function renderPot(table) {
@@ -860,6 +863,62 @@ function renderSeats(table, showBets = table.street !== 'done') {
   renderPot(table);
 }
 
+// Only occupied seats enter the engine's clockwise deal. The motion layer
+// needs slot identities, never the values of the hidden cards.
+function handZones() {
+  return game.players.map((_, i) => {
+    const seat = (game.dealer + 1 + i) % game.players.length;
+    return {
+      id: seat, back: seat !== 0, cards: [seat + '-a', seat + '-b'],
+      nodes: () => felt.querySelectorAll(`[data-seat="${seat}"] .cards .gc-playing-card`)
+    };
+  });
+}
+
+function boardZone(start, end) {
+  return {
+    id: 'board', cards: game.board.slice(start, end),
+    nodes: () => Array.from($('board').children).slice(start, end)
+  };
+}
+
+function dealCards(zones, paint) {
+  const dealer = () => felt.querySelector(`[data-seat="${game.dealer}"] .badge`);
+  if (!portrait.matches || !fullscreen) {
+    return motion.transition([], zones, paint, { mode: 'deal', dealer });
+  }
+  // Manual landscape rotates the whole table in CSS. The shared flight
+  // layer lives in viewport coordinates, outside that rotated container.
+  paint();
+  const from = motion.captureBack(dealer());
+  if (!from) return;
+  const origin = from.rect;
+  const size = Math.min(42, Math.max(22, origin.width));
+  from.rect = { width: size, height: size * 1.48, left: origin.left + (origin.width - size) / 2,
+    top: origin.top + (origin.height - size * 1.48) / 2 };
+  from.angle = 90;
+  const moves = [];
+  for (const zone of zones) {
+    zone.nodes().forEach((node, round) => {
+      const to = zone.back ? motion.captureBack(node) : motion.capture(node);
+      const frame = node.closest('.gc-hand-slot') || node;
+      const transform = getComputedStyle(frame).transform;
+      const matrix = new DOMMatrix(transform === 'none' ? undefined : transform);
+      const { left, top, width, height } = to.rect;
+      to.rect = { left:left+(width-node.offsetWidth)/2, top:top+(height-node.offsetHeight)/2,
+        width:node.offsetWidth, height:node.offsetHeight };
+      to.angle = 90 + Math.atan2(matrix.b, matrix.a) * 180 / Math.PI;
+      to.target = node;
+      moves.push({ from, to, flip: !zone.back, round });
+    });
+  }
+  return motion.play(moves.sort((a,b) => a.round - b.round), 'deal');
+}
+
+function tableReady() {
+  return !tableStage.hidden && !resultsDialog.open && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open;
+}
+
 function renderHandTransition() {
   const { counts, table } = handTransition;
   // The snapshot shows the last action. Later all-in reveals share it,
@@ -877,8 +936,12 @@ function renderHandTransition() {
   closeBet();
   for (const id of ['fold', 'call', 'raise-open']) $(id).disabled = true;
   renderCoach();
-  if (!tableStage.hidden && !resultsDialog.open && !$('coach-dialog').open && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
-    const pause = closingStreet && latestSeat > 0 ? botPace * 1000 : 850;
+  if (tableReady()) {
+    // When another bot acts next, share a single interval between
+    // watching the closing action and seeing the newly dealt board.
+    const interval = botPace * 1000;
+    const nextBot = closingStreet && game.turn > 0;
+    const pause = nextBot ? interval / 2 : closingStreet && latestSeat > 0 ? interval : 850;
     if (closingStreet) {
       const layer = $('wagers');
       const center = chipCenter(potChips, layer.offsetParent);
@@ -896,13 +959,25 @@ function renderHandTransition() {
         handTransition = null;
         latestSeat = null;
       }
-      render();
+      const end = counts[0] ?? game.board.length;
+      const paint = () => paintTable(nextBot ? interval - pause : botPace * 1000);
+      if (end > count) dealCards([boardZone(count, end)], paint);
+      else paint();
       if (award) payWinners(from);
     }, pause);
   }
 }
 
 function render() {
+  motion.cancel();
+  if (pendingDeal && !welcomeReady) return;
+  if (pendingDeal && tableReady()) {
+    pendingDeal = false;
+    dealCards(handZones(), paintTable);
+  } else paintTable();
+}
+
+function paintTable(delay = botPace * 1000) {
   cancelActionTouch();
   felt.querySelectorAll('.payout').forEach(chips => chips.remove());
   clearTimeout(timer);
@@ -939,8 +1014,7 @@ function render() {
   const allInOnly = legal?.raise && legal.min === legal.max;
   $('raise-open').textContent = allInOnly ? 'All-in · ' + number(legal.max) : t(game.target ? 'raise' : 'bet');
   if (allInOnly) $('raise-open').removeAttribute('aria-expanded');
-  if (!tableStage.hidden && !resultsDialog.open && !$('coach-dialog').open && game.turn > 0 && !privacyChoice.dialog.open && !document.querySelector('#gc-welcome[open]') && !$('theme-gallery').open && !$('strategy-guide').open && !$('help').open && !$('avatar-dialog').open && !$('avatar-settings').open && !$('progress').open && !$('new-game-dialog').open && !$('game-picker').open) {
-    const delay = botPace * 1000;
+  if (game.turn > 0 && tableReady()) {
     timer = setTimeout(() => {
       const move = chooseMove(botView(game));
       submit(...move);
@@ -1355,6 +1429,7 @@ const settingsUI = mountSettingsDialog(settings, {
   restoreFocus: () => GamesChestToolbar.focus(settingsButton),
   onOpen() {
     clearTimeout(timer);
+    syncPace();
     renderProfile();
     renderRoomStats();
   },
@@ -1377,9 +1452,29 @@ function profile() {
   };
 }
 
-function saveProfile(changes = {}) {
+function readProfile() {
+  try { return JSON.parse(localStorage.getItem(profileKey)); } catch { return null; }
+}
+
+function syncPace() {
+  const value = readProfile()?.botPace;
+  if (!validPace(value) || value === botPace) return;
+  botPace = value;
+  renderPaceSlider();
+}
+window.addEventListener('storage', event => {
+  if (event.key === profileKey) syncPace();
+});
+window.addEventListener('pageshow', syncPace);
+
+function saveProfile(changes) {
   try {
-    localStorage.setItem(profileKey, JSON.stringify({ ...profile(), ...changes }));
+    // A suspended tab may still be waiting for its storage event. Only write
+    // the fields the player edited over the latest settings from other tabs.
+    const latest = readProfile();
+    const next = { ...profile(), ...latest, ...changes };
+    if (Number.isSafeInteger(latest?.hands)) next.hands = Math.max(latest.hands, appearance.hands);
+    localStorage.setItem(profileKey, JSON.stringify(next));
     return true;
   } catch { return false; }
 }
@@ -1406,6 +1501,7 @@ const paceSchema = { ...legacySchema, options: { ...legacySchema.options, botPac
 const layoutSchema = { ...paceSchema, options: { ...paceSchema.options, betLayout: validBetLayout } };
 backup.exportButton.onclick = () => {
   try {
+    syncPace();
     const current = profile();
     const local = game.results && structuredClone(game.results);
     if (local?.players[0]) local.players[0].name=heroName;
@@ -1450,6 +1546,7 @@ backup.file.onchange = async () => {
 };
 confirmSettingsImport.addEventListener('close', () => {
   if (confirmSettingsImport.returnValue === 'confirm' && pendingImport) {
+    syncPace();
     const { preferences, progress } = pendingImport;
     const hands = Math.max(progress.hands, appearance.hands);
     // Keep imported rooms separate. Numeric player IDs are local to each room.
@@ -1513,8 +1610,8 @@ function promptForAnalytics() {
   if (analytics.decision() === undefined && !document.querySelector('dialog[open]')) privacyChoice.open();
 }
 document.addEventListener('gc-welcome-close', () => {
-  render();
   promptForAnalytics();
+  render();
 });
 
 const newTableDialog = $('new-game-dialog');
@@ -1623,6 +1720,7 @@ function commitDeal(next) {
   handTransition = null;
   latestSeat = null;
   game = next;
+  pendingDeal = true;
   refreshLessons();
   render();
   notifyChanges();
@@ -1693,7 +1791,7 @@ function updateTableVisibility() {
   tableStage.hidden = portrait.matches && !fullscreen;
   $('portrait-prompt').hidden = !tableStage.hidden;
   if (tableStage.hidden) clearTimeout(timer);
-  else if (wasHidden && (game.turn > 0 || handTransition)) render();
+  else if (wasHidden && (pendingDeal || game.turn > 0 || handTransition)) render();
 }
 // Forward the user gesture synchronously to the shared fullscreen controller.
 $('enter-landscape').onclick = () => $('fullscreen').click();
@@ -1842,19 +1940,22 @@ function refreshInterface() {
 }
 languageControl.addEventListener('change', () => {
   language = languageControl.value;
-  saveProfile();
+  saveProfile({ language });
   refreshInterface();
   render();
 });
 $('contrast').addEventListener('click', () => {
   contrast = !contrast;
-  saveProfile();
+  saveProfile({ contrast });
   applyAppearance();
 });
 refreshInterface();
 save();
 render();
-import('./welcome-content.js?v=0.51.0').then(promptForAnalytics);
+import('./welcome-content.js?v=0.51.0').then(promptForAnalytics).finally(() => {
+  welcomeReady = true;
+  if (pendingDeal) render();
+});
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Pamięć offline jest niedostępna.', error));
