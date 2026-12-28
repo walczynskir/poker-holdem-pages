@@ -1,4 +1,4 @@
-import { mountResults, playerWallet } from './results-view.js?v=0.51.0';
+import { mountResults, playerWallet } from './results-view.js?v=0.53.2';
 import { mergeResults, validResults } from './results.js?v=0.45.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.37.0-abdfc60cf85a';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.37.0-abdfc60cf85a';
@@ -15,7 +15,7 @@ import { tutorView, positionCode } from './tutor-view.js?v=0.50.0';
 import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.53.0';
 import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.53.0';
 
-import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.51.0';
+import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.53.2';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';

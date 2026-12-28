@@ -7,7 +7,7 @@ export const speeds = ['slow', 'natural', 'fast'];
 export function tableOptions(room) {
   const legacy = speeds.includes(room?.rotation);
   return {
-    rotation:legacy ? 'continuous' : room?.rotation ?? 'continuous',
+    rotation:legacy ? 'continuous' : room?.rotation ?? 'dynamic',
     speed:legacy ? room.rotation : room?.speed ?? 'natural'
   };
 }
