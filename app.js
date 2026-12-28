@@ -2,16 +2,18 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.34.1-2eb01c5bd95e';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.34.1-2eb01c5bd95e';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.34.1-2eb01c5bd95e';
-import { copy, languageNames, rules } from './strings.js?v=0.35.0';
+import { copy, languageNames, rules } from './strings.js?v=0.44.0';
 import { avatarEditingText, createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.34.1-2eb01c5bd95e';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.34.1-2eb01c5bd95e';
-import { act, actions, botView, buyIn, chipsForNewTable, deal, handStarted, newTable, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.43.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.43.0';
-import { chooseMove } from './bot.js?v=0.43.0';
-import { lesson as message } from './lessons.js?v=0.43.0';
-import { tutorView } from './tutor-view.js?v=0.43.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.43.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.43.0';
+import { act, actions, botView, buyIn, handStarted, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.44.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.44.0';
+import { chooseMove } from './bot.js?v=0.44.0';
+import { lesson as message } from './lessons.js?v=0.44.0';
+import { tutorView } from './tutor-view.js?v=0.44.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.44.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.44.0';
+
+import { bankroll, entry, regular, rotations, nextRoomHand, openRoom } from './room.js?v=0.44.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -77,11 +79,14 @@ const tableSeats = [
   ['southwest', 'west', 'northwest', 'north', 'northeast', 'east', 'southeast'],
   ['southwest', 'west', 'northwest', 'north-west', 'north-east', 'northeast', 'east', 'southeast']
 ];
-const defaultName = seat => seat === 0 ? t('you') : 'Bot ' + seat;
+let game = openRoom();
+const playerId = seat => game.players[seat]?.id ?? seat;
+const defaultName = id => id === 0 ? t('you') : game.room?.members.find(m=>m.id===id)?.name ?? 'Bot ' + id;
 const namesKey = key + '.names';
 let names = [];
 try { names = storedProfile?.names ?? JSON.parse(localStorage.getItem(namesKey)) ?? []; } catch {}
-const name = seat => names[seat] || defaultName(seat);
+const playerName = id => names[id] || defaultName(id);
+const name = seat => playerName(playerId(seat));
 const editingKey = key + '.avatar-editing-locked';
 let editingLocked = false;
 try { editingLocked = storedProfile?.editingLocked ?? (localStorage.getItem(editingKey) === 'true'); } catch {}
@@ -93,7 +98,7 @@ const avatarEditor = createAvatarEditor({
   language: () => language,
   translate: label => avatarLabels.has(label) ? t(avatarLabels.get(label)) : label,
   defaultPortraits: true,
-  storageKey: key + '.avatars', playerName: name, defaultName,
+  storageKey: key + '.avatars', playerName, defaultName,
   getName: seat => names[seat] ?? '', onOpen: () => clearTimeout(timer), onSave: render, onClose: render,
   editing: {
     isLocked: () => editingLocked,
@@ -117,7 +122,7 @@ function saveEditingLock(locked) {
 }
 const number = value => value.toLocaleString(language);
 const blindLabel = bb => number(bb / 2) + '/' + number(bb);
-let game = deal(6);
+
 let timer;
 let handTransition;
 let latestSeat = null;
@@ -254,17 +259,72 @@ function actionLabel(player, street) {
   }
 }
 
+function statsText(seat) {
+  const guest = regular(game,seat);
+  const samples = game.players[seat].profile?.vsOpen ?? '';
+  const count = code => number([...samples].filter(c=>c===code).length)+'/'+number(samples.length);
+  const stats = [];
+  if (guest) stats.push(t('sharedHands')+' '+number(guest.hands+Number(game.street==='done')),
+    t('visitsCount')+' '+number(guest.visits));
+  if (samples.length) stats.push(t('facing')+' · '+t('fold')+' '+count('f')+' · '+t('raise')+' '+count('r'));
+  return stats.join(' · ');
+}
+function showStats(seat) {
+  const stats = make('small','player-observations',statsText(seat));
+  $('player-name-input').after(stats);
+  $('avatar-dialog').addEventListener('close',()=>stats.remove(),{once:true});
+}
+function renderRoomStats() {
+  const chips = game.players[0].stack;
+  const {reserve} = bankroll(game);
+  $('wallet-balance').textContent = t('bankroll')+' '+number(chips+reserve)+' · '+
+    t('onFelt')+' '+number(chips)+' · '+t('reserve')+' '+number(reserve);
+  const host = $('observations');
+  host.replaceChildren(make('p','',t('memoryNote')));
+  for (const [seat] of game.players.entries()) {
+    if (!seat) continue;
+    const row = make('div','observation');
+    row.append(make('bdi','',name(seat)),make('span','',statsText(seat)));
+    host.append(row);
+  }
+  for (const c of game.changes ?? []) host.append(make('p','',
+    t('leftTable')+' · '+(names[c.id]||c.name)+' ('+number(c.stack)+') · '+
+    t('joins')+' · '+name(c.seat)+' ('+number(c.buy)+')'));
+}
+
 // The shared editor remains the source of custom portraits and the edit lock.
 function tablePortrait(seat) {
   const portrait = make(editingLocked ? 'span' : 'button', 'table-portrait');
-  portrait.append(...avatarEditor.thumbnail(seat).childNodes);
+  const id = playerId(seat);
+  const thumbnail = avatarEditor.thumbnail(id);
+  const guest = seat && regular(game,seat);
+  if (guest && id>8 && !thumbnail.querySelector('img,.player-avatar-realistic')) {
+    const face = make('span','regular-face');
+    face.setAttribute('aria-hidden','true');
+    const row = Math.floor(guest.face/8);
+    const col = guest.face%8;
+    // The atlas has eight columns and slightly uneven rows. Use a square
+    // inset to exclude the edge of the adjoining portrait on small screens.
+    const top = [0,164,320,482,645,803,958,1105,1254];
+    const y = (top[row]+top[row+1])/2;
+    const inset = 142, side = 1254;
+    const offset = center => (center-inset/2)*100/(side-inset)+'%';
+    face.style.backgroundSize = side/inset*100+'%';
+    face.style.backgroundPosition = offset((col+.5)*side/8)+' '+offset(y);
+    portrait.append(face);
+  } else portrait.append(...thumbnail.childNodes);
   if (!editingLocked) {
     portrait.id = 'portrait-' + seat;
     portrait.type = 'button';
-    portrait.setAttribute('aria-label', avatarEditor.label(seat));
+    portrait.setAttribute('aria-label', avatarEditor.label(id));
     portrait.setAttribute('aria-haspopup', 'dialog');
     portrait.setAttribute('aria-controls', 'avatar-dialog');
-    portrait.onclick = () => avatarEditor.open(seat, '#' + portrait.id);
+    portrait.onclick = () => {
+      avatarEditor.open(id, '#' + portrait.id);
+      if (seat) showStats(seat);
+      const sprite = portrait.querySelector('.regular-face');
+      if (sprite) $('avatar-preview').replaceChildren(sprite.cloneNode());
+    };
   }
   return portrait;
 }
@@ -297,7 +357,7 @@ function seatPanel(seat, table) {
   const status = won ? l('win') : actionLabel(player, table.street);
   const playerSeat = createPlayerSeat({
     avatar: tablePortrait(seat), name: name(seat), value: number(player.stack),
-    shortName: seat && !names[seat] ? 'B' + seat : undefined,
+    shortName: seat && !game.room && !names[seat] ? 'B' + seat : undefined,
     valueLabel: [number(player.stack), status].filter(Boolean).join(' · '),
     active: table.turn === seat, layout: 'grid', winner: won,
   });
@@ -844,6 +904,11 @@ function render() {
   const legal = game.turn === 0 ? actions(game) : null;
   $('moves').hidden = game.street === 'done';
   $('next-panel').hidden = game.street !== 'done';
+  if (game.street !== 'preflop') $('seat-change').hidden = true;
+  if (game.street === 'done') {
+    const {stack,reserve} = bankroll(game);
+    nextButton.textContent = stack ? t('next') : reserve ? t('rebuy')+' · '+number(entry(game,game.bigBlind,true).chips) : t('newTable');
+  }
   $('fold').disabled = !legal;
   $('call').disabled = !legal;
   $('raise-open').disabled = !legal?.raise;
@@ -864,12 +929,14 @@ function render() {
   }
 }
 
-function save() {
+function save(state = game) {
   try {
-    localStorage.setItem(key, JSON.stringify({ ...game, galleryHands: appearance.hands }));
+    localStorage.setItem(key, JSON.stringify({ ...state, galleryHands: appearance.hands }));
     $('storage-warning').hidden = true;
+    return true;
   } catch {
     $('storage-warning').hidden = false;
+    return false;
   }
 }
 
@@ -1166,11 +1233,8 @@ actionRow.addEventListener('touchend', event => {
 }, { passive: false });
 nextButton.onclick = () => {
   if (game.street !== 'done' || handTransition || $('next-panel').hidden) return;
-  analytics.abandon();
-  latestSeat = null;
-  game = deal(game.players.length, game);
-  save();
-  render();
+  if (!bankroll(game).total) return showNewTable(nextButton);
+  commitDeal(nextRoomHand(game));
 };
 const guide = $('strategy-guide');
 page.append(guide);
@@ -1274,6 +1338,7 @@ const settingsUI = mountSettingsDialog(settings, {
   onOpen() {
     clearTimeout(timer);
     lockAvatarEditing.checked = editingLocked;
+    renderRoomStats();
   },
   backupScope: locale => copy[locale].backupScope
 });
@@ -1313,7 +1378,7 @@ const legacySchema = {
   game: 'texas-holdem', languages: Object.keys(copy),
   options: {
     editingLocked: value => typeof value === 'boolean',
-    names: value => Array.isArray(value) && value.length <= 9 &&
+    names: value => Array.isArray(value) && value.length <= 10000 &&
       value.every(name => typeof name === 'string' && Array.from(name).length <= 16),
     strategy: value => strategies.includes(value),
     mutedLessons: value => Array.isArray(value) && value.length <= 20 &&
@@ -1441,6 +1506,7 @@ function sizeTableDialog() {
 }
 shortDialog.addEventListener('change', sizeTableDialog);
 const seatSlider = GamesChestLevelSlider.mount($('seat-count'), { id: 'seat-slider', min: 2 });
+const rotationSlider = GamesChestLevelSlider.mount($('rotation'), { id: 'rotation-slider' });
 const stakeSlider = GamesChestLevelSlider.mount($('stakes'), { id: 'stake-slider' });
 const stakeNames = { 10: 'lowStakes', 20: 'standardStakes', 50: 'highStakes', 100: 'vipStakes' };
 function stakeLevel(bb) {
@@ -1453,11 +1519,33 @@ function isolated(text) {
 }
 bindSettingsInfo(newTableDialog);
 function confirmNewTable() {
-  return handStarted(game) || chipsForNewTable(game) < 20 * game.bigBlind;
+  return handStarted(game) || bankroll(game).stack < 20 * game.bigBlind;
 }
 function previewStakes() {
-  const chips = $('reset-chips').checked ? buyIn : chipsForNewTable(game);
   const selected = stakeSlider.value;
+  const {stack,total} = bankroll(game);
+  const normal = entry(game,selected,true);
+  const fixed = entry(game,selected,'fixed');
+  const keep = $('keep-chips'), reset = $('reset-chips'), standard = $('standard-chips');
+  keep.parentElement.hidden = !stack;
+  reset.parentElement.hidden = fixed.chips===stack || fixed.chips<buyIn;
+  standard.parentElement.hidden = normal.chips===stack ||
+    (normal.chips===fixed.chips && !reset.parentElement.hidden);
+  if ([keep,reset,standard].some(input=>input.checked && input.parentElement.hidden)) {
+    (stack ? keep : !standard.parentElement.hidden ? standard : reset).checked = true;
+  }
+  $('keep-amount').textContent = number(stack);
+  $('reset-amount').textContent = number(fixed.chips);
+  $('standard-amount').textContent = number(normal.chips);
+  standard.nextElementSibling.firstElementChild.textContent = isolated(number(normal.chips/selected)+' BB');
+  const {chips,left} = entry(game,selected,chipChoice());
+  const single = [keep,reset,standard].filter(input=>!input.parentElement.hidden).length===1;
+  $('chip-choices').hidden = !total || single;
+  $('starting-amount').hidden = total && !single;
+  $('starting-amount').textContent = number(chips);
+  $('wallet-preview').textContent = (total ? t('bankroll')+' '+number(total)+' · ' : '')+
+    t('reserveAfter')+' '+number(left);
+  $('bank-reset').hidden = !!total;
   const suggested = recommendBlind(chips);
   const depth = bb => isolated(number(chips / bb) + ' BB');
   $('stake-depth').textContent = l('stakeDepth', depth(selected));
@@ -1470,19 +1558,53 @@ function previewStakes() {
 stakeSlider.input.setAttribute('aria-describedby', 'stake-preview');
 stakeSlider.input.addEventListener('input', previewStakes);
 $('chip-choices').addEventListener('change', previewStakes);
-function replaceTable(count, reset = false, blind = game.bigBlind) {
+function chipChoice() {
+  return $('reset-chips').checked ? 'fixed' : $('standard-chips').checked;
+}
+let changeTimer;
+function notifyChanges() {
+  clearTimeout(changeTimer);
+  const notice = $('seat-change');
+  notice.hidden = true;
+  if (!game.changes.length || game.street!=='preflop') return;
+  const {seat,id,name:original,stack,buy} = game.changes[0];
+  notice.dir = document.dir;
+  const departed = make('span','',t('leftTable')+' ');
+  const joined = make('strong','',t('joins')+' ');
+  departed.append(make('bdi','',names[id] || original),' · '+number(stack));
+  joined.append(make('bdi','',name(seat)),' · '+number(buy));
+  notice.replaceChildren(departed,joined);
+  if (game.changes.length>1) notice.append(' (+' + number(game.changes.length-1) + ')');
+  notice.hidden = false;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const change of game.changes) {
+      document.querySelector('.seat[data-seat="'+change.seat+'"] .table-portrait')?.animate(
+        [{ opacity:0,transform:'translateY(-5px)' },{ opacity:1,transform:'none' }], 450);
+    }
+  }
+  changeTimer = setTimeout(()=>{ notice.hidden=true; },3200);
+}
+function commitDeal(next) {
+  // Save the room, seats, balances and cards together before showing the deal.
+  if (!save(next)) { render(); return; }
   clearTimeout(timer);
   analytics.abandon();
   handTransition = null;
   latestSeat = null;
-  game = newTable(count, reset ? null : game, Math.random, blind);
+  game = next;
   refreshLessons();
-  save();
   render();
+  notifyChanges();
+}
+function replaceTable(count, choice=false, blind=game.bigBlind, rotation=game.room?.rotation ?? 'natural') {
+  commitDeal(openRoom(game,count,blind,rotation,choice));
 }
 function showNewTable(opener) {
   clearTimeout(timer);
-  const chips = chipsForNewTable(game);
+  rotationSlider.set({
+    value: game.room?.rotation ?? 'natural', label: make('strong','',t('rotation')),
+    levels: rotations.map(value=>({value,label:t(value)})), help:t('rotationHelp'), helpLabel:t('help')
+  });
   const committed = game.players[0].total;
   $('reset-warning').hidden = !handStarted(game);
   $('reset-warning').textContent = t('warning') + (committed ? ' ' + l('leavePot', number(committed)) : '');
@@ -1492,11 +1614,6 @@ function showNewTable(opener) {
     help: l('stakeHelp'), helpLabel: t('help'),
   });
   previewStakes();
-  $('chip-choices').hidden = chips === buyIn;
-  $('starting-amount').hidden = chips !== buyIn;
-  $('starting-amount').textContent = number(chips);
-  $('keep-amount').textContent = number(chips);
-  $('reset-amount').textContent = number(buyIn);
   seatSlider.set({
     value: game.players.length, label: make('strong', '', t('players')), help: t('playerHelp'), helpLabel: t('help'),
     levels: Array.from({ length: 8 }, (_, index) => {
@@ -1515,7 +1632,7 @@ const refreshNewTable = GamesChestNewGame.mount($('new-game-controls'), {
 });
 const refreshToolbar = GamesChestToolbar.mount(toolbar);
 newTableDialog.addEventListener('close', () => {
-  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, $('reset-chips').checked, stakeSlider.value);
+  if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, chipChoice(), stakeSlider.value, rotationSlider.value);
   else render();
 });
 const coachDialog = $('coach-dialog');
@@ -1676,6 +1793,7 @@ function refreshInterface() {
   settingsUI.render(language);
   $('lock-avatar-editing-label').textContent = avatarEditingText('label', language);
   $('lock-avatar-editing-note').textContent = avatarEditingText('detail', language);
+  renderRoomStats();
   applyAppearance();
   refreshHeader();
   refreshToolbar();

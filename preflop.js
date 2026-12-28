@@ -1,6 +1,6 @@
-import { behindText, handLesson, priceLesson } from './preflop-lesson.js?v=0.43.0';
-import { tableBlind } from './engine.js?v=0.43.0';
-import { readOpener } from './preflop-reads.js?v=0.43.0';
+import { behindText, handLesson, priceLesson } from './preflop-lesson.js?v=0.44.0';
+import { tableBlind } from './engine.js?v=0.44.0';
+import { readOpener } from './preflop-reads.js?v=0.44.0';
 
 export function handShape(cards) {
   const [a, b] = cards.map(card => card % 13 + 2);

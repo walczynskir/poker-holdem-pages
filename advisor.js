@@ -1,10 +1,10 @@
-import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.43.0';
+import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.44.0';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.43.0';
+import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.44.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.43.0';
+import { lesson } from './lessons.js?v=0.44.0';
 import { copy } from './strings.js?v=0.29.0';
-import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.43.0';
+import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.44.0';
 
 // New opponents sit down with 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {

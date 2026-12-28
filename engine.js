@@ -1,4 +1,4 @@
-import { recordHand } from './preflop-reads.js?v=0.43.0';
+import { recordHand } from './preflop-reads.js?v=0.44.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
@@ -190,6 +190,7 @@ export function actions(game) {
 // The bot receives a snapshot without the deck or other players' cards.
 export function botView(game) {
   const preflop = preflopContext(game);
+  const observer = game.room?.members.find(m => m.id === game.players[game.turn].id);
   const opponents = game.players.filter((p, seat) => seat !== game.turn && !p.folded && p.stack > 0);
   return {
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
@@ -201,7 +202,7 @@ export function botView(game) {
     largestOpponentStack: Math.max(0, ...opponents.map(p => p.stack)),
     checkedAround: opponents.length > 0 && opponents.every(p => p.action?.type === 'check'),
     committed: game.players.some(p => !p.folded && p.stack === 0),
-    opponents: opponents.map(p => p.profile),
+    opponents: opponents.map(p => observer ? observer.memory[p.id] ?? null : p.profile),
     early: preflopPosition(game, game.turn) < game.players.length - 4
   };
 }
@@ -232,7 +233,16 @@ export function act(game, type, amount, beforeAdvance) {
     game.target = amount;
     post(player, amount - player.bet);
   } else return false;
-  if (legal.raise || legal.check) player.profile = recordDecision(player.profile, type, context);
+  if (legal.raise || legal.check) {
+    player.profile = recordDecision(player.profile, type, context);
+    // Each regular saw only the decisions made while present. Never give a
+    // newcomer the public history the human has collected in earlier sessions.
+    if (game.room) for (const other of game.players) {
+      if (!other.id || other === player) continue;
+      const {memory} = game.room.members.find(m => m.id === other.id);
+      memory[player.id] = recordDecision(memory[player.id], type, context);
+    }
+  }
   if (type === 'raise') {
     player.lastRaiseStreet = game.street;
     if (game.street === 'preflop') player.raisedPreflop = true;
@@ -304,4 +314,33 @@ function settle(game, showdown) {
   }
   game.turn = null;
   game.street = 'done';
+}
+
+// Changing tables before the action starts refunds every blind. Otherwise
+// the human forfeits the pot. Run out the board privately for the remaining
+// players, including side pots, without teaching the tutor any hidden cards.
+export function abandonedStacks(game) {
+  if (game.street === 'done') return game.players.map(p=>p.stack);
+  if (!handStarted(game)) return game.players.map(p=>p.stack+p.total);
+  const copy = { ...game, players:game.players.map(p=>({...p})), board:game.board.slice(),
+    payouts:[], preflopActions:[] };
+  copy.players[0].folded = true;
+  const active = copy.players.filter(inHand);
+  const high = Math.max(...active.map(p=>p.total));
+  // Folded chips above the last live contribution are dead money.
+  const dead = copy.players.reduce((sum,p)=>sum+Math.max(0,p.total-high),0);
+  for (const p of copy.players) p.total = Math.min(p.total,high);
+  const deck = game.deck.slice();
+  while (copy.board.length < 5) {
+    deck.pop();
+    for (let n=copy.board.length ? 1 : 3; n; n--) copy.board.push(deck.pop());
+  }
+  settle(copy,true);
+  if (dead) {
+    const scores = active.map(p=>bestHand([...p.cards,...copy.board]));
+    const best = scores.reduce((a,b)=>compare(a,b)>=0 ? a : b);
+    const winners = active.filter((p,i)=>compare(scores[i],best)===0);
+    winners.forEach((p,i)=>{ p.stack += Math.floor(dead/winners.length) + Number(i<dead%winners.length); });
+  }
+  return copy.players.map(p=>p.stack);
 }

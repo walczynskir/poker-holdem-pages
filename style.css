@@ -839,3 +839,21 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
 @container (width < 640px) {
   .sizing[data-bet-layout="overlay"] .table:has(.seat[data-position="north"]) #pot-chips {display:none}
 }
+
+/* The poker room uses one offline atlas. Cropping stays inside the avatar. */
+.regular-face {display:block;width:100%;height:100%;border-radius:inherit;background:url("regulars.jpg") no-repeat}
+#seat-change {
+  position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:max-content;max-width:90%;padding:.4em .8em;border-radius:.6em;
+  color:#fff;background:#0b211ff5;border:1px solid #e4c885;
+  text-align:center;pointer-events:none;overflow-wrap:anywhere;line-height:1.35;
+}
+#seat-change strong {display:block;color:#ffd785}
+#chip-choices label:nth-child(3):nth-child(odd of label:not([hidden])) {grid-column:1/-1}
+#wallet-preview,#wallet-balance,.observation {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#wallet-preview {margin-block:.35em}
+#bank-reset {font-weight:bold}
+#room-stats summary {cursor:pointer;min-height:44px;padding-block:.5em}
+.observation {display:grid;grid-template-columns: minmax(4em,22%) 1fr;gap:.55em;padding-block:.5em;border-block-start:1px solid var(--edge)}
+.observation bdi {font-weight:bold}
+.player-observations {display:block;overflow-wrap:anywhere;margin-block-start:.4em}
