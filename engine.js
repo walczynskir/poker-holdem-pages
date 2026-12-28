@@ -1,5 +1,5 @@
 import { beginResults, finishResults, recordMove } from './results.js?v=0.45.0';
-import { recordHand } from './preflop-reads.js?v=0.45.0';
+import { recordHand } from './preflop-reads.js?v=0.49.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
@@ -223,6 +223,7 @@ export function act(game, type, amount, beforeAdvance) {
       context = 'vsOpen';
     }
   }
+  const shortOnly = legal.max < game.target + game.minRaise;
   const raisedBet = type === 'raise' && game.target > 0;
   const fullRaise = type === 'raise' && amount - game.target >= game.minRaise;
   const player = game.players[seat];
@@ -258,7 +259,9 @@ export function act(game, type, amount, beforeAdvance) {
   recordMove(game,seat);
   if (game.street === 'preflop' && game.preflopActions) {
     game.preflopActions.push({ seat, ...player.action, fullRaise,
-      ...(!legal.raise ? { raiseBlocked:true } : {}) });
+      ...(!legal.raise ? { raiseBlocked:true } : {}),
+      ...(shortOnly ? { shortOnly:true } : {}),
+      ...(!player.stack ? { allIn:true } : {}) });
   }
   // The next street clears actions and settlement credits the winners immediately.
   // Capture the just-completed move for display without delaying either operation.

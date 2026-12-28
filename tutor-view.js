@@ -1,4 +1,42 @@
-import { actions, canRaise, preflopContext, preflopPosition } from './engine.js?v=0.45.0';
+import { actions, canRaise, preflopContext, preflopPosition } from './engine.js?v=0.49.0';
+
+export function positionCode(game,seat) {
+  const count = game.players.length;
+  if (seat === game.dealer) return count === 2 ? 'D / SB' : 'D · Button';
+  if (seat === game.small) return 'SB';
+  if (seat === game.big) return 'BB';
+  const index = preflopPosition(game, seat);
+  const behind = count - 1 - index;
+  if (behind === 3) return 'CO';
+  if (!index) return 'UTG';
+  return ({ 4:'HJ', 5:'LJ' })[behind] || 'UTG+' + index;
+}
+
+// Only replay a clean raise and re-raise. Limps and calls would need
+// their own hypothetical decisions at the lower price.
+function directThreeBet(game, name, history) {
+  const bets = history.filter(a => a.type !== 'fold');
+  if (bets.length !== 2 || !bets.every(a => a.type === 'raise' && a.fullRaise)) return;
+  const [first, second] = bets;
+  const original = game.players[first.seat];
+  const raiser = game.players[second.seat];
+  if (!original.stack || !raiser.stack || original.folded || raiser.folded || second.seat === 0) return;
+  const info = {
+    first:name(first.seat), amount:first.amount, position:positionCode(game,first.seat),
+    behind:game.players.length-1-preflopPosition(game,first.seat),
+    second:name(second.seat), secondPosition:positionCode(game,second.seat),
+    canReopen:canRaise(game,first.seat)
+  };
+  if (first.seat === 0) return info; // Without the 3-bet, no decision returns to us.
+  // Leave the folded player's blind in the pot. Recompute legal actions,
+  // position and ranges from the alternate public state, without dealing.
+  const posted = second.seat===game.small ? game.bigBlind/2 : second.seat===game.big ? game.bigBlind : 0;
+  const players = game.players.slice();
+  players[second.seat] = {folded:true, total:posted, bet:posted};
+  info.without = tutorView({...game, players, target:first.amount, minRaise:first.amount-game.bigBlind,
+    preflopActions:history.map(a => a===second ? {seat:a.seat,type:'fold'} : a)},name);
+  return info;
+}
 
 // Pass only information visible at seat zero. In particular, never pass
 // player objects, private styles, folded cards or the remaining deck.
@@ -53,7 +91,10 @@ export function tutorView(game, name = seat => 'Bot ' + seat) {
       profile: player.profile ?? null
     };
   });
+  const threeBet = game.street==='preflop' && preflop.stage==='reraise' && preflop.fullRaises===2
+    ? directThreeBet(game,name,history) : null;
   return {
+    ...(threeBet ? {threeBet} : {}),
     cards: hero.cards.slice(), board: game.board.slice(), opponents: rivals.length, playersBehind, bothBlindsBehind,
     bigBlind: game.bigBlind, legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
     preflopStage: preflop.stage, fullRaises: preflop.fullRaises,

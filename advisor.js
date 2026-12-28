@@ -1,10 +1,10 @@
-import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.45.0';
+import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.49.0';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.45.0';
+import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.49.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.45.0';
+import { lesson } from './lessons.js?v=0.49.0';
 import { copy } from './strings.js?v=0.29.0';
-import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.45.0';
+import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.49.0';
 
 // New opponents sit down with 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
@@ -27,6 +27,12 @@ function rangeWeight(hand, board, range) {
     if (!board.length && range.raiseLevel >= 3) {
       const top = high === low ? high >= 12 : high === 14 && low === 13;
       preflop = top ? 1 : premium ? .09 : .001;
+    } else if (!board.length && range.raiseLevel === 2 && range.threeRead?.wide) {
+      // More suited aces, broadways and medium pairs, never a known bluff.
+      preflop = premium ? 1 : high === low || (suited && high === 14) ||
+        (high >= 11 && low >= 10) ? .65 : playable ? .16 : .012;
+    } else if (!board.length && range.raiseLevel === 2 && range.threeRead?.tight) {
+      preflop = (high === low && high >= 12) || (high === 14 && low === 13) ? 1 : premium ? .15 : .002;
     } else if (range.raiseLevel >= 2) preflop = premium ? 1 : playable ? .06 : .005;
     else if (!openingHand(hand, behind, range.wider ? 'wide' : 'base')) {
       preflop = openingHand(hand, behind, 'wide') ? .25 : playable ? .035 : .003;
@@ -233,6 +239,20 @@ export function advise(view, strategy, language = 'pl') {
   const result = decide(view);
   if (view.board.length) return result;
   const l = (key, ...args) => lesson(language, key, ...args);
+  const three = view.threeBet;
+  if (three?.without && view.canBetLater && view.legal.raise) {
+    const alternative = decide({...three.without, cards:view.cards});
+    if (alternative.move !== result.move || alternative.amount !== result.amount ||
+        (result.move === 'call' && view.legal.call !== three.without.legal.call)) {
+      result.reason += '\n' + l('withoutThree', three.second, three.first, three.amount, alternative.action);
+      if (alternative.move === 'raise' && alternative.amount === view.target && result.move !== 'raise') {
+        result.reason += ' ' + l('sameChips', view.legal.call);
+      } else if (alternative.move === 'call' && three.without.legal.call < view.legal.call) {
+        result.reason += ' ' + l('cheaperThree');
+      }
+      return result;
+    }
+  }
   const comparison = contrast(view, handShape(view.cards), result, l, decide, openingHand);
   if (comparison) result.reason += '\n' + comparison;
   return result;

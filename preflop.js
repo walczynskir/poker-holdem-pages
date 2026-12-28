@@ -1,6 +1,6 @@
-import { behindText, handLesson, priceLesson } from './preflop-lesson.js?v=0.45.0';
-import { tableBlind } from './engine.js?v=0.45.0';
-import { readOpener } from './preflop-reads.js?v=0.45.0';
+import { behindText, handLesson, priceLesson } from './preflop-lesson.js?v=0.49.0';
+import { tableBlind } from './engine.js?v=0.49.0';
+import { readOpener, readThreeBet } from './preflop-reads.js?v=0.49.0';
 
 export function handShape(cards) {
   const [a, b] = cards.map(card => card % 13 + 2);
@@ -35,16 +35,21 @@ function situation(view, strategy) {
   const behind = !isolation && opener.behindAtOpen != null ? opener.behindAtOpen : opener.early ? 5 : 3;
   const read = strategy === 'exploit' && level === 1 && !short && opener.behindAtOpen != null
     ? readOpener(opener.reads, opener.behindAtOpen, isolation) : null;
+  const three = view.threeBet;
+  const reRead = strategy === 'exploit' && three && three.amount <= 5 * tableBlind(view)
+    ? readThreeBet(opener.reads, three.behind) : null;
+  const first = reRead && raisers.find(r => r.raiseLevel === 1);
+  const tightFirst = first && readOpener(first.reads, three.behind).tight;
   const active = ranges.filter(r => r === opener || r.stack === 0 ||
     (r.wager != null ? r.wager >= target : r.preflop === 'call'));
   const modelBehind = read?.wide ? Math.min(behind, 2) : read?.tight ? 5 : behind;
-  const modeled = active.map(r => r === opener ? { ...r, modelBehind, wider: !!read?.wide } : r);
+  const modeled = active.map(r => r === opener ? { ...r, modelBehind, wider: !!read?.wide, threeRead:reRead } : r);
   const afterOpener = opener.actsBeforeHero ?? (view.inPosition || legal.call === target);
   const pending = view.pendingRaise ?? playersBehind > 0;
   const blind = tableBlind(view);
   const invested = view.heroBet ?? Math.max(0, target - legal.call);
   const effective = Math.min(legal.max ?? Infinity, target + (opener.stack ?? Infinity));
-  return { opener, short, level, behind, read, modeled, pending, blind, invested, effective,
+  return { opener, short, level, behind, read, reRead, tightFirst, modeled, pending, blind, invested, effective,
     afterOpener, callers: active.length - 1, wide: modelBehind <= 2,
     early: modelBehind >= 5, allIn: view.canBetLater === false || active.some(r => r.stack === 0) };
 }
@@ -95,6 +100,14 @@ function plan(view, spot, hand, strategy, equity) {
         (!heroRaised || suited || !afterOpener || effective <= 45 * blind))) {
       return raise(afterOpener ? 2.25 : 2.5);
     }
+    // A wide direct 3-bet can make a positional call worthwhile. The
+    // estimate is against the re-raiser, so also protect against a strong
+    // original opener who could reopen, short stacks and large sizings.
+    const extra = pair && high === 11 || suited && ace && low === 12;
+    const defend = heroRaised ? (pair && high >= 8 || suited && high >= 12 && low >= 10)
+      : extra && afterOpener && playersBehind <= 4 && !spot.tightFirst;
+    if (spot.reRead?.wide && defend && !callers && target <= 10 * blind &&
+        effective >= 8 * target && price <= .41 && equity() >= price + (pending ? .06 : .035)) return call;
     const continueHand = premium || (heroRaised && (pair && high >= 9 || ace && low >= 12 ||
       suited && high >= 12 && low >= 11)) || (price < .20 && (pair || suited && high >= 11));
     return continueHand && (premium && target <= 15 * blind || equity() >= price + .035) ? call : fold;
@@ -152,13 +165,20 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   if (isolation) {
     for (const limper of opener.limpers) context.push(l('limpedBy', limper.name, limper.amount));
   }
+  const three = view.threeBet;
+  if (three) {
+    context.push(three.first+' ('+three.position+') · '+l('pastRaise',three.amount)+' → '+
+      three.second+' ('+three.secondPosition+') · '+l('pastRaise',target)+' (3-bet).');
+  }
   const size = isolation ? target + ' (' + (target / blind).toLocaleString(language) + ' BB)' : target;
-  context.push(opener.name ? l('firstRaise', opener.name, size) : l('open'));
+  if (!three) context.push(opener.name ? l('firstRaise', opener.name, size) : l('open'));
   const notes = [];
   const details = [];
   if (!short && opener.stack === 0) context.push('All-in.');
   if (short && raising) context.push(l('short'));
-  else if (!short && level >= 2) context.push(l(level === 2 ? 'threeBet' : level === 3 ? 'fourBet' : 'reraise'));
+  else if (three) {
+    if (three.without && three.behind >= 5 && !spot.reRead?.wide) context.push(l('earlyThree', three.second));
+  } else if (!short && level >= 2) context.push(l(level === 2 ? 'threeBet' : level === 3 ? 'fourBet' : 'reraise'));
   else if (isolation && !allIn) context.push(l('isolationGoal'));
   else if (!short && opener.behindAtOpen && !read?.wide) {
     context.push(behind >= 5 ? l('earlyOpen', behind) : behind <= 2 ? l('lateOpen') : l('middleOpen', behind));
@@ -171,6 +191,14 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
       if (read.tight) notes.push(l('tightOpen'));
     } else notes.push(isolation ? l('isoSample', opener.name, read.total) : l('base'));
   }
+  if (spot.reRead) {
+    const {raises,total,wide,tight} = spot.reRead;
+    notes.push(total ? l('threeSample', three.second, raises, total) : l('threeZero', three.second));
+    if (total < 8) notes.push(l('threeWait'));
+    else if (wide) notes.push(l('looseOpen'));
+    else if (tight) notes.push(l('rareThree'));
+    if (wide && spot.tightFirst) notes.push(l('tightFirst',three.first));
+  }
   if (callers) context.push(l('matched', callers));
   const position = [];
   if (playersBehind) {
@@ -179,7 +207,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
       const { name, remaining } = opener.limpers[0];
       position.push(l('pendingLimp', name, remaining));
     }
-    if (pending && !short && !allIn && move === 'call') position.push(l('risk'));
+    if (pending && !short && !allIn && !three?.without && move === 'call') position.push(l('risk'));
   } else if (!allIn && !raising) {
     position.push(l('closeAction', legal.call));
     if (opponents === 1) position.push(l(view.inPosition ? 'last' : 'firstAfterFlop'));
@@ -190,7 +218,10 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
       position.push(l('lockedRaise'), l('lockSize', target - invested, view.fullRaiseMin - target));
     } else position.push(l('locked'));
   }
-  const reasons = [...notes, handLesson(hand, move, l)];
+  const cold = three?.without && !allIn;
+  const suitedAQ = hand.high === 14 && hand.low === 12 && hand.suited;
+  const handText = cold && suitedAQ ? l('suitedQueen') : handLesson(hand, move, l);
+  const reasons = [notes.length ? notes.join(' ') + (three ? '\n' : ' ') + handText : handText];
   let compared = false;
   if (raising) {
     if (bluff) reasons.push(l('vsThree', read.replies.folds, read.replies.total));
@@ -214,12 +245,14 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     if (allIn || short) {
       reasons.push(priceLesson({ ...view, pendingRaise:pending }, move, equity(), l));
     } else {
-      if (level > 1) reasons.push(l('reprice', legal.call, pot));
+      if (cold && three.canReopen) reasons.push(l('reopenCost', legal.call, three.first));
+      else if (level > 1) reasons.push(l('reprice', legal.call, pot));
       if (move === 'call') {
-        if (hand.high === hand.low && hand.high >= 10) reasons.push(l('protectCall'));
+        if ((cold && spot.reRead?.wide) || (hand.high === hand.low && hand.high >= 10)) reasons.push(l('protectCall'));
         else reasons.push(l(pending ? 'seeFlop' : 'defend', legal.call, pot));
       } else {
-        if (level > 1) reasons.push(l('strongerPrice'));
+        if (cold && suitedAQ) reasons.push(l('queenFour'));
+        else if (level > 1) reasons.push(l('strongerPrice'));
         else if (target > 5 * blind) reasons.push(l('bigPrice', target));
         else reasons.push(l(pending ? 'avoidCall' : 'payAgain', legal.call));
         // Offer a different seat only if rerunning this policy there changes the move.

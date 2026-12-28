@@ -18,6 +18,7 @@ export function recordHand(game, position) {
   if (!history?.length) return;
   let opener = null;
   let threeBet = false;
+  let directKey;
   let limped = false;
   for (const move of history) {
     const player = game.players[move.seat];
@@ -36,8 +37,18 @@ export function recordHand(game, position) {
       if (!move.raiseBlocked) remember(player, sampleKey(behind, limped), result);
       if (move.type === 'call') limped = true;
       if (move.type === 'check') break;
-      if (move.type === 'raise') opener = move;
+      if (move.type === 'raise') {
+        opener = move;
+        if (!limped && !move.allIn && move.amount <= 5 * game.bigBlind) directKey = threeKey(behind);
+      }
     } else if (!threeBet) {
+      // Folds keep the same opportunity open for the next seat. After a
+      // caller, raising is a squeeze and belongs to a different sample.
+      if (directKey && !move.raiseBlocked && !move.shortOnly &&
+          (move.type !== 'raise' || move.fullRaise)) {
+        remember(player, directKey, move.type[0]);
+      }
+      if (move.type !== 'fold') directKey = null;
       if (move.type !== 'raise') continue;
       if (!move.fullRaise) break;
       threeBet = true;
@@ -52,6 +63,17 @@ function counts(sample) {
   const s = typeof sample === 'string' && /^[frcw]{1,16}$/.test(sample) ? sample : '';
   return { total:s.length, raises:s.replace(/[fc]/g,'').length,
     folds:s.split('f').length-1, weak:s.split('w').length-1 };
+}
+
+// Group by the position of the original opener. Stealing from the button
+// should not make a re-raise against an early open look routine.
+const threeKey = behind => 'three-' + band(behind);
+export function readThreeBet(reads, behind) {
+  const {raises,total} = counts(reads?.[threeKey(behind)]);
+  const frequency = raises / total;
+  const wide = total >= 8 && frequency >= (band(behind)==='late' ? .4 : .3);
+  const tight = total >= 12 && raises === 0;
+  return {raises,total,wide,tight};
 }
 
 export function readOpener(reads, behind, limped = false) {
