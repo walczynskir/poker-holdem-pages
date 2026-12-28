@@ -122,11 +122,11 @@ export function contrast(view, hand, result, l, decide, openingHand) {
   }
   for (const cards of alternatives) {
     const other = decide({ ...view, cards });
-    if (move === 'call' && other.move === 'fold' && result.defence && other.defence &&
-        Math.round(other.defence.share * 100) < Math.round(result.defence.threshold * 100)) {
-      return l('blindAlternative', chartCode(cards), Math.round(other.defence.share * 100) + '%');
+    if (other.move !== move) {
+      const comparison = l('sameSpot', chartCode(cards), other.action);
+      return result.defence && move === 'fold' && !suited && chartCode(cards).endsWith('s')
+        ? comparison + ' ' + l('blindSuited', rank(high) + '–' + rank(low)) : comparison;
     }
-    if (other.move !== move) return l('sameSpot', chartCode(cards), other.action);
   }
   return '';
 }

@@ -1,9 +1,9 @@
 import { opens } from './opening-ranges.js?v=0.53.0';
-import { explainPrice, handStrength, handRisk, chartCode, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.53.5';
+import { explainPrice, handStrength, handRisk, chartCode, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.54.0';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.53.5';
+import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.54.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.53.5';
+import { lesson } from './lessons.js?v=0.54.0';
 import { copy } from './strings.js?v=0.51.0';
 import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.49.0';
 
@@ -238,7 +238,7 @@ function closingBlind(view) {
   if (!waiting.some(r => r.wager === blind) || !waiting.some(r => r.wager === blind / 2)) return;
   const active = view.ranges.filter(r => r.preflop !== 'wide');
   if (!active.length || active.some(r => r.limpers || r.wager !== view.target || !r.stack)) return;
-  return { ...view, heroBet:blind, dealer:false, cutoff:false, inPosition:false,
+  return { ...view, heroBlind:blind, heroBet:blind, dealer:false, cutoff:false, inPosition:false,
     legal:{ ...view.legal, call:view.target - blind }, pendingRaise:false, playersBehind:0,
     bothBlindsBehind:false, opponents:active.length,
     effectiveStack:Math.min(view.legal.max - blind, Math.max(...active.map(r => r.stack))),

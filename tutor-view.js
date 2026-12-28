@@ -85,6 +85,7 @@ export function tutorView(game, name = seat => 'Bot ' + seat) {
       aggressor: preflop.aggressor?.seat === seat,
       actsBeforeHero: position(seat) < position(0),
       ...(lastRaise?.fullRaise && lastRaise === history[firstRaise] ? {
+        position:positionCode(game,seat),
         behindAtOpen: game.players.length - 1 - preflopPosition(game, seat),
         ...(limpers.length ? { limpers } : {})
       } : {}),
@@ -100,6 +101,7 @@ export function tutorView(game, name = seat => 'Bot ' + seat) {
     bigBlind: game.bigBlind, legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
     preflopStage: preflop.stage, fullRaises: preflop.fullRaises,
     fullRaiseMin: game.target + game.minRaise,
+    heroBlind: game.big === 0 ? game.bigBlind : game.small === 0 ? game.bigBlind / 2 : 0,
     heroRaised: !!hero.raisedPreflop, heroBet: hero.bet, dealer: game.dealer === 0,
     cutoff: game.dealer === 1 && game.players.length >= 4,
     effectiveStack: Math.min(hero.stack, Math.max(...rivals.map(player => player.stack))),
