@@ -1,4 +1,4 @@
-import { handHistory, recentHands } from './move-history.js?v=0.56.0';
+import { handHistory, recentHands, retainedHands } from './move-history.js?v=0.56.1';
 import { mountMoveHistory } from './history-view.js?v=0.56.0';
 import { mountResults, playerWallet } from './results-view.js?v=0.55.0';
 import { mergeResults, validResults } from './results.js?v=0.45.0';
@@ -197,6 +197,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (saved?.players?.length >= 2 && saved.players.length <= 9 && ['preflop', 'flop', 'turn', 'river', 'done'].includes(saved.street)
     && Array.isArray(saved.payouts) && Array.isArray(saved.board)) {
+    if (saved.recentHands !== undefined) saved.recentHands = retainedHands(saved.recentHands);
     saved.bigBlind = tableBlind(saved);
     saved.botStyles = tableStyles(saved.players.length - 1, saved.botStyles);
     game = saved;

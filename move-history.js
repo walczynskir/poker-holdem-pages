@@ -42,8 +42,16 @@ export function handHistory(game, name, visibleCount = game.board.length, settli
   };
 }
 
+// Completed hands are newest first. The live hand is stored separately.
+const archiveLimit = 3;
+
+export function retainedHands(archive) {
+  if (!Array.isArray(archive)) return [];
+  return archive.length > archiveLimit ? archive.slice(0, archiveLimit) : archive;
+}
+
 export function recentHands(game, name) {
-  const previous = game.recentHands ?? [];
+  const previous = retainedHands(game.recentHands);
   if (game.street !== 'done') return previous;
-  return [handHistory(game, name), ...previous.slice(0,19)];
+  return [handHistory(game, name), ...previous.slice(0, archiveLimit - 1)];
 }
