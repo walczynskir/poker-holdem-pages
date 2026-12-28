@@ -1,4 +1,5 @@
-import { ranks, tableBlind } from './engine.js?v=0.40.0';
+import { behindText, handLesson, priceLesson } from './preflop-lesson.js?v=0.42.0';
+import { tableBlind } from './engine.js?v=0.40.0';
 import { readOpener } from './preflop-reads.js?v=0.40.0';
 
 export function handShape(cards) {
@@ -130,24 +131,7 @@ function plan(view, spot, hand, strategy, equity) {
   return call;
 }
 
-const rank = value => ranks[value - 2].replace('T', '10');
 const percent = value => Math.round(value * 100) + '%';
-
-function example(hand, move, l) {
-  const { high, low, suited } = hand;
-  if (high === low) return l(high >= 12 ? 'bigPair' : 'pair');
-  if (high === 14) {
-    if (low === 13) return l('aceKing');
-    const board = low === 7 || low === 2 ? 'A–8–3' : 'A–7–2';
-    return l('kicker', board, rank(low), low === 12 ? 'K' : 'Q');
-  }
-  if (move === 'fold' && high >= 5) {
-    const lower = [high - 2, 2, 3, 4].filter((r, i, all) =>
-      r < high && r !== low && all.indexOf(r) === i).slice(0, 2);
-    return l('overpair', [high, ...lower].map(rank).join('–'), rank(high+1)+'–'+rank(high+1));
-  }
-  return l(suited ? 'suited' : 'high');
-}
 
 export function againstRaise(view, strategy, l, t, simulate, language) {
   const { cards, legal, pot, target, playersBehind, opponents } = view;
@@ -163,6 +147,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   const context = [opener.name ? l('firstRaise', opener.name, target) : l('open')];
   const notes = [];
   const details = [];
+  if (!short && opener.stack === 0) context.push('All-in.');
   if (short && raising) context.push(l('short'));
   else if (!short && level >= 2) context.push(l(level === 2 ? 'threeBet' : level === 3 ? 'fourBet' : 'reraise'));
   else if (!short && opener.behindAtOpen && !read?.wide) {
@@ -179,20 +164,30 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   if (callers) context.push(l('matched', callers));
   const position = [];
   if (playersBehind) {
-    position.push(l('behind') + ' · ' + playersBehind + '.');
+    position.push(behindText(playersBehind, language, l));
     if (pending && !short && !allIn && move === 'call') position.push(l('risk'));
   } else if (!allIn && !raising) {
     position.push(l('closeAction', legal.call));
     if (opponents === 1) position.push(l(view.inPosition ? 'last' : 'firstAfterFlop'));
   }
-  if (short && !legal.raise && legal.max > target && modeled.some(r => r.stack > 0)) position.push(l('locked'));
-  const reasons = [...notes];
+  const locked = short && !legal.raise && legal.max > target && view.ranges.some(r => r.stack > 0);
+  if (locked) {
+    if (view.fullRaiseMin > target) {
+      position.push(l('lockedRaise'), l('lockSize', target - invested, view.fullRaiseMin - target));
+    } else position.push(l('locked'));
+  }
+  const reasons = [...notes, handLesson(hand, move, l)];
+  let compared = false;
   if (raising) {
     if (bluff) reasons.push(l('vsThree', read.replies.folds, read.replies.total));
-    else reasons.push(example(hand, move, l));
     if (!short && level <= 2 && amount >= (view.fullRaiseMin ?? legal.min)) reasons.push(l(level === 1 ? 'threeBet' : 'fourBet'));
     if (!allIn && (playersBehind || callers || bluff)) reasons.push(l('isolate', amount, pot));
-    else if (!bluff) reasons.push(l('value'));
+    else if (!bluff) reasons.push(allIn && modeled.some(r => r.stack === 0)
+      ? l('sideValue', amount) : l('raiseValue', amount));
+    if (amount === legal.max) {
+      if (amount < (view.fullRaiseMin ?? legal.min)) details.push(l('short'));
+      else if (multiple * target < legal.max && multiple * target >= legal.max / 2) reasons.push(l('commitSize'));
+    }
     if (level === 1 && !short && !allIn && amount < legal.max && strategy !== 'small') {
       details.push(l(spot.afterOpener ? 'afterRaise' : 'beforeRaise'));
     }
@@ -203,27 +198,38 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     if (callers && level === 1 && !allIn) details.push(l('extraCaller'));
   } else {
     if (allIn || short) {
-      reasons.push(l('showPrice', legal.call, pot + legal.call, percent(equity())));
-      reasons.push(l('showThreshold', percent(legal.call / (pot + legal.call))));
-      if (pending) reasons.push(l('risk'));
+      reasons.push(priceLesson({ ...view, pendingRaise:pending }, move, equity(), l));
     } else {
-      reasons.push(example(hand, move, l));
+      if (level > 1) reasons.push(l('reprice', legal.call, pot));
       if (move === 'call') {
-        reasons.push(l(pending ? 'seeFlop' : 'defend', legal.call, pot));
+        if (hand.high === hand.low && hand.high >= 10) reasons.push(l('protectCall'));
+        else reasons.push(l(pending ? 'seeFlop' : 'defend', legal.call, pot));
       } else {
-        if (level > 1 || target > 5 * blind) reasons.push(l('bigPrice', target));
+        if (level > 1) reasons.push(l('strongerPrice'));
+        else if (target > 5 * blind) reasons.push(l('bigPrice', target));
         else reasons.push(l(pending ? 'avoidCall' : 'payAgain', legal.call));
         // Offer a different seat only if rerunning this policy there changes the move.
         if (read?.wide && playersBehind > 2 && !callers && !invested && target <= 3 * blind) {
           const button = plan({ ...view, playersBehind:2, inPosition:true }, { ...spot, afterOpener:true },
             hand, strategy, equity);
-          if (button.move !== 'fold') reasons.push(l('laterSeat'));
+          if (button.move !== 'fold') {
+            reasons.push(l('laterSeat'));
+            compared = true;
+          }
         } else if (hand.high === 14 && hand.low < 13 && level === 1 && playersBehind &&
             target <= 5 * blind && legal.raise && !callers) {
-          const alt = plan(view, spot, { high:14, low:13, suited:false }, strategy, equity);
-          if (alt.move === 'raise') reasons.push(l('swapAce', alt.amount));
+          const aceKing = [12, 24];
+          const alt = plan(view, spot, handShape(aceKing), strategy,
+            () => simulate(aceKing, [], modeled.length, 1024, modeled));
+          if (alt.move === 'raise') {
+            reasons.push(l('swapAce', alt.amount));
+            compared = true;
+          }
         }
-        if (cheaper) reasons.push(l('smallerOpen', 2 * blind, legal.call - target + 2 * blind));
+        if (cheaper) {
+          reasons.push(l('smallerOpen', 2 * blind, legal.call - target + 2 * blind));
+          compared = true;
+        }
       }
     }
     const total = pot + legal.call;
@@ -232,10 +238,13 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     if (pending) details.push(l('risk'));
     if (allIn || short) details.push(l('sample'), l('weighted'));
   }
-  if (short && !raising) reasons.unshift(l('short'));
+  if (short && !raising) {
+    if (locked) context.push(l('shortAllIn') + '.');
+    else reasons.unshift(l('short'));
+  }
   const closing = level === 1 && !short && !allIn && opponents === 1 && !pending;
   const lesson = { context: context.join(' '), position: position.join(' ') };
-  return { move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
+  return { compared, move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
     metricsTitle: l(raising ? 'isoMath' : 'callPrice'),
     ...(closing ? { facingOpen: lesson } : { raised: lesson }) };
 }

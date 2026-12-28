@@ -276,7 +276,10 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 #coach-dialog .coach:has(#coach-result:not([hidden])) #coach-strategy .setting-caption {
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
-#coach-result{border-top:1px solid var(--edge);margin-top:7px;padding-top:8px}
+.coach-answer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35em .8em}
+.coach-answer:has(#opening-chart-entry:not([hidden])),#coach-dialog .coach-answer {
+  padding-block-end:.4em;margin-block-end:.45em;border-block-end:1px solid var(--edge);
+}
 #coach-action{color:var(--accent);}
 #coach-result p{margin:.32rem 0}
 #coach-reason {white-space:pre-line}
@@ -295,7 +298,7 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 
 #table-lesson{border-left:3px solid var(--accent);padding:.35rem .65rem;margin-bottom:.45rem}
 #table-lesson h2{margin:0}
-#lesson-mute,#lesson-restore,#opening-chart-button{margin-top:.35rem;min-height:44px}
+#lesson-mute,#lesson-restore{margin-top:.35rem;min-height:44px}
 #opening-chart {
   --gc-dialog-window-width: 840px;
   --gc-dialog-window-inline-padding: clamp(8px,2vmin,16px);
@@ -348,7 +351,7 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 .table-terms p{margin:.35rem .2rem}
 
 
-#opening-chart-entry{margin:.5rem 0}
+#opening-chart-button{min-height:44px}
 
 .privacy-copy { max-inline-size: 46rem; margin-inline: auto; padding: 1rem; }
 

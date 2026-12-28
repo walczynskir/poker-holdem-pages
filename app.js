@@ -8,10 +8,10 @@ import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './ven
 import { act, actions, botView, buyIn, chipsForNewTable, deal, handStarted, newTable, pot, preflopPosition, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.40.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.40.0';
 import { chooseMove } from './bot.js?v=0.40.0';
-import { lesson as message } from './lessons.js?v=0.41.0';
+import { lesson as message } from './lessons.js?v=0.42.0';
 import { tutorView } from './tutor-view.js?v=0.40.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.41.0';
-import { advise, recommendBlind } from './advisor.js?v=0.41.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.42.0';
+import { advise, recommendBlind } from './advisor.js?v=0.42.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -400,22 +400,17 @@ function renderTableLesson(view, advice) {
   const context = $('table-lesson-context');
   const options = $('table-lesson-options');
   const spot = advice.limp || advice.facingOpen || advice.raised;
-  if (spot) {
+  if (preflop) {
     $('table-lesson-title').textContent = t('preflop') + ' · ' + view.cards.map(card => cardData(card).label).join(' ');
     colorDescriptionSuits($('table-lesson-title'));
-    context.textContent = spot.context;
-    options.textContent = spot.position;
-  } else if (preflop && view.unopened && !legal.check) {
-    $('table-lesson-title').textContent = t('preflop') + ' · ' + view.cards.map(card => cardData(card).label).join(' ');
-    colorDescriptionSuits($('table-lesson-title'));
-    context.textContent = l('only');
-    options.textContent = '';
+    $('table-lesson-title').append(' · ', make('bdi', '', seatCode(0) === 'HJ' ? 'Hijack (HJ)' : seatCode(0)));
+    context.textContent = spot?.context ?? (view.unopened ? l('only') : chartHistory(view));
+    options.textContent = spot?.position ?? '';
   } else if (legal.call) {
     const total = view.pot + legal.call;
     context.textContent = l('price', legal.call, view.pot, total) + ' '
       + l('formula', legal.call, total, Math.round(100 * legal.call / total) + '%');
-    const raised = view.ranges.some(range => range.preflop === 'raise');
-    options.textContent = l(preflop ? (raised ? 'practice' : 'limp') : game.street === 'river' ? 'show' : 'outs');
+    options.textContent = l(game.street === 'river' ? 'show' : 'outs');
   } else {
     context.textContent = l('free') + ' ' + l('active') + ' · ' + view.opponents + '.';
     options.textContent = legal.raise ? l('goal') : '';

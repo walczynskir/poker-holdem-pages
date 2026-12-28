@@ -1,0 +1,128 @@
+import { ranks, tableBlind } from './engine.js?v=0.40.0';
+
+export function chartCode([first, second]) {
+  const high = Math.max(first % 13, second % 13);
+  const low = Math.min(first % 13, second % 13);
+  const suited = Math.floor(first / 13) === Math.floor(second / 13);
+  return ranks[high] + ranks[low] + (high === low ? '' : suited ? 's' : 'o');
+}
+
+// The live chart always receives the entire public snapshot. The optional
+// opening comparison uses an unraised pot and unknown opponents at other seats.
+export function compareOpening(view, behind) {
+  const sb = behind === 1;
+  const blind = tableBlind(view);
+  const heroBet = sb ? blind / 2 : 0;
+  const ranges = Array.from({ length:behind }, () => ({ preflop:'wide', current:'wide' }));
+  return { ...view, playersBehind:behind, opponents:behind, ranges, dealer:behind === 2,
+    inPosition:behind === 2, cutoff:false, heroBet, pot:1.5 * blind,
+    legal:{ ...view.legal, call:blind - heroBet } };
+}
+
+const rank = value => ranks[value - 2].replace('T', '10');
+const cardsOf = (high, low, suited = false) => [high - 2, low - 2 + (suited && high !== low ? 0 : 13)];
+
+// Use both hole cards in worked examples. A hypothetical high-card flop
+// must not pair the kicker, make a straight, or give the opponent a set.
+export function handLesson({ high, low, suited }, move, l) {
+  if (high === low) {
+    if (high < 10) {
+      const pair = rank(high) + '–' + rank(high);
+      if (high === 2) return l('bottomPair') + ' ' + l('deuces');
+      return l('setOdds', pair);
+    }
+    return l('pairValue', rank(high) + '–' + rank(high), rank(high-1) + '–' + rank(high-1));
+  }
+  if (high === 14) {
+    if (low === 13) return l('aceKing');
+    const board = low === 7 || low === 2 ? 'A–8–3' : 'A–7–2';
+    const risk = l('kicker', board, rank(low), low === 12 ? 'K' : 'Q');
+    if (suited && move !== 'fold') return l('aceFlush') + ' ' + risk;
+    return risk;
+  }
+  if (high - low > 4 && high <= 10) return l(suited ? 'lowGap' : 'offGap');
+  if (move === 'fold' && high >= 5) {
+    const lower = [high - 2, 2, 3, 4].filter((r, i, all) =>
+      r < high && r !== low && all.indexOf(r) === i).slice(0, 2);
+    return l('overpair', [high, ...lower].map(rank).join('–'), rank(high+1)+'–'+rank(high+1));
+  }
+  if (high - low <= 4 && (high < 11 || low < 10)) {
+    const first = Math.max(2, Math.min(10, high - 3, low));
+    const straight = Array.from({length:5}, (_,i) => first+i);
+    const flop = straight.filter(r => r !== high && r !== low);
+    return l('straightPath', flop.map(rank).join('–'), straight.map(rank).join('–'))
+      + (suited ? ' ' + l('suited') : '');
+  }
+  if (low >= 10) {
+    const board = [high, 7, 2].map(rank).join('–');
+    return l('highExample', board, rank(high)+'–'+rank(low), rank(high)+'–9', 'A–'+rank(high));
+  }
+  return l('weak');
+}
+
+// Check candidate examples through the same decision function as the matrix.
+// Never guess a boundary from a hand's ranks or reuse the hero's equity for
+// another hand. Limit probes when each alternative needs a simulation.
+export function contrast(view, hand, result, l, decide, openingHand) {
+  const { high, low, suited } = hand;
+  const { move, openingStyle } = result;
+  const { legal, playersBehind } = view;
+  const opening = view.unopened && legal.raise && !legal.check &&
+    !view.ranges?.some(r => r.stack === 0);
+  const pair = high === low;
+  const lines = [];
+  if (opening && pair) {
+    const first = Array.from({length:13}, (_,i) => i+2)
+      .find(r => openingHand(cardsOf(r,r), playersBehind, openingStyle));
+    if (first && first > 2) lines.push(l('pairFloor', chartCode(cardsOf(first,first))));
+  }
+  if (opening && playersBehind > 2 && move === 'fold') {
+    const button = decide(compareOpening(view, 2));
+    if (button.move === 'raise') lines.push(l('buttonChoice', button.action));
+  }
+  if (lines.length || result.compared) return lines.join(' ');
+  const up = move === 'fold' || move === 'check';
+  const alternatives = [];
+  if (pair) {
+    const step = up ? 1 : -1;
+    for (const delta of [1, 3, 5]) {
+      const r = high + step * delta;
+      if (r >= 2 && r <= 14) alternatives.push(cardsOf(r,r));
+    }
+  } else {
+    alternatives.push(cardsOf(high, low, !suited));
+    const second = up ? Math.min(high - 1, low + 2) : Math.max(2, low - 2);
+    if (second !== low) alternatives.push(cardsOf(high, second, suited));
+    if (up && high < 14) alternatives.push(cardsOf(14, low, suited));
+    if (up && low < high - 1) alternatives.push(cardsOf(high, high - 1, suited));
+    if (!up && low > 5) alternatives.push(cardsOf(high, 5, suited));
+  }
+  for (const cards of alternatives) {
+    const other = decide({ ...view, cards });
+    if (other.move !== move) return l('sameSpot', chartCode(cards), other.action);
+  }
+  return '';
+}
+
+export function behindText(count, language, l) {
+  if (language === 'pl' && count >= 1 && count <= 8) {
+    const people = ['', 'jedna osoba', 'dwie osoby', 'trzy osoby', 'cztery osoby',
+      'pięć osób', 'sześć osób', 'siedem osób', 'osiem osób'];
+    const verb = count >= 2 && count <= 4 ? 'podejmą' : 'podejmie';
+    return 'Po Tobie decyzję ' + verb + ' jeszcze ' + people[count] + '.';
+  }
+  return l('behind') + ' · ' + count + '.';
+}
+
+export function priceLesson(view, move, equity, l) {
+  const { pot, legal, pendingRaise } = view;
+  const total = pot + legal.call;
+  const price = legal.call / total;
+  const precision = Math.abs(equity - price) < .01 ? 1 : 0;
+  const percent = value => (value * 100).toFixed(precision) + '%';
+  const lines = [l('showPrice', legal.call, total, percent(equity)), l('showThreshold', percent(price))];
+  if (move === 'fold') lines.push(l(equity < price ? 'foldEdge' : 'thinEdge'));
+  else if (!pendingRaise && !view.canBetLater) lines.push(l('callEdge'));
+  if (pendingRaise) lines.push(l('risk'));
+  return lines.join(' ');
+}

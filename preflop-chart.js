@@ -1,12 +1,6 @@
-import { ranks } from './engine.js?v=0.40.0';
-import { advise } from './advisor.js?v=0.41.0';
-
-export function chartCode([first, second]) {
-  const high = Math.max(first % 13, second % 13);
-  const low = Math.min(first % 13, second % 13);
-  const suited = Math.floor(first / 13) === Math.floor(second / 13);
-  return ranks[high] + ranks[low] + (high === low ? '' : suited ? 's' : 'o');
-}
+import { chartCode } from './preflop-lesson.js?v=0.42.0';
+export { chartCode, compareOpening } from './preflop-lesson.js?v=0.42.0';
+import { decision } from './advisor.js?v=0.42.0';
 
 // Row and column are rank indices counted down from ace. Upper right is suited.
 export const hands = Array.from({ length:169 }, (_, index) => {
@@ -22,21 +16,10 @@ export function chartDecision({ legal, heroBet }, { move, action, amount }) {
   return { move, action, allIn };
 }
 
-// The live chart always receives the entire public snapshot. The optional
-// opening comparison uses an unraised pot and unknown opponents at other seats.
-export function compareOpening(view, behind) {
-  const sb = behind === 1;
-  const heroBet = sb ? view.bigBlind / 2 : 0;
-  const ranges = Array.from({ length:behind }, () => ({ preflop:'wide', current:'wide' }));
-  return { ...view, playersBehind:behind, opponents:behind, ranges, dealer:behind === 2,
-    inPosition:behind === 2, cutoff:false, heroBet, pot:1.5 * view.bigBlind,
-    legal:{ ...view.legal, call:view.bigBlind - heroBet } };
-}
-
 export function* chartRows({ view, strategy, language }) {
   for (let row = 0; row < 13; row++) {
     yield hands.slice(row * 13, row * 13 + 13).map(({ cards, code }) => ({
-      code, ...chartDecision(view, advise({ ...view, cards }, strategy, language))
+      code, ...chartDecision(view, decision({ ...view, cards }, strategy, language))
     }));
   }
 }
@@ -57,7 +40,7 @@ export function calculateChart(request, receive) {
     timer = setTimeout(next, 0);
   }
   try {
-    worker = new Worker(new URL('./chart-worker.js?v=0.41.0', import.meta.url), { type:'module' });
+    worker = new Worker(new URL('./chart-worker.js?v=0.42.0', import.meta.url), { type:'module' });
     worker.onmessage = event => receive(event.data);
     worker.onerror = event => { event.preventDefault(); fallback(); };
     worker.postMessage(request);

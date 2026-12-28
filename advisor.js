@@ -1,7 +1,8 @@
+import { behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.42.0';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.41.0';
+import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.42.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.41.0';
+import { lesson } from './lessons.js?v=0.42.0';
 import { copy } from './strings.js?v=0.29.0';
 import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.40.0';
 
@@ -162,25 +163,25 @@ function afterLimp(view, strategy, l, t, language) {
   const action = raise ? l('raiseTo', size) : legal.check ? t.check
     : call ? t.call + ' ' + legal.call : t.fold;
   const position = cutoff ? l('cutoff') : dealer ? l('dealer') + ' ' + l('last')
-    : legal.check ? l('bb') : blind ? l('sb') : l('behind') + ' · ' + playersBehind + '.';
+    : legal.check ? l('bb') : blind ? l('sb') : behindText(playersBehind, language, l);
   const context = count === 1 ? l('oneLimp', target) : l('manyLimps', count, target);
   const reason = [];
   const tips = [];
-  if (raise || call) {
-    reason.push(l(pair ? 'pair' : ace && suited ? 'aceFlush' : ace ? 'ace' : broadway ? 'high' : 'suited'));
-  }
+  const caution = ace && suited && low <= 11 && (move === 'raise' || move === 'call');
+  reason.push(caution ? l('aceFlush') : handLesson(handShape(cards), move, l));
   if (raise) {
     reason.push(l('isolate', size, pot));
     if (legal.call && playable && !strong && deep) tips.push(l('limpAlternative', legal.call));
   } else if (legal.check) {
-    reason.push(l('free'));
+    reason.push(l('freeFlop'));
   } else if (call) {
     reason.push(l('seeFlop', legal.call));
-    if (view.pendingRaise ?? playersBehind > 0) reason.push(l('risk'));
+    if (pressure && singleLate) reason.push(l('pressureBehind'));
+    else if (view.pendingRaise ?? playersBehind > 0) reason.push(l('risk'));
   } else {
-    reason.push(l(playable && playersBehind > 4 ? 'stronger' : 'limpFold'));
+    reason.push(l('limpCost', legal.call));
   }
-  if (ace && low <= 11 && (raise || call)) tips.push(l('aceCaution', ranks[low - 2].replace('T', '10')));
+  if (caution) tips.push(l('aceCaution', ranks[low - 2].replace('T', '10')));
 
   const details = [];
   if (raise && size === (base + count) * target) {
@@ -198,6 +199,18 @@ function afterLimp(view, strategy, l, t, language) {
 }
 
 export function advise(view, strategy, language = 'pl') {
+  const decide = state => decision(state, strategy, language);
+  const result = decide(view);
+  if (view.board.length) return result;
+  const l = (key, ...args) => lesson(language, key, ...args);
+  const comparison = contrast(view, handShape(view.cards), result, l, decide, openingHand);
+  if (comparison) result.reason += '\n' + comparison;
+  return result;
+}
+
+// Chart cells and hypothetical examples stop here. Only the live hand needs
+// to search for a contrasting decision.
+export function decision(view, strategy, language = 'pl') {
   const {
     cards, board, opponents, playersBehind, legal, pot, target, profiles = [], ranges = [],
     unopened, dealer, inPosition = dealer || playersBehind === 0, effectiveStack = Infinity, canBetLater = true,
@@ -234,8 +247,8 @@ export function advise(view, strategy, language = 'pl') {
   const stackRisk = futureStreets && !inPosition && effectiveStack > 5 * pot ? .015 : 0;
   let readRisk = 0;
   const explanation = [];
-  if (futureStreets) explanation.push(l(inPosition ? 'last' : 'earlier'));
-  if (raiseRisk) explanation.push(l('risk'));
+  if (board.length && futureStreets) explanation.push(l(inPosition ? 'last' : 'earlier'));
+  if (board.length && raiseRisk) explanation.push(l('risk'));
   const opening = !board.length && unopened && legal.raise && !legal.check;
   let openingStyle = 'base';
   if (strategy === 'exploit' && opening) {
@@ -278,32 +291,47 @@ export function advise(view, strategy, language = 'pl') {
     reason: [reason, ...explanation].join(' '), amount });
 
   if (opening) {
-    const position = dealer ? l('dealer') : l('behind') + ' · ' + playersBehind + '.';
-    const { high, low, suited } = handShape(cards);
-    if (openingHand(cards, playersBehind, openingStyle)) {
-      const strength = high === low ? 'pair' : high === 14 ? (suited ? 'aceFlush' : 'ace') : suited ? 'suited' : 'high';
+    const hand = handShape(cards);
+    const complete = legal.call < target;
+    const raise = openingHand(cards, playersBehind, openingStyle);
+    const move = raise ? 'raise' : complete && equity * realization >= threshold ? 'call' : 'fold';
+    const reason = [handLesson(hand, move, l)];
+    if (dealer) reason.push(l('dealer'), l('last'));
+    else if (complete) reason.push(l('blindPrice', target - legal.call, legal.call));
+    else {
+      reason.push(behindText(playersBehind, language, l));
+      if (move === 'fold' && hand.high === hand.low) reason.push(l('fieldRisk'));
+    }
+    if (raise) {
       if (openingStyle === 'short') {
-        return result('raise', [position, l(strength), l('shortOpen', depth.toLocaleString(language))].join(' '), legal.max);
+        reason.push(l('shortOpen', depth.toLocaleString(language)));
+        return result(move, reason.join(' '), legal.max);
       }
       const amount = suggestedTotal(view, target * (depth <= 20 || strategy === 'small' ? 2 : 2.5));
+      if (!ranges.some(r => r.stack === 0)) reason.push(l('openPrize', amount, pot));
       if (depth <= 20) explanation.push(l('compactOpen', depth.toLocaleString(language)));
-      return result('raise', [position, l(strength), l('inRange', amount)].join(' '), amount);
+      return result(move, reason.join(' '), amount);
     }
-    if (legal.call >= target || equity * realization < threshold) {
-      const risk = suited && high <= 10 && high - low > 4 ? 'lowGap'
-        : high === 14 && suited ? 'aceRisk' : high !== low && !suited && low <= 8 ? 'weak' : 'stronger';
-      return result('fold', position + ' ' + l(risk));
-    }
-    return result('call', position + ' ' + l('discount'));
+    if (complete) {
+      if (move === 'call') reason.push(l('seeFlop', legal.call));
+      if (raiseRisk) reason.push(l('risk'));
+    } else if (!dealer && pendingRaise && hand.high !== hand.low) reason.push(l('avoidCall', legal.call));
+    if (openingStyle === 'short') reason.push(l('shortFold', depth.toLocaleString(language)));
+    return result(move, reason.join(' '));
   }
 
   // Forced bets and incomplete limps with a committed player.
-  if (!board.length && legal.raise) {
-    const { high, low } = handShape(cards);
-    if ((high === low && high >= 11) || (high === 14 && low === 13)) {
+  if (!board.length) {
+    const hand = handShape(cards);
+    const { high, low } = hand;
+    if (legal.raise && ((high === low && high >= 11) || (high === 14 && low === 13))) {
       const amount = suggestedTotal(view, 3 * target);
-      return result('raise', l(high === low ? 'bigPair' : 'aceKing'), amount);
+      return result('raise', handLesson(hand, 'raise', l) + ' ' + l('sideValue', amount), amount);
     }
+    if (legal.check) return result('check', handLesson(hand, 'check', l) + ' ' + l('free'));
+    const move = equity * realization >= threshold ? 'call' : 'fold';
+    const reason = [handLesson(hand, move, l), priceLesson({ ...view, pendingRaise, canBetLater }, move, equity, l)];
+    return result(move, reason.join(' '));
   }
   const raiseThreshold = Math.max(1 / (opponents + 1) + (strategy === 'small' ? .23 : .17), threshold + .20,
     legal.call ? .50 : 0);
@@ -315,11 +343,6 @@ export function advise(view, strategy, language = 'pl') {
   }
   if (legal.check) return result('check', l('free'));
   const adjusted = equity * realization;
-  if (!board.length) {
-    return result(adjusted >= threshold ? 'call' : 'fold', [
-      l('showPrice', legal.call, pot + legal.call, percent(equity)), l('showThreshold', percent(odds))
-    ].join(' '));
-  }
   const comparison = l(adjusted >= threshold ? 'enough' : 'insufficient');
   const adjustment = realization < 1 || threshold !== odds
     ? ' ' + l('adjust', percent(adjusted), percent(threshold)) : '';
