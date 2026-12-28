@@ -19,17 +19,18 @@ export function compareOpening(view, behind) {
     legal:{ ...view.legal, call:blind - heroBet } };
 }
 
-const rank = value => ranks[value - 2].replace('T', '10');
+export const rank = value => ranks[value - 2].replace('T', '10');
 const cardsOf = (high, low, suited = false) => [high - 2, low - 2 + (suited && high !== low ? 0 : 13)];
 
 // Use both hole cards in worked examples. A hypothetical high-card flop
 // must not pair the kicker, make a straight, or give the opponent a set.
 export function handLesson({ high, low, suited }, move, l, kind) {
-  if (move === 'call' && (kind === 'gap' || kind === 'connected')) {
+  if (move === 'call' && (kind === 'gap' || kind === 'connected' || kind === 'blindConnector')) {
     // Two missing ranks on the flop create four in a row with two open ends.
-    const start = high - 2;
+    const start = kind === 'blindConnector' ? high - 3 : high - 2;
     const middle = [start, start+1, start+2, start+3].filter(r => r !== high && r !== low);
-    return l('openEnds', [...middle, 14].map(rank).join('–'), rank(start-1), rank(start+4));
+    const blank = start > 3 && kind === 'blindConnector' ? 2 : 14;
+    return l('openEnds', [...middle, blank].map(rank).join('–'), rank(start-1), rank(start+4));
   }
   if (high === low) {
     if (high < 10) {
@@ -121,6 +122,10 @@ export function contrast(view, hand, result, l, decide, openingHand) {
   }
   for (const cards of alternatives) {
     const other = decide({ ...view, cards });
+    if (move === 'call' && other.move === 'fold' && result.defence && other.defence &&
+        Math.round(other.defence.share * 100) < Math.round(result.defence.threshold * 100)) {
+      return l('blindAlternative', chartCode(cards), Math.round(other.defence.share * 100) + '%');
+    }
     if (other.move !== move) return l('sameSpot', chartCode(cards), other.action);
   }
   return '';

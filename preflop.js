@@ -1,4 +1,4 @@
-import { behindText, handLesson, priceLesson } from './preflop-lesson.js?v=0.50.0';
+import { behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.53.4';
 import { tableBlind } from './engine.js?v=0.49.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.49.0';
@@ -173,13 +173,17 @@ function plan(view, spot, hand, strategy, equity) {
       ace && (suited && low <= 5 || low >= 10) && legal.max > 2 * size * target) return raise(size, true);
   if (!normal) return (premium || strong && !early) && equity() >= price + .04 ? call : fold;
   if (headsUp && invested > 0) {
-    const wouldCall = saving => {
+    const evaluateCall = saving => {
       const odds = (legal.call - saving) / (pot + legal.call - 2 * saving);
       const depth = !inPosition && view.effectiveStack > 5 * (pot - saving) ? .015 : 0;
-      return equity() * (inPosition ? .94 : .85) >= odds + depth;
+      const share = equity();
+      const realization = inPosition ? .94 : .85;
+      return { share, threshold: (odds + depth) / realization,
+        enough: share * realization >= odds + depth };
     };
-    return wouldCall(0) ? call : { ...fold,
-      cheaper: target > 2 * blind && wouldCall(target - 2 * blind) };
+    const defence = evaluateCall(0);
+    return defence.enough ? { ...call, defence } : { ...fold, defence,
+      cheaper: target > 2 * blind && evaluateCall(target - 2 * blind).enough };
   }
   // With action behind, require hands that can withstand another raise.
   const suitedBroadway = suited && high >= 11 && low >= 10;
@@ -206,10 +210,11 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   let estimate;
   const trials = level === 1 && !allIn && !short && speculativeKind(hand) && (callers || pending) ? 4096 : 1024;
   const equity = () => estimate ??= simulate(cards, [], modeled.length, trials, modeled);
-  const { move, amount, multiple, cheaper, bluff, kind, shallow, pressure } = plan(view, spot, hand, strategy, equity);
+  const { move, amount, multiple, cheaper, bluff, kind, shallow, pressure, defence } = plan(view, spot, hand, strategy, equity);
   const raising = move === 'raise';
   const action = raising ? l('raiseTo', amount) : legal.check ? t.check
     : move === 'call' ? t.call + ' ' + legal.call : t.fold;
+  const explainCall = defence && move === 'call' && !legal.check && !pending && opponents === 1;
   const isolation = !!opener.limpers?.length;
   const context = [];
   if (isolation) {
@@ -224,6 +229,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   if (!three) context.push(opener.name ? l('firstRaise', opener.name, size) : l('open'));
   const notes = [];
   const details = [];
+  if (explainCall) context.push(l('blindCallPrice', invested, legal.call, pot + legal.call));
   if (!short && opener.stack === 0) context.push('All-in.');
   if (short && raising) context.push(l('short'));
   else if (three) {
@@ -231,7 +237,8 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   } else if (!short && level >= 2) context.push(l(level === 2 ? 'threeBet' : level === 3 ? 'fourBet' : 'reraise'));
   else if (isolation && !allIn) context.push(l('isolationGoal'));
   else if (!short && opener.behindAtOpen && !read?.wide) {
-    context.push(behind >= 5 ? l('earlyOpen', behind) : behind <= 2 ? l('lateOpen') : l('middleOpen', behind));
+    const openerText = behind >= 5 ? l('earlyOpen', behind) : behind <= 2 ? l('lateOpen') : l('middleOpen', behind);
+    if (!explainCall || behind < 5) context.push(openerText);
   }
   if (read) {
     if (read.total >= 8) {
@@ -262,7 +269,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     }
     if (pending && !short && !allIn && !three?.without && move === 'call') position.push(l('risk'));
   } else if (!allIn && !raising) {
-    position.push(l('closeAction', legal.call));
+    if (!explainCall) position.push(l('closeAction', legal.call));
     if (opponents === 1) position.push(l(view.inPosition ? 'last' : 'firstAfterFlop'));
   }
   const locked = short && !legal.raise && legal.max > target && view.ranges.some(r => r.stack > 0);
@@ -273,7 +280,8 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   }
   const cold = three?.without && !allIn;
   const suitedAQ = hand.high === 14 && hand.low === 12 && hand.suited;
-  const handText = cold && suitedAQ ? l('suitedQueen') : handLesson(hand, move, l, kind);
+  const connector = explainCall && hand.high - hand.low === 1 && hand.high >= 6 && hand.high <= 12;
+  const handText = cold && suitedAQ ? l('suitedQueen') : handLesson(hand, move, l, connector ? 'blindConnector' : kind);
   const reasons = [notes.length ? notes.join(' ') + (three ? '\n' : ' ') + handText : handText];
   let compared = false;
   if (raising) {
@@ -300,7 +308,14 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     } else {
       if (cold && three.canReopen) reasons.push(l('reopenCost', legal.call, three.first));
       else if (level > 1) reasons.push(l('reprice', legal.call, pot));
-      if (kind && move === 'call') {
+      if (explainCall) {
+        const { high, low } = hand;
+        const ranks = rank(high) + '–' + rank(low);
+        const early = !isolation && behind >= 5 && !read?.wide;
+        const summary = l(early ? 'earlyDefence' : 'blindShare', ranks, percent(defence.share));
+        const margin = l('blindMargin', percent(defence.threshold));
+        reasons[0] = summary + ' ' + margin + '\n' + reasons[0];
+      } else if (kind && move === 'call') {
         reasons.push(l(pending ? 'speculate' : 'defend', legal.call, pot));
       } else if (kind && shallow) {
         reasons.push(l('noPayoff', legal.call));
@@ -350,7 +365,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   }
   const closing = level === 1 && !short && !allIn && opponents === 1 && !pending;
   const lesson = { context: context.join(' '), position: position.join(' ') };
-  return { compared, ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
+  return { compared, ...(defence ? { defence } : {}), ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
     metricsTitle: l(raising ? 'isoMath' : 'callPrice'),
     ...(closing ? { facingOpen: lesson } : { raised: lesson }) };
 }

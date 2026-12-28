@@ -1,9 +1,9 @@
 import { opens } from './opening-ranges.js?v=0.53.0';
-import { chartCode, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.50.0';
+import { chartCode, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.53.4';
 import { sevenScore } from './seven-score.js?v=0.41.0';
-import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.50.0';
+import { handShape, suggestedTotal, againstRaise } from './preflop.js?v=0.53.4';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.53.0';
+import { lesson } from './lessons.js?v=0.53.4';
 import { copy } from './strings.js?v=0.51.0';
 import { bestHand, compare, ranks, stakes, tableBlind } from './engine.js?v=0.49.0';
 

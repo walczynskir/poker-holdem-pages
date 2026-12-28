@@ -10,10 +10,10 @@ import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './ven
 import { act, actions, botView, buyIn, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.49.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.49.0';
 import { chooseMove } from './bot.js?v=0.49.0';
-import { lesson as message } from './lessons.js?v=0.53.0';
+import { lesson as message } from './lessons.js?v=0.53.4';
 import { tutorView, positionCode } from './tutor-view.js?v=0.50.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.53.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.53.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.53.4';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.53.4';
 
 import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.53.2';
 
