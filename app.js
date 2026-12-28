@@ -124,6 +124,7 @@ const number = value => value.toLocaleString(language);
 const blindLabel = bb => number(bb / 2) + '/' + number(bb);
 
 let timer;
+let renderRevision = 0;
 let handTransition;
 let latestSeat = null;
 const paceSeconds = [1, 2, 3, 4, 5];
@@ -988,16 +989,23 @@ function renderHandTransition() {
   }
 }
 
-function render() {
+async function render() {
+  const revision = ++renderRevision;
   motion.cancel();
   if (pendingDeal && !welcomeReady) return;
   if (pendingDeal && tableReady()) {
     pendingDeal = false;
-    dealCards(handZones(), paintTable);
+    // Post the blinds now, but give the first bot its full pause after the
+    // last card lands. A newer render takes over if this deal is cancelled.
+    try {
+      await dealCards(handZones(), () => paintTable(null));
+    } finally {
+      if (revision === renderRevision) scheduleBot();
+    }
   } else paintTable();
 }
 
-function paintTable(delay = botPace * 1000) {
+function paintTable(delay) {
   cancelActionTouch();
   felt.querySelectorAll('.payout').forEach(chips => chips.remove());
   clearTimeout(timer);
@@ -1034,6 +1042,10 @@ function paintTable(delay = botPace * 1000) {
   const allInOnly = legal?.raise && legal.min === legal.max;
   $('raise-open').textContent = allInOnly ? 'All-in · ' + number(legal.max) : t(game.target ? 'raise' : 'bet');
   if (allInOnly) $('raise-open').removeAttribute('aria-expanded');
+  if (delay !== null) scheduleBot(delay);
+}
+
+function scheduleBot(delay = botPace * 1000) {
   if (game.turn > 0 && tableReady()) {
     timer = setTimeout(() => {
       const move = chooseMove(botView(game));
