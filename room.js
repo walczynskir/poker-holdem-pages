@@ -1,5 +1,5 @@
 import { beginResults, finishResults } from './results.js?v=0.45.0';
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.60.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.62.0';
 
 export const initialBank = 10000;
 export const minBuyIn = blind => 20 * blind;

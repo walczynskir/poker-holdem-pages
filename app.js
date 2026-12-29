@@ -1,6 +1,6 @@
 import { handHistory, recentHands, retainedHands } from './move-history.js?v=0.60.0';
 import { mountMoveHistory } from './history-view.js?v=0.60.0';
-import { mountResults, playerWallet } from './results-view.js?v=0.61.0';
+import { mountResults, playerWallet } from './results-view.js?v=0.62.0';
 import { mergeResults, validResults } from './results.js?v=0.45.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.37.1-77213d259ff5';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.37.1-77213d259ff5';
@@ -9,15 +9,15 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.37.
 import { copy, languageNames, rules } from './strings.js?v=0.61.0';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.37.1-77213d259ff5';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.37.1-77213d259ff5';
-import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.60.0';
+import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.62.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.57.0';
-import { chooseMove } from './bot.js?v=0.60.0';
-import { lesson as message } from './lessons.js?v=0.60.0';
-import { tutorView, positionCode } from './tutor-view.js?v=0.61.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.61.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.61.0';
+import { chooseMove } from './bot.js?v=0.62.0';
+import { lesson as message } from './lessons.js?v=0.62.0';
+import { tutorView, positionCode } from './tutor-view.js?v=0.62.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.62.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.62.0';
 
-import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.61.0';
+import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.62.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -487,17 +487,6 @@ let currentLesson;
 let chartView;
 try { mutedLessons = new Set(storedProfile?.mutedLessons ?? JSON.parse(localStorage.getItem(lessonMuteKey)) ?? []); } catch {}
 
-function nextCardQuestion(board) {
-  const suitCounts = Array(4).fill(0);
-  for (const value of board) suitCounts[Math.floor(value / 13)]++;
-  const likelySuit = suitCounts.indexOf(Math.max(...suitCounts));
-  if (suitCounts[likelySuit] >= 2) {
-    return l(suitCounts[likelySuit] === 2 ? 'third' : 'fourth', suits[likelySuit]);
-  }
-  const high = Math.max(...board.map(value => value % 13));
-  return l('top', ranks[high].replace('T', '10'));
-}
-
 function renderTableLesson(view, advice) {
   const preflop = view.board.length === 0;
   currentLesson = preflop ? (view.unopened ? 'opening' : 'preflop-price') : game.street;
@@ -507,14 +496,7 @@ function renderTableLesson(view, advice) {
   $('lesson-mute').textContent = l('mute');
   $('opening-chart-entry').hidden = !preflop;
   if (preflop) $('opening-chart-button').textContent = (view.unopened ? l('chart') : l('preflopChart')) + ' · ' + chartCode(view.cards);
-  const plan = $('table-lesson-plan');
-  plan.hidden = muted || preflop || view.board.length === 5 || !view.canBetLater;
   if (muted) return;
-  if (!plan.hidden) plan.textContent = nextCardQuestion(view.board);
-
-  const legal = view.legal;
-  const question = preflop ? (legal.check ? 'checkRaise' : 'play') : legal.call ? 'callQ' : 'checkBet';
-  $('table-lesson-title').textContent = t(game.street) + ' · ' + l(question);
   const context = $('table-lesson-context');
   const options = $('table-lesson-options');
   const spot = advice.limp || advice.facingOpen || advice.raised;
@@ -532,17 +514,13 @@ function renderTableLesson(view, advice) {
         view.playersBehind===game.players.length-1) {
       context.append(' ', t('shortTable').replace('{0}',number(game.players.length)).replace('{1}',number(capacity(game))));
     }
-  } else if (legal.call) {
-    const total = view.pot + legal.call;
-    context.textContent = l('price', legal.call, view.pot, total) + ' '
-      + l('formula', legal.call, total, Math.round(100 * legal.call / total) + '%');
-    options.textContent = l(game.street === 'river' ? 'show' : 'outs');
   } else {
-    context.textContent = l('free') + ' ' + l('active') + ' · ' + view.opponents + '.';
-    options.textContent = legal.raise ? l('goal') : '';
+    $('table-lesson-title').textContent = t(game.street) + ' · ' + advice.handLabel;
+    context.textContent = advice.context;
+    options.textContent = advice.next || '';
   }
   $('table-lesson-options').hidden = !$('table-lesson-options').textContent;
-  for (const id of ['table-lesson-context', 'table-lesson-options', 'table-lesson-plan']) {
+  for (const id of ['table-lesson-context', 'table-lesson-options']) {
     colorDescriptionSuits($(id));
   }
 }
@@ -779,7 +757,7 @@ function renderCoach() {
   $('coach-quick').textContent = $('coach-action').textContent = action;
   $('coach-numbers').hidden = !metrics;
   $('coach-numbers-title').textContent = metricsTitle;
-  $('coach-numbers-note').hidden = !!limp || !!facingOpen || !!adviceCache.result.raised || (unopened && legal.call >= game.target && legal.raise);
+  $('coach-numbers-note').hidden = !legal.call || !!limp || !!facingOpen || !!adviceCache.result.raised || (unopened && legal.call >= game.target && legal.raise);
   $('coach-metrics').textContent = metrics;
   $('coach-why').textContent = adviceCache.result.why;
   colorDescriptionSuits($('coach-why'));

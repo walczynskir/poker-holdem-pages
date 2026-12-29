@@ -73,6 +73,7 @@ export function decisionView(game, heroSeat, name, observer, compare) {
       const remaining = seat !== heroSeat && hasAction(player) ? Math.min(player.stack, game.target - player.bet) : 0;
       return { name:name(seat), amount, remaining };
     });
+  const post = game.postflopActions ?? [];
   const ranges = rivals.map(player => {
     const seat = game.players.indexOf(player);
     const profile = observer ? observer.memory[player.id] : player.profile;
@@ -85,6 +86,12 @@ export function decisionView(game, heroSeat, name, observer, compare) {
       preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
       current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
       raiseLevel, stack: player.stack,
+      ...(game.board.length ? {
+        checked:player.action?.type==='check',
+        raised:!!player.action?.increase,
+        barrels:new Set(post.filter(a=>a.seat===seat && a.street!==game.street && a.type==='raise').map(a=>a.street)).size,
+        calledOpen:firstRaise>=0 && history.slice(firstRaise+1).some(a=>a.seat===seat && a.type==='call')
+      } : {}),
       canReraise: game.street === 'preflop' && hasAction(player) && canRaise(game, seat),
       name: name(seat), reads: observer ? profile?.reads : player.reads, wager: player.bet,
       aggressor: preflop.aggressor?.seat === seat,
@@ -108,6 +115,7 @@ export function decisionView(game, heroSeat, name, observer, compare) {
     } : {}),
     cards: hero.cards.slice(), board: game.board.slice(), opponents: rivals.length, playersBehind, bothBlindsBehind,
     bigBlind: game.bigBlind, legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
+    ...(game.board.length ? {raisedLastPreflop:preflop.aggressor?.seat===heroSeat} : {}),
     preflopStage: preflop.stage, fullRaises: preflop.fullRaises,
     fullRaiseMin: game.target + game.minRaise,
     ...(hero.entryBlind ? {entryBlind:hero.entryBlind} : {}),

@@ -1,6 +1,6 @@
 import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } from './betting-state.js?v=0.57.0';
 export { actions, canRaise, preflopContext, preflopPosition };
-import { decisionView } from './tutor-view.js?v=0.60.0';
+import { decisionView } from './tutor-view.js?v=0.62.0';
 import { beginResults, finishResults, recordMove } from './results.js?v=0.45.0';
 import { recordHand } from './preflop-reads.js?v=0.60.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
@@ -194,10 +194,10 @@ export function botView(game) {
   const opponents = game.players.filter((p, seat) => seat !== game.turn && !p.folded && p.stack > 0);
   const legal = actions(game);
   const committed = game.players.some(p => !p.folded && p.stack === 0);
-  // Only a full 3-bet needs this richer public snapshot. The observer's
+  // Postflop and full 3-bets use the same public snapshot as the tutor. The observer's
   // own memory excludes actions from hands played while away.
   let response;
-  if (game.street === 'preflop' && preflop.stage === 'reraise' && preflop.fullRaises === 2) {
+  if (game.board.length || (preflop.stage === 'reraise' && preflop.fullRaises === 2)) {
     response = decisionView(game, game.turn, String, observer, false);
     delete response.cards;
   }

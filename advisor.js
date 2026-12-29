@@ -1,14 +1,16 @@
+import { analysePostflop } from './postflop.js?v=0.62.0';
+import { explainPostflop } from './postflop-lesson.js?v=0.62.0';
 import { openingHand, handShape } from './opening-ranges.js?v=0.57.0';
 export { openingHand };
 import { broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.58.0';
 import { explainPlan } from './preflop-plan.js?v=0.58.0';
-import { showdownEquity } from './equity.js?v=0.57.0';
+import { showdownEquity } from './equity.js?v=0.62.0';
 export { showdownEquity };
 import { suggestedTotal, againstRaise } from './preflop.js?v=0.58.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.58.0';
+import { lesson } from './lessons.js?v=0.62.0';
 import { copy } from './strings.js?v=0.51.0';
-import { ranks, stakes, tableBlind } from './engine.js?v=0.57.0';
+import { ranks, stakes, tableBlind } from './engine.js?v=0.62.0';
 
 // A full buy-in is 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
@@ -101,10 +103,9 @@ function afterLimp(view, strategy, l, t, language) {
 // Each choice uses exactly the recommendation that would appear on the bulb.
 // Only the postflop simulation has identical inputs across all three modes.
 export function compareAdvice(view, language = 'pl') {
-  let equity;
-  const sharedPostflop = (...args) => equity ??= showdownEquity(...args);
-  const evaluate = mode => view.board.length
-    ? decision(view, mode, language, sharedPostflop) : advise(view, mode, language);
+  const analysis = view.board.length ? analysePostflop(view) : null;
+  const evaluate = mode => analysis
+    ? explainPostflop(analysis, mode, language) : advise(view, mode, language);
   const gto = evaluate('gto');
   const exploit = evaluate('exploit');
   const small = evaluate('small');
@@ -220,11 +221,12 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     unopened, dealer, inPosition = dealer || playersBehind === 0, effectiveStack = Infinity, canBetLater = true,
     pendingRaise = playersBehind > 0, preflopStage
   } = view;
+  if (board.length) return explainPostflop(analysePostflop(view),strategy,language);
   const l = (key, ...args) => lesson(language, key, ...args);
   const t = copy[language];
   // The hero has already covered the blind on entry. A check here
   // passes action to the seats behind, including the actual big blind.
-  if (!board.length && view.entryBlind && legal.check) {
+  if (view.entryBlind && legal.check) {
     const hand = handShape(cards);
     const raise = legal.raise && openingHand(cards, playersBehind, 'tight');
     const amount = raise ? suggestedTotal(view, target * (strategy==='small' ? 2.5 : 3)) : undefined;
@@ -234,11 +236,11 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     return {move,amount,action:raise ? l('raiseTo',amount) : t.check,why,reason:handLesson(hand,move,l)};
   }
   const calledBlind = preflopStage === 'limp' || ranges.some(range => range.preflop === 'call');
-  if (!board.length && target === tableBlind(view) && calledBlind && !ranges.some(range => range.preflop === 'raise')) {
+  if (target === tableBlind(view) && calledBlind && !ranges.some(range => range.preflop === 'raise')) {
     const advice = afterLimp(view, strategy, l, t, language);
     if (advice) return advice;
   }
-  if (!board.length && (ranges.some(r => r.preflop === 'raise') || target > tableBlind(view) ||
+  if ((ranges.some(r => r.preflop === 'raise') || target > tableBlind(view) ||
       ['open','reraise','short-all-in'].includes(preflopStage))) {
     // Older snapshots can lack the action history. Keep a single unknown
     // aggressor rather than treating every waiting player as a caller.
@@ -251,20 +253,17 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
   // A full-price unopened decision uses only the opening chart. Don't hold
   // up the deal simulating a showdown whose result is never displayed or used.
   const useOpeningChart = unopened && legal.call >= target && legal.raise && !legal.check;
-  const live = board.length ? ranges : ranges.filter(r => r.preflop !== 'wide' || r.stack === 0);
-  const count = board.length || !ranges.length ? opponents : Math.max(1, live.length);
+  const live = ranges.filter(r => r.preflop !== 'wide' || r.stack === 0);
+  const count = !ranges.length ? opponents : Math.max(1, live.length);
   const equity = useOpeningChart ? null : simulate(cards, board, count, 1024, live);
   const odds = legal.call ? legal.call / (pot + legal.call) : 0;
   const raiseRisk = pendingRaise && canBetLater;
-  const futureStreets = board.length < 5 && canBetLater;
+  const futureStreets = canBetLater;
   const realization = futureStreets ? (inPosition ? .94 : .85) - Math.min(.09, (count - 1) * .025) : 1;
   const risk = raiseRisk ? .025 : 0;
   const stackRisk = futureStreets && !inPosition && effectiveStack > 5 * pot ? .015 : 0;
-  let readRisk = 0;
   const explanation = [];
-  if (board.length && futureStreets) explanation.push(l(inPosition ? 'last' : 'earlier'));
-  if (board.length && raiseRisk) explanation.push(l('risk'));
-  const opening = !board.length && unopened && legal.raise && !legal.check;
+  const opening = unopened && legal.raise && !legal.check;
   let openingStyle = 'base';
   let openingEvidence;
   const adjustable = opening && canBetLater && Math.min(effectiveStack, legal.max) >= 10 * target &&
@@ -277,24 +276,15 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
       openingStyle = read.style;
       openingEvidence = l('responses', read.folds, read.total, read.raises);
     }
-  } else if (board.length && strategy === 'exploit') {
-    const observed = (ranges.length ? ranges.map(range => range.profile) : profiles)
-      .filter(profile => profile && profile.decisions >= 8);
-    if (observed.length) {
-      const aggression = observed.reduce((sum, profile) => sum + profile.raises / profile.decisions, 0) / observed.length;
-      const facingRaise = ranges.some(range => range.current === 'raise');
-      if (legal.call && facingRaise) readRisk = aggression < .12 ? .025 : aggression > .25 ? -.015 : 0;
-      explanation.push(l('observed', percent(aggression)));
-    } else explanation.push(l('base'));
   }
-  const threshold = odds + risk + stackRisk + readRisk;
+  const threshold = odds + risk + stackRisk;
   const depth = legal.max / tableBlind(view);
   if (opening && depth <= 8) openingStyle = 'short';
   const modeled = ranges.some(range => range.preflop !== 'wide' || range.current !== 'wide');
   const metrics = useOpeningChart ? l('chartUse') : [
     legal.call ? l('price', legal.call, pot, pot + legal.call) + ' '
       + l('formula', legal.call, pot + legal.call, percent(odds)) + ' ' + l('breakEven') : l('free'),
-    l(board.length === 5 ? 'show' : board.length ? 'outs' : 'practice'),
+    l('practice'),
     l('sample'), modeled && l('weighted'),
     l('active') + ' · ' + count + '.',
     l('equity') + ' · ' + percent(equity) + '.',
@@ -401,7 +391,7 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
   }
 
   // Forced bets and incomplete limps with a committed player.
-  if (!board.length) {
+  {
     const hand = handShape(cards);
     const { high, low } = hand;
     if (legal.raise && ((high === low && high >= 11) || (high === 14 && low === 13))) {
@@ -414,19 +404,4 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     const reason = [handLesson(hand, move, l), priceLesson({ ...view, pendingRaise, canBetLater }, move, equity, l)];
     return result(move, reason.join(' '), explainCall(move));
   }
-  const raiseThreshold = Math.max(1 / (opponents + 1) + (strategy === 'small' ? .23 : .17), threshold + .20,
-    legal.call ? .50 : 0);
-  if (board.length && legal.raise && equity >= raiseThreshold) {
-    const size = strategy === 'small' ? .30 : strategy === 'exploit' ? .55 : .50;
-    const amount = suggestedTotal(view, target + pot * size);
-    return result(legal.check ? 'bet' : 'raise',
-      l('value') + (strategy === 'small' ? ' ' + l('small') : ''), l('whyBet', percent(equity)), amount);
-  }
-  if (legal.check) return result('check', l('free'), legal.raise ? l('whyCheck', percent(equity)) : l('free'));
-  const adjusted = equity * realization;
-  const comparison = l(adjusted >= threshold ? 'enough' : 'insufficient');
-  const adjustment = realization < 1 || threshold !== odds
-    ? ' ' + l('adjust', percent(adjusted), percent(threshold)) : '';
-  const move = adjusted >= threshold ? 'call' : 'fold';
-  return result(move, comparison + adjustment, explainCall(move));
 }

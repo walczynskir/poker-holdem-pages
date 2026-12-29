@@ -1,15 +1,12 @@
 import { evaluateRaise } from './preflop.js?v=0.58.0';
-import { showdownEquity } from './equity.js?v=0.57.0';
+import { showdownEquity } from './equity.js?v=0.62.0';
 import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.57.0';
 import { blindPlan } from './blind-defence.js?v=0.55.0';
 import { readOpener } from './preflop-reads.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { bestHand, compare, tableBlind } from './engine.js?v=0.57.0';
+import { tableBlind } from './engine.js?v=0.62.0';
 
-const rank = card => card % 13 + 2;
-const suit = card => Math.floor(card / 13);
-const runs = Array.from({length:10}, (_, i) =>
-  Array.from({length:5}, (_, j) => i + j === 0 ? 14 : i + j + 1));
+import { analysePostflop, postflopPlan } from './postflop.js?v=0.62.0';
 
 // Round the street total only after the bot has decided to bet or raise.
 // Keep deliberate minimums, all-ins and already clean blind multiples exact.
@@ -28,132 +25,11 @@ function raiseTo(view, amount, random) {
   return ['raise', rounded >= max ? total : Math.max(min, rounded)];
 }
 
-function texture(cards, board) {
-  const shared = new Set(board.map(rank));
-  const all = new Set([...shared, ...cards.map(rank)]);
-  const river = board.length === 5;
-  let fourStraight = false;
-  const completions = new Set();
-  for (const run of runs) {
-    const absent = run.filter(r => !shared.has(r));
-    if (absent.length === 1) fourStraight = true;
-    // A private rank must be essential. Two different missing ranks
-    // cover open-ended draws and double gutshots, including the wheel.
-    if (river || absent.length < 2) continue;
-    const missing = absent.filter(r => !all.has(r));
-    if (missing.length === 1) completions.add(missing[0]);
-  }
-  const counts = [0,0,0,0];
-  for (const card of board) counts[suit(card)]++;
-  const suited = Math.max(...counts);
-  // On a two-suit turn either suit may be the live draw.
-  const color = counts.findIndex((count, s) => count >= 2 && count < 4 &&
-    count + cards.filter(c => suit(c) === s).length === 4);
-  const flush = !river && color >= 0;
-  const holes = cards.filter(c => suit(c) === color);
-  const nutDraw = flush && holes.some(c => {
-    for (let higher = c + 1; higher < (color + 1) * 13; higher++) {
-      if (!board.includes(higher)) return false;
-    }
-    return true;
-  });
-  // Each straight rank also has one card in the flush suit.
-  const outs = (flush ? 9 : 0) + completions.size * (flush ? 3 : 4);
-  const danger = (suited >= 4 ? .35 : suited === 3 ? .13 : 0) + (fourStraight ? .23 : 0);
-  return { outs, nutDraw, danger };
-}
-
-// Frequencies and price limits are policy choices, not equity estimates.
-// A pair on the board alone doesn't count as a private made hand.
-function madeHand(cards, board) {
-  const score = bestHand([...cards, ...board]);
-  const [category, high, low] = score;
-  if (board.length === 5 && compare(score, bestHand(board)) === 0) {
-    return { shared:true, royal:category === 8 && high === 14 };
-  }
-  const community = board.map(rank);
-  const privateRanks = cards.map(rank);
-  const paired = privateRanks.filter(r => community.includes(r));
-  const pocket = privateRanks[0] === privateRanks[1];
-  if (category >= 4 || (category === 3 && community.filter(r => r === high).length < 3)) {
-    return { bet:category === 3 ? .76 : .91, price:category >= 6 ? 1 : .60, strong:true };
-  }
-  if (category === 2 && !pocket && paired.includes(high) && paired.includes(low)) {
-    const bottomTwo = Math.max(...community) > high;
-    return { bet:bottomTwo ? .49 : .69, price:.45, strong:true };
-  }
-  // With a paired board, a single private pair can show as two pair.
-  const pair = pocket ? privateRanks[0] : paired[0];
-  if (!pair || (category === 2 && pair !== high && pair !== low)) return { bet:0, price:.07 };
-  const above = new Set(community.filter(r => r > pair)).size;
-  if (above === 0) {
-    const kicker = privateRanks.find(r => r !== pair);
-    const bestKicker = pair === 14 ? 13 : 14;
-    if (pocket || kicker === bestKicker) return { bet:.64, price:.38, top:true };
-    if (kicker >= 10) return { bet:.52, price:.33, top:true };
-    return { bet:.39, price:.28, top:true };
-  }
-  return above === 1 ? { bet:.23, price:.23 } : { bet:.10, price:.16 };
-}
-
 function postflop(view, aggression, random) {
-  const { cards, board, legal, pot, target, opponents = [], checkedAround, raisedLastPreflop } = view;
-  const hand = madeHand(cards, board);
-  const price = legal.check ? 0 : legal.call / (pot + legal.call);
-  if (hand.shared) {
-    // Don't bet the board for value. A royal flush is a guaranteed chop.
-    return legal.check || hand.royal || price < .12 ? ['call'] : ['fold'];
-  }
-  const { outs, nutDraw, danger } = texture(cards, board);
-  const draw = outs >= 8 && !hand.strong;
-  const extra = Math.max(0, opponents.length - 1);
-  const room = opponents.length > 0 && legal.raise && !view.committed &&
-    legal.max >= 2 * Math.max(pot, legal.min) && (view.largestOpponentStack ?? Infinity) >= pot;
-  const flop = board.length === 3;
-  const river = board.length === 5;
-  if (!legal.check) {
-    // Limit semi-bluffs to a first, modest bet. Never reopen a closed raise.
-    if (room && draw && extra <= 1 && legal.call === target && legal.min === 2 * target && 3 * target <= pot) {
-      const chance = (.14 + .10 * aggression) * (extra ? .45 : 1);
-      if (random() < chance) return raiseTo(view, 3 * target, random);
-    }
-    if (hand.strong && legal.raise && legal.call === target && price <= .33 &&
-        random() < .32 + .15 * aggression - danger) return raiseTo(view, 3 * target, random);
-    // Compare the cost of a call with one card to come. Discount dirty
-    // outs on coordinated boards and allow a little implied value on the flop.
-    const drawPrice = !outs ? 0 : outs / (52 - cards.length - board.length) + (flop ? .045 : 0)
-      - (nutDraw ? 0 : danger * .25);
-    const madePrice = hand.price - (hand.strong ? 0 : danger * .36 + .035 * extra)
-      + (draw ? .06 : 0);
-    const limit = Math.max(madePrice, drawPrice) + .025 * aggression + (random() - .5) * .06;
-    return price <= limit ? ['call'] : ['fold'];
-  }
-  if (!legal.raise) return ['call'];
-  const { style } = responseRead(opponents, 'vsBet');
-  const bias = style === 'wide' ? .16 : style === 'tight' ? -.12 : 0;
-  const initiative = flop && raisedLastPreflop;
-  const bluff = !hand.bet && !draw;
-  if (bluff && (aggression !== 1 || !room || extra >= 2)) return ['call'];
-  if (draw && !hand.bet && !room) return ['call'];
-
-  let chance;
-  if (bluff) {
-    chance = (river ? .09 : .16) + (initiative ? .22 : 0) + (checkedAround ? .12 : 0)
-      - .15 * extra + bias - danger;
-  } else {
-    const value = hand.bet - (hand.strong ? 0 : danger) - (river && !hand.strong ? .05 : 0);
-    const semiBluff = draw && room ? .47 + (nutDraw ? .08 : 0) : 0;
-    chance = Math.max(value, semiBluff) + .16 * aggression + (checkedAround ? .09 : 0)
-      + (initiative ? .09 : 0) - .12 * extra;
-    if (draw && room && hand.bet) chance += nutDraw || outs >= 12 ? .20 : .11;
-    if (hand.bet < .60) chance += bias;
-    if (hand.strong && hand.bet >= .76) chance = Math.max(.45, chance);
-  }
-  if (random() >= Math.min(.95, chance)) return ['call'];
-  const fraction = bluff || (draw && !hand.bet)
-    ? (random() < .55 ? .4 : .65)
-    : .45 + .15 * aggression + (hand.top && draw ? .10 : 0);
-  return raiseTo(view, pot * fraction, random);
+  const state = view.response ? {...view.response,cards:view.cards} : view;
+  const analysis = analysePostflop(state,128);
+  const plan = postflopPlan(analysis,'exploit',{aggression,random});
+  return plan.amount ? raiseTo(view,plan.amount,random) : [plan.move==='fold' ? 'fold' : 'call'];
 }
 
 // Draw a size only after deciding to raise. A given style uses the same

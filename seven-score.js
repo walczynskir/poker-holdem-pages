@@ -4,6 +4,7 @@
 // then made ranks, then kickers, matching compare(bestHand(a), bestHand(b)).
 const base = 1 << 13;
 const category = base * base;
+export const scoreCategory = score => Math.floor(score / category);
 const highest = mask => 1 << (31 - Math.clz32(mask));
 function top(mask, count) {
   let result = 0;
@@ -21,10 +22,11 @@ function straight(mask) {
   return (mask & 0x100f) === 0x100f ? 8 : 0; // A-2-3-4-5
 }
 
+// Also valid before the river, as soon as five cards are known.
 export function sevenScore(hole, board) {
   const suits = [0, 0, 0, 0];
   let ranks = 0, pairs = 0, trips = 0, quads = 0;
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < board.length + 2; i++) {
     const card = i < 2 ? hole[i] : board[i - 2];
     const bit = 1 << (card % 13);
     suits[Math.floor(card / 13)] |= bit;

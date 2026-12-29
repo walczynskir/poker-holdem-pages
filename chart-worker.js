@@ -1,4 +1,4 @@
-import { chartRows } from './preflop-chart.js?v=0.61.0';
+import { chartRows } from './preflop-chart.js?v=0.62.0';
 
 self.onmessage = ({ data }) => {
   for (const row of chartRows(data)) self.postMessage(row);
