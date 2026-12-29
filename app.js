@@ -281,9 +281,9 @@ function walletText({stack, reserve, atRisk, balance}) {
 const historyDialog = $('move-history');
 const historyWindow = mountMoveHistory(historyDialog, {
   make, t, l, number, cardData, colorDescriptionSuits,
-  restoreFocus: () => $(tableStage.hidden ? 'portrait-history' : 'history-open').focus({preventScroll:true})
+  restoreFocus: () => $(tableStage.hidden ? 'enter-landscape' : 'history-open').focus({preventScroll:true})
 });
-$('history-open').onclick = $('portrait-history').onclick = () => {
+$('history-open').onclick = () => {
   clearTimeout(timer);
   // Settlement can already be saved while the table is still revealing cards.
   historyWindow.open(handHistory(game, name, handTransition?.counts[0], !!handTransition), game.recentHands);

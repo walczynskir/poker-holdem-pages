@@ -482,7 +482,7 @@ button.table-portrait:focus-visible {outline:3px solid #ffc95e}
   border-radius:var(--palette-control-radius);
   cursor:pointer;
 }
-#portrait-prompt :is(#portrait-guide,#portrait-history) {max-width:100%;padding:.45rem .75rem;min-height:44px;background:transparent;color:inherit;font-weight:inherit}
+#portrait-prompt #portrait-guide {max-width:100%;padding:.45rem .75rem;min-height:44px;background:transparent;color:inherit;font-weight:inherit}
 #portrait-prompt button:focus-visible {outline:3px solid var(--gc-theme-panel-ink);outline-offset:3px}
 #table-stage.table-only {height:100%}
 @media (orientation:portrait) {
