@@ -9,6 +9,7 @@ export const speeds = ['slow', 'natural', 'fast'];
 export function tableOptions(room) {
   const legacy = speeds.includes(room?.rotation);
   return {
+    entryMode:['wait','post'].includes(room?.entryMode) ? room.entryMode : 'start',
     autoTopUp:room?.autoTopUp === true,
     rotation:legacy ? 'continuous' : room?.rotation ?? 'dynamic',
     speed:legacy ? room.rotation : room?.speed ?? 'natural'
@@ -68,7 +69,7 @@ export function entry(game, blind, choice, autoTopUp = false) {
   const maximum = Math.min(available,fullBuyIn(blind));
   const requested = Number.isSafeInteger(choice) ? choice : choice==='fixed' ? buyIn
     : choice || !stack ? maximum : stack;
-  const chips = autoTopUp ? maximum : Math.min(maximum,Math.max(minimum,requested));
+  const chips = autoTopUp && !Number.isSafeInteger(choice) ? maximum : Math.min(maximum,Math.max(minimum,requested));
   return {chips, left:available-chips, restart, minimum, maximum, allowed:maximum>=minimum};
 }
 
@@ -231,18 +232,25 @@ function seatEntrants(old,line,queue,joining,blind,rng) {
 
 // A single transaction between hands. All chips on the felt belong to
 // game.players. Only uncommitted reserves are stored in the room.
-function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standard, continuing, rng) {
+function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode}, standard, continuing, rng) {
   const old = previous && structuredClone(previous);
   const room = old?.room ?? pool(rng);
   if (old && !old.room) migrate(old,room);
   room.rotation = rotation;
   room.speed = speed;
   room.autoTopUp = autoTopUp;
+  room.entryMode = entryMode;
   const dynamic = rotation==='dynamic' && continuing;
   const rate = rotation==='off' ? 'off' : speed;
   const funding = continuing ? nextBuyIn(old) : entry(old,blind,standard,autoTopUp);
   if (!funding || funding.allowed===false) throw new RangeError('Choose a lower stake or a new table');
   const {chips,left} = funding;
+  // Repeating a table with refills should respect a smaller initial
+  // buy-in even after the second hand has topped up the stack.
+  if (!continuing) {
+    delete room.firstBuyIn;
+    if (autoTopUp && Number.isSafeInteger(standard) && chips<funding.maximum) room.firstBuyIn = chips;
+  }
   room.reserve = left;
   const line = Array(count-1).fill(null);
   const excluded = new Set();
@@ -319,9 +327,20 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standar
   const occupied = line.filter(Boolean);
   const players = [{stack:chips,profile:old?.players[0].profile,reads:old?.players[0].reads},
     ...occupied.map(({m,stack})=>({stack,profile:m.profile,reads:m.reads}))];
-  const dealer = places.indexOf(button)-1;
+  // The first playable hand is the next natural BB when waiting. No
+  // skipped hands are dealt, charged to the player or added to history.
+  const posts = occupied.flatMap((slot,i)=>slot.entryBlind ? [i+1] : []);
+  let firstDealer = places.indexOf(button);
+  if (!continuing && entryMode==='wait') firstDealer = players.length===2 ? 1 : players.length-2;
+  if (!continuing && entryMode==='post') {
+    // Every eligible position from UTG through cutoff, excluding D/SB/BB.
+    if (players.length<4) throw new RangeError('Posting requires at least four players');
+    firstDealer = 1+Math.floor(rng()*(players.length-3));
+    posts.push(0);
+  }
+  const dealer = firstDealer-1;
   const game = deal(players.length,{players,bigBlind:blind,botStyles:occupied.map(({m})=>m.style),
-    entrySeats:occupied.flatMap((slot,i)=>slot.entryBlind ? [i+1] : []),
+    entrySeats:posts,
     hand:continuing?old.hand:0,dealer},rng);
   game.room = room;
   game.capacity = count;

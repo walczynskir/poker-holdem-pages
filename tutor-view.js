@@ -110,6 +110,7 @@ export function decisionView(game, heroSeat, name, observer, compare) {
     bigBlind: game.bigBlind, legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
     preflopStage: preflop.stage, fullRaises: preflop.fullRaises,
     fullRaiseMin: game.target + game.minRaise,
+    ...(hero.entryBlind ? {entryBlind:hero.entryBlind} : {}),
     heroBlind: game.big === heroSeat ? game.bigBlind : game.small === heroSeat ? game.bigBlind / 2 : 0,
     heroRaised: !!hero.raisedPreflop, heroBet: hero.bet, dealer: game.dealer === heroSeat,
     cutoff: game.dealer === (heroSeat + 1) % game.players.length && game.players.length >= 4,

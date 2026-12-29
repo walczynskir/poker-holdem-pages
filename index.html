@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-palettes.css?v=1.37.1-77213d259ff5">
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-theme-components.css?v=1.37.1-77213d259ff5">
 <link rel="stylesheet" href="vendor/holdem-history/history-panel.css?v=1.37.1-77213d259ff5">
-<link rel="stylesheet" href="style.css?v=0.60.0">
+<link rel="stylesheet" href="style.css?v=0.61.0">
 <script defer src="vendor/games-chest-ui/shared-welcome.js?v=1.37.1-77213d259ff5"></script>
 
 <script defer src="vendor/games-chest-ui/shared-preferences.js?v=1.37.1-77213d259ff5"></script>
@@ -61,7 +61,7 @@
 <script defer src="vendor/games-chest-ui/card-motion.js?v=1.37.1-77213d259ff5"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.37.1-77213d259ff5" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.37.1-77213d259ff5">
-<script id="game-entry" type="module" src="app.js?v=0.60.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.37.1-77213d259ff5" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.37.1-77213d259ff5"></script>
+<script id="game-entry" type="module" src="app.js?v=0.61.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.37.1-77213d259ff5" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.37.1-77213d259ff5"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="main">
@@ -261,7 +261,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.60.0</span>
+    <span id="footer-version" translate="no">v0.61.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
@@ -292,20 +292,6 @@
      <div id="stake-reason"></div>
     </div>
    </div>
-   <div id="seat-count"></div>
-   <div>
-    <div class="table-option-heading" data-gc-info-for="rotation-help">
-     <strong id="rotation-label" data-copy="rotation"></strong>
-    </div>
-    <p id="rotation-help" class="setting-description" data-copy="rotationHelp" hidden></p>
-    <div class="table-choices" id="rotation-mode" role="radiogroup" aria-labelledby="rotation-label">
-     <label><input type="radio" name="rotation" value="off"><span class="gc-new-game-dialog__option" data-copy="rotationOff"></span></label>
-     <label><input type="radio" name="rotation" value="continuous"><span class="gc-new-game-dialog__option" data-copy="continuous"></span></label>
-     <label><input type="radio" name="rotation" value="dynamic" checked><span class="gc-new-game-dialog__option" data-copy="dynamic"></span></label>
-    </div>
-    <div id="vacancy-note" data-copy="vacancyNote" role="status" hidden></div>
-   </div>
-   <div id="rotation"></div>
    <div>
     <div class="table-option-heading" data-gc-info-for="chip-help">
      <strong id="chip-label" data-copy="startingChips"></strong>
@@ -322,6 +308,32 @@
     <div id="wallet-preview" role="status"></div>
     <p id="bank-reset" data-copy="bankReset" hidden></p>
    </div>
+   <div>
+    <div class="table-option-heading" data-gc-info-for="entry-help">
+     <strong id="entry-label" data-copy="yourEntry"></strong>
+    </div>
+    <p id="entry-help" class="setting-description" data-copy="joinHelp" hidden></p>
+    <div class="table-choices" id="entry-mode" role="radiogroup" aria-labelledby="entry-label" aria-describedby="entry-note">
+     <label><input type="radio" name="entry" value="start" checked><span class="gc-new-game-dialog__option" data-copy="startButton"></span></label>
+     <label><input type="radio" name="entry" value="wait"><span class="gc-new-game-dialog__option" data-copy="joinWait"></span></label>
+     <label><input type="radio" name="entry" value="post"><span class="gc-new-game-dialog__option" data-copy="joinPost"></span></label>
+    </div>
+    <div id="entry-note" role="status"></div>
+   </div>
+   <div id="seat-count"></div>
+   <div>
+    <div class="table-option-heading" data-gc-info-for="rotation-help">
+     <strong id="rotation-label" data-copy="rotation"></strong>
+    </div>
+    <p id="rotation-help" class="setting-description" data-copy="rotationHelp" hidden></p>
+    <div class="table-choices" id="rotation-mode" role="radiogroup" aria-labelledby="rotation-label">
+     <label><input type="radio" name="rotation" value="off"><span class="gc-new-game-dialog__option" data-copy="rotationOff"></span></label>
+     <label><input type="radio" name="rotation" value="continuous"><span class="gc-new-game-dialog__option" data-copy="continuous"></span></label>
+     <label><input type="radio" name="rotation" value="dynamic" checked><span class="gc-new-game-dialog__option" data-copy="dynamic"></span></label>
+    </div>
+    <div id="vacancy-note" data-copy="vacancyNote" role="status" hidden></div>
+   </div>
+   <div id="rotation"></div>
   </div>
   <div class="gc-new-game-dialog__footer">
    <div role="status" id="stake-warning" data-lesson-text="stakeWarning" hidden></div>

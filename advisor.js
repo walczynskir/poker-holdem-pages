@@ -222,6 +222,17 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
   } = view;
   const l = (key, ...args) => lesson(language, key, ...args);
   const t = copy[language];
+  // The hero has already covered the blind on entry. A check here
+  // passes action to the seats behind, including the actual big blind.
+  if (!board.length && view.entryBlind && legal.check) {
+    const hand = handShape(cards);
+    const raise = legal.raise && openingHand(cards, playersBehind, 'tight');
+    const amount = raise ? suggestedTotal(view, target * (strategy==='small' ? 2.5 : 3)) : undefined;
+    const move = raise ? 'raise' : 'check';
+    const why = [raise ? handStrength(hand,l) : l('free'), raise && l('isolate',amount,pot),
+      pendingRaise && l('risk')].filter(Boolean).join(' ');
+    return {move,amount,action:raise ? l('raiseTo',amount) : t.check,why,reason:handLesson(hand,move,l)};
+  }
   const calledBlind = preflopStage === 'limp' || ranges.some(range => range.preflop === 'call');
   if (!board.length && target === tableBlind(view) && calledBlind && !ranges.some(range => range.preflop === 'raise')) {
     const advice = afterLimp(view, strategy, l, t, language);
