@@ -38,6 +38,13 @@ function directThreeBet(game, name, history, heroSeat, compare) {
   return info;
 }
 
+// Count dealt seats, not players left after folds. Include posted chips
+// when checking both starting stacks, even on a later street.
+export function deepHeadsUp(game) {
+  return game.players.length === 2 &&
+    game.players.every(p => p.stack + p.total >= 25 * (game.bigBlind ?? 20));
+}
+
 // Pass only information visible at seat zero. In particular, never pass
 // player objects, private styles, folded cards or the remaining deck.
 export function tutorView(game, name = seat => 'Bot ' + seat) {
@@ -46,6 +53,7 @@ export function tutorView(game, name = seat => 'Bot ' + seat) {
 
 export function decisionView(game, heroSeat, name, observer, compare) {
   const hero = game.players[heroSeat];
+  const headsUpButton = deepHeadsUp(game);
   const rivals = game.players.filter(player => player !== hero && !player.folded);
   const hasAction = player => !player.folded && player.stack > 0 &&
     (player.actedAt === null || player.bet < game.target);
@@ -98,6 +106,7 @@ export function decisionView(game, heroSeat, name, observer, compare) {
       actsBeforeHero: position(seat) < position(heroSeat),
       ...(lastRaise?.fullRaise && lastRaise === history[firstRaise] ? {
         position:positionCode(game,seat),
+        ...(headsUpButton && seat===game.dealer ? {headsUpButton:true} : {}),
         behindAtOpen: game.players.length - 1 - preflopPosition(game, seat),
         ...(limpers.length ? { limpers } : {})
       } : {}),
@@ -113,6 +122,7 @@ export function decisionView(game, heroSeat, name, observer, compare) {
       firstOpen:history[firstRaise].amount,
       firstBehind:game.players.length - 1 - preflopPosition(game, history[firstRaise].seat)
     } : {}),
+    ...(headsUpButton && heroSeat===game.dealer ? {headsUpButton:true} : {}),
     cards: hero.cards.slice(), board: game.board.slice(), opponents: rivals.length, playersBehind, bothBlindsBehind,
     bigBlind: game.bigBlind, legal, pot: eligiblePot, target: game.target, ranges, unopened, inPosition, pendingRaise,
     ...(game.board.length ? {raisedLastPreflop:preflop.aggressor?.seat===heroSeat} : {}),

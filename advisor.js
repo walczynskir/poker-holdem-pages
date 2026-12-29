@@ -1,16 +1,16 @@
-import { analysePostflop } from './postflop.js?v=0.62.0';
-import { explainPostflop } from './postflop-lesson.js?v=0.62.0';
-import { openingHand, handShape } from './opening-ranges.js?v=0.57.0';
+import { analysePostflop } from './postflop.js?v=0.63.0';
+import { explainPostflop } from './postflop-lesson.js?v=0.63.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.63.0';
 export { openingHand };
-import { broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.58.0';
-import { explainPlan } from './preflop-plan.js?v=0.58.0';
-import { showdownEquity } from './equity.js?v=0.62.0';
+import { offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.63.0';
+import { explainPlan } from './preflop-plan.js?v=0.63.0';
+import { showdownEquity } from './equity.js?v=0.63.0';
 export { showdownEquity };
-import { suggestedTotal, againstRaise } from './preflop.js?v=0.58.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.63.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.62.0';
+import { lesson } from './lessons.js?v=0.63.0';
 import { copy } from './strings.js?v=0.51.0';
-import { ranks, stakes, tableBlind } from './engine.js?v=0.62.0';
+import { ranks, stakes, tableBlind } from './engine.js?v=0.63.0';
 
 // A full buy-in is 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
@@ -252,7 +252,8 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
   const call = t.call + ' ' + legal.call;
   // A full-price unopened decision uses only the opening chart. Don't hold
   // up the deal simulating a showdown whose result is never displayed or used.
-  const useOpeningChart = unopened && legal.call >= target && legal.raise && !legal.check;
+  const headsUp = !!view.headsUpButton && playersBehind === 1;
+  const useOpeningChart = unopened && (legal.call >= target || headsUp) && legal.raise && !legal.check;
   const live = ranges.filter(r => r.preflop !== 'wide' || r.stack === 0);
   const count = !ranges.length ? opponents : Math.max(1, live.length);
   const equity = useOpeningChart ? null : simulate(cards, board, count, 1024, live);
@@ -304,28 +305,31 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
   if (opening) {
     const hand = handShape(cards);
     const complete = legal.call < target;
-    const raise = openingHand(cards, playersBehind, openingStyle);
-    const passive = complete && equity * realization >= threshold ? 'call' : 'fold';
+    const opens = style => openingHand(cards, playersBehind, style, headsUp);
+    const raise = opens(openingStyle);
+    const passive = complete && !headsUp && equity * realization >= threshold ? 'call' : 'fold';
     const move = raise ? 'raise' : passive;
     const short = openingStyle === 'short';
     const amount = short ? legal.max : suggestedTotal(view, target * (depth <= 20 || strategy === 'small' ? 2 : 2.5));
     // A close decision means a change in observed resistance can change the
     // action. The SB can complete instead of folding. Never offer an illegal raise.
-    const borderline = adjustable && openingHand(cards, playersBehind, 'wide') &&
-      !openingHand(cards, playersBehind, 'tight');
+    const borderline = adjustable && opens('wide') && !opens('tight');
     const kingQueen = hand.high === 13 && hand.low === 12 && !hand.suited;
     const ordinary = !short && !complete && !ranges.some(r => r.stack === 0);
     const speculative = ordinary && speculativeOpening(hand, playersBehind, l);
     const broadway = ordinary && broadwayOpening(hand,playersBehind,openingStyle,l,language);
+    const offsuit = ordinary && playersBehind<=5 && offsuitExample(hand,language,l);
     const example = speculative || broadway;
-    const reason = [example ? example.draw : kingQueen ? l('kingQueen') : handLesson(hand, borderline ? 'raise' : move, l)];
-    if (dealer) reason.push(l('dealer'), l('last'));
+    const reason = [offsuit && hand.low>=10 && (raise || borderline) ? l('whyHigh')
+      : example ? example.draw : kingQueen ? l('kingQueen') : handLesson(hand, borderline ? 'raise' : move, l)];
+    if (headsUp) reason.push(l('blindPrice',target-legal.call,legal.call));
+    else if (dealer) reason.push(l('dealer'), l('last'));
     else if (complete) reason.push(l('blindPrice', target - legal.call, legal.call));
     else {
-      if (!example && (!borderline || hand.high === hand.low)) reason.push(behindText(playersBehind, language, l));
+      if (!example && !offsuit && (!borderline || hand.high === hand.low)) reason.push(behindText(playersBehind, language, l));
       if (move === 'fold' && (hand.high === hand.low || borderline)) reason.push(l('fieldRisk'));
     }
-    if (openingEvidence && !borderline && !speculative) {
+    if (openingEvidence && !borderline && !speculative && !headsUp) {
       reason.push('\n' + openingEvidence);
       if (openingStyle !== 'base') reason.push(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
     }
@@ -339,7 +343,18 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     }
 
     const why = [];
-    if (borderline) {
+    if (headsUp) {
+      if (openingEvidence) why.push(openingEvidence);
+      why.push(l('duelButton'), raise ? l('edgeBlind',legal.call,amount,pot) : l('weakEntry'));
+      if (!raise && openingStyle==='tight') why.push(l('openTight'));
+    } else if (offsuit && (raise || borderline)) {
+      if (openingEvidence) why.push(openingEvidence);
+      if (raise) why.push(l('edgeOpen',amount,pot,legal.call));
+      else if (openingStyle==='tight') why.push(l('openTight'));
+      const compareFull = raise && !openingHand(cards,8,openingStyle);
+      why.push(behindText(playersBehind,language,l) + (compareFull ? ' ' + l('fullTableFold') : ''), offsuit);
+      if (!raise && pendingRaise) why.push(l('edgeCallRisk',legal.call));
+    } else if (borderline) {
       // Teach the actual choice first. Only the small blind can complete
       // for less than a full blind, and it faces just one opponent.
       if (openingEvidence) why.push(openingEvidence);
@@ -378,6 +393,8 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
       if (playersBehind > 2) why.push(l('fieldRisk'), l('weakEntry'));
     }
     const hint = result(move, reason.join(' '), why.filter(Boolean).join(borderline ? '\n' : ' '), raise ? amount : undefined);
+    if (offsuit && raise && borderline && pendingRaise && hand.low<=11 && playersBehind>=3 &&
+        ranges.some(r => r.stack + r.wager > amount)) hint.plan = l('strongReraise');
     if (broadway && raise && !borderline) hint.plan = broadway.risk;
     if (speculative) hint.speculativeOpen = true;
     if (broadway?.offsuit && raise) hint.compared = true;

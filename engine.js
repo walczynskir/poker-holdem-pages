@@ -1,6 +1,6 @@
 import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } from './betting-state.js?v=0.57.0';
 export { actions, canRaise, preflopContext, preflopPosition };
-import { decisionView } from './tutor-view.js?v=0.62.0';
+import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.63.0';
 import { beginResults, finishResults, recordMove } from './results.js?v=0.45.0';
 import { recordHand } from './preflop-reads.js?v=0.60.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
@@ -203,6 +203,7 @@ export function botView(game) {
   }
   const defence = !committed && botBlindSpot(game, preflop, legal, opponents, observer);
   return {
+    ...(deepHeadsUp(game) && game.turn===game.dealer ? {headsUpButton:true} : {}),
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
     cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
     bigBlind: tableBlind(game), target: game.target, legal, pot: pot(game),

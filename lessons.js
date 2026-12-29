@@ -37,6 +37,42 @@ export const messages = {
     "इस खिलाड़ी ने {0} मौकों पर दाँव लगाया या बढ़ाया। इससे करीबी फैसले में मदद मिलती है पर ब्लफ़ का पता नहीं चलता।",
     "对手在有机会时下注或加注的比例为 {0}。这能帮助判断边缘情况，但无法确定对手此刻是否在诈唬。"
   ],
+  duelButton: [
+    "Gracie we dwoje. Odpowiedzieć może tylko gracz na dużym zakładzie w ciemno (BB). Masz też button, więc po flopie zobaczysz ruch rywala przed swoją decyzją.",
+    "Only the big blind can respond. You’re also on the button, so after the flop you’ll see your opponent act first.",
+    "Nur der Big Blind kann reagieren. Du sitzt auch am Button und siehst nach dem Flop zuerst, was dein Gegner macht.",
+    "Solo puede responder la ciega grande. También tienes el botón, así que después del flop verás primero qué hace tu rival.",
+    "Seule la grosse blinde peut répondre. Tu as aussi le bouton et tu verras donc ton adversaire agir en premier après le flop.",
+    "Può rispondere solo il grande buio. Hai anche il bottone, quindi dopo il flop vedrai prima cosa fa il tuo avversario.",
+    "Відповісти може лише великий блайнд. Ти також на батоні, тому після флопу побачиш хід суперника перед своїм рішенням.",
+    "وحده صاحب الرهان الإجباري الكبير يمكنه الرد. معك زر الموزّع أيضًا، لذا سترى ما يفعله خصمك أولًا بعد الفلوب.",
+    "सिर्फ़ बिग ब्लाइंड जवाब दे सकता है। बटन भी आपके पास है, इसलिए फ़्लॉप के बाद आप पहले विरोधी की चाल देखेंगे।",
+    "只有大盲位能回应。你也在庄位，翻牌后可以先看对手怎么行动。"
+  ],
+  fullTableFold: [
+    "Gdyby po Tobie grało osiem osób, szansa, że ktoś ma mocniejsze karty, byłaby większa. Wtedy lepiej spasować.",
+    "With eight players still to act, someone is more likely to have a stronger hand. Then I’d fold.",
+    "Wenn noch acht Spieler am Zug wären, hätte eher jemand eine stärkere Hand. Dann würde ich passen.",
+    "Con ocho jugadores por hablar, sería más probable que alguien tuviera una mano mejor. En ese caso me retiraría.",
+    "Avec huit joueurs à parler, il y aurait plus de chances que quelqu’un ait une meilleure main. Dans ce cas, je me coucherais.",
+    "Con otto giocatori che devono ancora agire, è più probabile che qualcuno abbia una mano migliore. In quel caso passerei.",
+    "Якби після тебе діяли вісім гравців, було б імовірніше, що хтось має сильнішу руку. Тоді краще скинути карти.",
+    "لو بقي ثمانية لاعبين بعدك لزاد احتمال أن تكون لدى أحدهم يد أقوى. عندها أفضّل الانسحاب.",
+    "अगर आपके बाद आठ खिलाड़ी होते, तो किसी के पास बेहतर हाथ होने की संभावना बढ़ जाती। तब मैं फ़ोल्ड करता।",
+    "如果身后还有八人行动，就更可能有人拿着更强的牌。那样我会弃牌。"
+  ],
+  strongReraise: [
+    "Jeśli zwykle ostrożny gracz mocno przebije, najczęściej lepiej spasować. Nawet gdy trafisz parę, jego druga karta może być wyższa.",
+    "Against a large re-raise from a usually cautious player, folding is often best. Even if you hit a pair, their kicker may be higher.",
+    "Wenn jemand selten erhöht und nun stark zurückerhöht, passe meist. Selbst wenn du ein Paar triffst, kann sein Kicker höher sein.",
+    "Si alguien que rara vez resube hace una resubida grande, suele convenir retirarse. Aunque ligues pareja, su otra carta puede ser más alta.",
+    "Si un joueur qui surrelance rarement fait une grosse surrelance, couche-toi en général. Même avec une paire, sa deuxième carte peut être plus forte.",
+    "Se un giocatore che controrilancia raramente fa un grosso controrilancio, di solito conviene passare. Anche se fai coppia, la sua seconda carta potrebbe essere più alta.",
+    "Якщо гравець рідко переставляє, а тепер значно підвищує ставку, зазвичай краще скинути. Навіть якщо збереш пару, його друга карта може бути вищою.",
+    "إذا أعاد لاعب نادرًا ما يرفع الرهان رفعه بمبلغ كبير، فالأفضل غالبًا الانسحاب. حتى لو كوّنت زوجًا، قد تكون ورقته الثانية أعلى.",
+    "जो खिलाड़ी शायद ही कभी दोबारा रेज़ करता है, अगर वह बड़ा री-रेज़ करे तो आम तौर पर फ़ोल्ड करें। जोड़ी बनने पर भी उसका दूसरा पत्ता बड़ा हो सकता है।",
+    "如果很少再加注的玩家大幅再加注，通常应该弃牌。即使你击中一对，对手的踢脚也可能更大。"
+  ],
   pfPair: [
     "Masz dwie pary ({0} i {1}), ale już jedna karta {2} u rywala daje mu co najmniej trójkę.",
     "You have two pair ({0} and {1}), but a single {2} gives an opponent at least three of a kind.",
@@ -891,7 +927,7 @@ export const messages = {
   ],
   straightPath: [
     "Na przykład flop {0} da Ci strita {1}. Potrzebujesz aż trzech pasujących kart, więc sama możliwość strita nie uzasadnia dużego zakładu.",
-    "For example, a {0} flop makes you a {1} straight. You need three specific ranks, so straight potential alone is a poor reason to bet big.",
+    "For example, if the flop is {0}, you have a straight ({1}). You need three specific ranks, so straight potential alone is a poor reason to bet big.",
     "Zum Beispiel ergibt ein Flop von {0} die Straße {1}. Dafür brauchst du drei passende Karten. Die Aussicht auf eine Straße allein rechtfertigt keinen großen Einsatz.",
     "Por ejemplo, un flop {0} te da la escalera {1}. Necesitas tres valores concretos, así que esa posibilidad por sí sola no justifica una apuesta grande.",
     "Un flop {0} te donne par exemple la quinte {1}. Il faut trois cartes précises. Cette seule possibilité ne justifie pas une grosse mise.",
@@ -903,7 +939,7 @@ export const messages = {
   ],
   highExample: [
     "Na flopie {0} z {1} wygrywasz z {2}, ale przegrywasz z {3}. Przy tej samej parze liczy się druga karta.",
-    "On a {0} flop your {1} beats {2} but loses to {3}. With the same pair, the other card matters.",
+    "If the flop is {0}, your {1} beats {2} but loses to {3}. With the same pair, the other card matters.",
     "Auf dem Flop {0} schlägt dein {1} die Hand {2}, verliert aber gegen {3}. Beim gleichen Paar zählt die Beikarte.",
     "En un flop {0}, con {1} ganas a {2} pero pierdes contra {3}. Con la misma pareja importa la otra carta.",
     "Sur un flop {0}, ta main {1} bat {2} mais perd contre {3}. À paire égale, l’autre carte compte.",

@@ -1,4 +1,4 @@
-import { bankroll } from './room.js?v=0.62.0';
+import { bankroll } from './room.js?v=0.63.0';
 import { moves, points } from './results.js?v=0.45.0';
 
 function svgNode(tag, attrs) {

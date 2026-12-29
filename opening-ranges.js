@@ -1,4 +1,4 @@
-import { ranks } from './engine.js?v=0.57.0';
+import { ranks } from './engine.js?v=0.63.0';
 
 export function chartCode([first, second]) {
   const high = Math.max(first % 13, second % 13);
@@ -19,7 +19,10 @@ export function speculativeSuited({ high, low, suited }) {
   return suited && high < 14 && low < 10 && high > low;
 }
 
-export function openingHand(cards, playersBehind, style = 'base') {
+export function openingHand(cards, playersBehind, style = 'base', headsUp = false) {
+  if (headsUp && playersBehind === 1 && style !== 'short') {
+    return !buttonFolds[style].has(chartCode(cards));
+  }
   if (style !== 'short') return opens(chartCode(cards), playersBehind, style);
   const { high, low, suited } = handShape(cards);
   if (playersBehind === 0) return false;
@@ -29,6 +32,18 @@ export function openingHand(cards, playersBehind, style = 'base') {
   if (high === 14) return low >= (playersBehind <= 2 ? (suited ? 2 : 7) : playersBehind <= 4 ? 9 : 11);
   return high === 13 && low >= (playersBehind <= 2 ? 10 : 12);
 }
+
+// On a two-player table the small blind is also the button. It acts
+// last after the flop. Keep the deeper raise-or-fold chart separate from
+// ordinary blind completions and the existing short-stack policy.
+const worst = '32o 42o 52o 62o 72o 82o 92o 43o 53o 63o 73o 83o 84o'.split(' ');
+const fringe = 'T2o J2o 93o T3o J3o 74o 94o T4o 85o'.split(' ');
+const cautious = 'Q2o Q3o J4o 64o 75o 95o T5o J5o 96o 86o 32s 42s 72s 82s'.split(' ');
+const buttonFolds = {
+  wide:new Set(worst),
+  base:new Set([...worst,...fringe]),
+  tight:new Set([...worst,...fringe,...cautious])
+};
 
 // Teaching ranges for an unopened pot. Positions count opponents still to act,
 // so a six-handed UTG uses the same range as a nine-handed LJ. See README
@@ -43,16 +58,21 @@ const seats = [
       '66 ATs A9s A4s KTs QTs', '55 A8s A7s K9s Q9s J9s 98s AJo KQo'],
   [6, '55 A8s KQo',
       '55 A9s A8s QTs KQo', '44 A7s A6s A3s A2s K9s Q9s J9s T8s 98s 87s AJo'],
-  [5, 'A7s A6s A3s A2s 98s AJo',
-      '55 A7s A6s A3s A2s 98s AJo', '44 33 K9s K8s Q9s J9s T8s 97s 87s 76s 65s ATo KJo'],
-  [4, 'K9s K8s Q9s J9s T8s 97s 87s 76s 65s 54s ATo KJo QJo',
-      'A6s A2s K9s K8s Q9s J9s T8s 97s 87s 76s 65s 54s ATo KJo QJo', '44 33 22 K7s Q8s J8s 86s 75s A9o KTo'],
-  [3, '44 33 22 K7s K6s K5s Q8s J8s 86s 75s KTo QTo JTo',
-      '33 22 K6s K5s Q8s J8s 86s 75s KTo QTo JTo', 'K4s Q7s J7s T7s 96s 85s 64s A9o A8o K9o Q9o'],
-  [2, 'K4s K3s K2s Q7s Q6s Q5s J7s T7s T6s 96s 85s 64s 53s 43s A9o A8o A7o A6o A5o A4o K9o K8o Q9o J9o T9o 98o',
-      'Q5s J7s T6s 96s 85s 53s 43s A6o A4o K8o Q9o J9o T9o 98o', 'Q4s J6s 95s 84s 74s 63s A3o A2o K7o Q8o J8o T8o'],
-  [1, 'Q4s Q3s Q2s J6s 95s 84s 74s 63s A3o A2o K7o K6o Q8o J8o T8o',
-      'Q3s Q2s J6s 95s 84s 74s 63s A3o A2o K7o K6o Q8o J8o T8o', 'J5s T5s 97o 87o 94s 83s 62s 32s K5o Q7o J7o T7o 96o 86o 76o']
+  [5, 'A7s A6s A3s A2s K9s K8s Q9s 98s AJo ATo KJo QJo',
+      '55 A7s A6s A3s A2s K9s K8s Q9s 98s AJo ATo KJo QJo',
+      '44 33 K7s Q8s J9s T8s 97s 87s 76s 65s A9o KTo QTo'],
+  [4, 'Q8s J9s T8s 97s 87s 76s 65s 54s KTo QTo',
+      'A6s A2s K9s K8s Q9s Q8s J9s T8s 97s 87s 76s 65s 54s ATo KTo QTo QJo',
+      '44 33 22 K7s K6s J8s 86s 75s A9o A8o K9o JTo'],
+  [3, '44 33 22 K7s K6s K5s J8s 86s 75s A9o A8o K9o JTo',
+      '33 22 K6s K5s Q8s J8s 86s 75s KTo QTo JTo A9o A8o K9o',
+      'K4s Q7s Q6s J7s T7s 96s 85s 64s A7o K8o Q9o J9o'],
+  [2, 'K4s K3s K2s Q7s Q6s Q5s Q4s Q3s J7s T7s T6s 96s 85s 64s 53s 43s A7o A6o A5o A4o A3o K8o Q9o J9o J8o T9o 98o',
+      'Q5s Q4s Q3s J7s T7s T6s 96s 85s 53s 43s A6o A4o A3o K8o Q9o J9o J8o T9o 98o',
+      'J6s J5s T5s 95s 84s 74s 63s A2o K7o Q8o T8o'],
+  [1, 'Q2s J6s 95s 84s 74s 63s A2o K7o K6o Q8o T8o',
+      'Q3s Q2s J6s 95s 84s 74s 63s A3o A2o K7o K6o Q8o J8o T8o',
+      'J5s T5s 97o 87o 94s 83s 62s 32s K5o Q7o J7o T7o 96o 86o 76o']
 ];
 
 const ranges = [];

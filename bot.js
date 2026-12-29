@@ -1,12 +1,12 @@
-import { evaluateRaise } from './preflop.js?v=0.58.0';
-import { showdownEquity } from './equity.js?v=0.62.0';
-import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.57.0';
+import { evaluateRaise } from './preflop.js?v=0.63.0';
+import { showdownEquity } from './equity.js?v=0.63.0';
+import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.63.0';
 import { blindPlan } from './blind-defence.js?v=0.55.0';
 import { readOpener } from './preflop-reads.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { tableBlind } from './engine.js?v=0.62.0';
+import { tableBlind } from './engine.js?v=0.63.0';
 
-import { analysePostflop, postflopPlan } from './postflop.js?v=0.62.0';
+import { analysePostflop, postflopPlan } from './postflop.js?v=0.63.0';
 
 // Round the street total only after the bot has decided to bet or raise.
 // Keep deliberate minimums, all-ins and already clean blind multiples exact.
@@ -70,12 +70,15 @@ function openPot(view, aggression, premium, random) {
   // alone cannot justify a speculative steal. Widen only on observed folds.
   const speculative = behind >= 5 && speculativeSuited(handShape(cards));
   const steal = !speculative && aggression > 0 && behind > 1 && depth >= 20 && roll < .9 && read.style !== 'tight';
-  const position = steal ? Math.max(1, behind - (roll < .55 && behind <= 5 ? 2 : 1)) : behind;
+  // Keep the risk-taker distinct as the baseline widens at shorter tables.
+  // With 3–5 opponents it more often borrows the chart two seats later.
+  const shift = behind >= 3 && behind <= 5 && roll < .70 ? 2 : 1;
+  const position = steal ? behind - shift : behind;
   const adjust = roll < (behind === 1 ? .45 : .85);
   const style = read.style !== 'base' ? read.style
     : adjust && aggression < 0 ? 'tight'
     : adjust && aggression > 0 && !speculative ? 'wide' : 'base';
-  if (!openingHand(cards,position,style)) return legal.check ? ['call'] : ['fold'];
+  if (!openingHand(cards,position,style,view.headsUpButton)) return legal.check ? ['call'] : ['fold'];
   // Keep the existing rare traps, even with a chart-approved opening hand.
   if (premium && roll >= .98 + .02 * aggression) return ['call'];
   return openingRaise(view,aggression,random);

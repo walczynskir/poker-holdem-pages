@@ -1,4 +1,4 @@
-import { openingHand, handShape } from './opening-ranges.js?v=0.57.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.63.0';
 import { sevenScore, scoreCategory } from './seven-score.js?v=0.62.0';
 
 export function rangeWeight(hand, range) {
@@ -33,8 +33,8 @@ export function rangeWeight(hand, range) {
         || suited && high === 13 && low === 12;
       const width = range.largeThree ? .25 : range.lateThree ? 1 : range.smallThree ? .75 : .45;
       preflop = core ? 1 : fringe ? width : playable ? .035 * width : .001;
-    } else if (!openingHand(hand, behind, range.wider ? 'wide' : 'base')) {
-      preflop = openingHand(hand, behind, 'wide') ? .25 : playable ? .035 : .003;
+    } else if (!openingHand(hand, behind, range.wider ? 'wide' : 'base', range.headsUpButton)) {
+      preflop = openingHand(hand, behind, 'wide', range.headsUpButton) ? .25 : playable ? .035 : .003;
     }
   }
   return preflop;
@@ -44,7 +44,7 @@ export function rangeWeight(hand, range) {
 // willingness to continue are different for every decision.
 const priors = new Map();
 function prior(r) {
-  const key = [r.preflop,r.behindAtOpen,r.early,r.raiseLevel,r.calledOpen,r.earlyOpen,r.modelBehind,r.wider,
+  const key = [r.preflop,r.headsUpButton,r.behindAtOpen,r.early,r.raiseLevel,r.calledOpen,r.earlyOpen,r.modelBehind,r.wider,
     r.threeRead?.wide,r.threeRead?.tight,r.largeThree,r.lateThree,r.smallThree].join('/');
   if (priors.has(key)) return priors.get(key);
   const pairs = [], cumulative = [];

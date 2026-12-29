@@ -1,6 +1,6 @@
-import { chartCode, openingHand, speculativeSuited } from './opening-ranges.js?v=0.57.0';
+import { chartCode, openingHand, speculativeSuited } from './opening-ranges.js?v=0.63.0';
 export { chartCode };
-import { ranks, suits, tableBlind } from './engine.js?v=0.57.0';
+import { ranks, suits, tableBlind } from './engine.js?v=0.63.0';
 
 // The live chart always receives the entire public snapshot. The optional
 // opening comparison uses an unraised pot and unknown opponents at other seats.
@@ -9,7 +9,7 @@ export function compareOpening(view, behind) {
   const blind = tableBlind(view);
   const heroBet = sb ? blind / 2 : 0;
   const ranges = Array.from({ length:behind }, () => ({ preflop:'wide', current:'wide' }));
-  return { ...view, playersBehind:behind, opponents:behind, ranges, dealer:behind === 2,
+  return { ...view, headsUpButton:false, playersBehind:behind, opponents:behind, ranges, dealer:behind === 2,
     inPosition:behind === 2, cutoff:false, heroBet, pot:1.5 * blind,
     legal:{ ...view.legal, call:blind - heroBet } };
 }
@@ -131,6 +131,7 @@ export function contrast(view, hand, result, l, decide, openingHand) {
 }
 
 export function behindText(count, language, l) {
+  if (language === 'en' && count > 0) return count === 1 ? 'One player can still act.' : count + ' players can still act.';
   if (language === 'pl' && count >= 1 && count <= 8) {
     const people = ['', 'jedna osoba', 'dwie osoby', 'trzy osoby', 'cztery osoby',
       'pięć osób', 'sześć osób', 'siedem osób', 'osiem osób'];
@@ -176,6 +177,17 @@ export function speculativeOpening(hand, behind, l) {
     strength:l('suitedHigh',rank(high)+'–'+rank(low)),
     risk:l('topPairRisk',flop,better)
   };
+}
+
+// Show both sides of top pair. Use the same board and a lower kicker
+// that does not make two pair. The higher examples are possible holdings.
+export function offsuitExample({high,low,suited}, language, l) {
+  if (suited || high===low || low<8 || low>12 || high<11) return;
+  const name = (a,b) => [Math.max(a,b),Math.min(a,b)].map(rank).join('–');
+  const better = [14,13,12,11,10].filter(n => n!==high && n>low).slice(0,2);
+  const flop = rank(high) + (low===8 ? '–6–2' : '–7–2');
+  return l('highExample',flop,name(high,low),name(high,low-1),
+    new Intl.ListFormat(language,{type:'disjunction'}).format(better.map(n=>name(high,n))));
 }
 
 // KQs already has a separate comparison against both weaker and stronger kings.
