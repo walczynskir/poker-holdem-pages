@@ -1046,7 +1046,7 @@ function paintTable(delay) {
   if (game.street !== 'preflop') $('seat-change').hidden = true;
   if (game.street === 'done') {
     const {stack,reserve} = bankroll(game);
-    nextButton.textContent = stack ? t('next') : reserve ? t('rebuy')+' · '+number(entry(game,game.bigBlind,true).chips) : t('newTable');
+    $('next-label').textContent = stack ? t('next') : reserve ? t('rebuy')+' · '+number(entry(game,game.bigBlind,true).chips) : t('newTable');
   }
   $('fold').disabled = !legal;
   $('call').disabled = !legal;
@@ -1057,7 +1057,7 @@ function paintTable(delay) {
     $('call').append(callingAllIn ? ' All-in ' : ' ', make('bdi', 'call-amount', number(legal.call)));
   }
   const allInOnly = legal?.raise && legal.min === legal.max;
-  $('raise-open').textContent = allInOnly ? 'All-in · ' + number(legal.max) : t(game.target ? 'raise' : 'bet');
+  $('raise-label').textContent = allInOnly ? 'All-in · ' + number(legal.max) : t(game.target ? 'raise' : 'bet');
   if (allInOnly) $('raise-open').removeAttribute('aria-expanded');
   if (delay !== null) scheduleBot(delay);
 }
