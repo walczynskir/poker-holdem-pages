@@ -1,10 +1,10 @@
-import { handShape } from './opening-ranges.js?v=0.56.2';
+import { handShape } from './opening-ranges.js?v=0.57.0';
 export { handShape };
 import { blindDefence } from './blind-defence.js?v=0.55.0';
-import { chartCode, explainPrice, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.56.2';
-import { tableBlind } from './engine.js?v=0.55.0';
+import { chartCode, explainPrice, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.57.0';
+import { tableBlind } from './engine.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { readOpener, readThreeBet } from './preflop-reads.js?v=0.55.0';
+import { readOpener, readThreeBet } from './preflop-reads.js?v=0.57.0';
 
 // Round the entire street total once, before writing the hint or its math.
 // Keep exact legal limits and never turn a smaller suggestion into an all-in.
@@ -36,13 +36,18 @@ function situation(view, strategy) {
   const three = view.threeBet;
   const reRead = strategy === 'exploit' && three && three.amount <= 5 * tableBlind(view)
     ? readThreeBet(opener.reads, three.behind) : null;
-  const first = reRead && raisers.find(r => r.raiseLevel === 1);
-  const tightFirst = first && readOpener(first.reads, three.behind).tight;
+  const first = raisers.find(r => r.raiseLevel === 1);
+  const tightFirst = reRead && first && readOpener(first.reads, three.behind).tight;
+  const initial = view.firstOpen ?? three?.amount ?? (view.heroRaised ? view.heroBet : 0);
+  const firstBehind = view.firstBehind ?? three?.behind ?? first?.behindAtOpen;
+  const smallThree = level === 2 && initial > 0 && target <= 2 * initial && target <= 6 * tableBlind(view);
+  const lateThree = firstBehind <= 3 && !opener.early;
+  const largeThree = level === 2 && (target > 12 * tableBlind(view) || initial > 0 && target >= 4 * initial);
   const active = ranges.filter(r => r === opener || r.stack === 0 ||
     (r.wager != null ? r.wager >= target : r.preflop === 'call'));
   const modelBehind = read?.wide ? Math.min(behind, 2) : read?.tight ? 5 : behind;
   // Put the opener first so rotating seats cannot change the simulated deal.
-  const modeled = [{ ...opener, modelBehind, wider: !!read?.wide, threeRead:reRead }];
+  const modeled = [{ ...opener, modelBehind, wider: !!read?.wide, threeRead:reRead, smallThree, lateThree, largeThree }];
   for (const r of active) if (r !== opener) {
     modeled.push(level === 1 && !short && r.preflop === 'call' && r.wager === target
       ? { ...r, calledOpen:true, earlyOpen:modelBehind >= 5 } : r);
@@ -53,7 +58,7 @@ function situation(view, strategy) {
   const invested = view.heroBet ?? Math.max(0, target - legal.call);
   const effective = Math.min(legal.max ?? Infinity, target + (opener.stack ?? Infinity));
   return { opener, short, level, behind, read, reRead, tightFirst, modeled, pending, blind, invested, effective,
-    afterOpener, callers: active.length - 1, wide: modelBehind <= 2,
+    initial, smallThree, lateThree, largeThree, firstBehind, afterOpener, callers: active.length - 1, wide: modelBehind <= 2,
     early: modelBehind >= 5, allIn: view.canBetLater === false || active.some(r => r.stack === 0) };
 }
 
@@ -103,6 +108,58 @@ function speculativeCall(view, spot, kind, strategy, equity) {
   return { move:'call', kind, threshold };
 }
 
+// A full, live 3-bet. Only model opponents who have matched the price.
+// Reserve a margin for acting first, a potential 4-bet and shallow stacks.
+// These are teaching heuristics, not solved frequencies or raw pot odds.
+function respondToThree(view, spot, hand, strategy, equity, raise) {
+  const { legal, target, pot, heroRaised, playersBehind, inPosition } = view;
+  const { pending, effective, blind, reRead, tightFirst, smallThree, lateThree,
+    largeThree, firstBehind, afterOpener, callers } = spot;
+  const { high,low,suited } = hand;
+  const pair = high === low;
+  const ak = high === 14 && low === 13;
+  const cold = !heroRaised;
+  const wide = reRead?.wide && !tightFirst;
+  const tight = tightFirst || reRead?.tight;
+  const price = legal.call / (pot + legal.call);
+  const room = (effective - target) / legal.call;
+  const normal = target <= 15 * blind;
+  // Keep the strongest pairs in the value range. Against a large or rare
+  // re-raise avoid automatically committing queens and ace-king.
+  const value = pair && high >= 13 || (normal && !tight && !largeThree &&
+    (pair && high === 12 || ak && (cold || suited || !afterOpener || effective <= 45 * blind)));
+  if (value) return raise((smallThree ? 3 : afterOpener ? 2.25 : 2.5) + .5 * callers);
+
+  const strong = pair && high >= 12 || ak;
+  const broadway = suited && high >= 11 && low >= 10;
+  const aceQueen = high === 14 && low === 12;
+  const deepPair = pair && room >= 15 && price <= .30;
+  // Calling two raises cold is different from defending our own open.
+  // Don't pay a full early 3-bet with a speculative hand simply because
+  // we have a blind in the pot. Give a genuinely small raise its own price.
+  const coldRange = (pair && high >= 10) || (aceQueen && suited) ||
+    (smallThree && (deepPair || broadway || aceQueen)) ||
+    ((wide || lateThree) && (pair && high >= 9 || suited && high >= 13 && low >= 11));
+  const defendRange = pair && (high >= 8 || deepPair) || broadway ||
+    aceQueen || (lateThree || wide || smallThree) && (suited && high === 14 ||
+      high >= 13 && low >= 11 || suited && high - low <= 2 && low >= 7);
+  const fold = {move:'fold'};
+  if (!strong && !(cold ? coldRange : defendRange)) return fold;
+  if (!strong && cold && !smallThree && (tightFirst || !normal)) return fold;
+  if (!strong && cold && !smallThree && !lateThree && !wide && !pair && firstBehind >= 4) return fold;
+  if (!strong && room < (cold ? 5 : 2) && (pair ? high < 11 : !aceQueen)) return {...fold,shallow:true};
+
+  const risk = pending ? .035 + .01 * Math.min(playersBehind, 4) : 0;
+  const position = inPosition ? .005 : afterOpener ? .015 : .04;
+  const action = cold && firstBehind >= 5 && !wide ? .025 : 0;
+  const setRisk = pair && high < 9 && cold ? .045 : 0;
+  const caution = strategy === 'small' ? .015 : 0;
+  const margin = risk + position + action + setRisk + caution + (tightFirst ? .055 : 0);
+  const threshold = price + margin;
+  const share = equity(threshold);
+  return {move:share >= threshold ? 'call' : 'fold', threshold};
+}
+
 // Choose a value raise separately from calling. An ace and king can put
 // pressure on a normal open without having to beat five hypothetical callers.
 function plan(view, spot, hand, strategy, equity) {
@@ -144,27 +201,7 @@ function plan(view, spot, hand, strategy, equity) {
     return (ak || pair && high >= 11) && (heroRaised || price < .22)
       ? priced(price + (pending ? .04 : 0)) : fold;
   }
-  if (level === 2) {
-    // Cold 4-bets face both the original raiser and the re-raiser.
-    if (kingsPlus || (target <= 15 * blind && (ak || pair && high === 12) &&
-        (!heroRaised || suited || !afterOpener || effective <= 45 * blind))) {
-      return raise(afterOpener ? 2.25 : 2.5);
-    }
-    // A wide direct 3-bet can make a positional call worthwhile. The
-    // estimate is against the re-raiser, so also protect against a strong
-    // original opener who could reopen, short stacks and large sizings.
-    const extra = pair && high === 11 || suited && ace && low === 12;
-    const defend = heroRaised ? (pair && high >= 8 || suited && high >= 12 && low >= 10)
-      : extra && afterOpener && playersBehind <= 4 && !spot.tightFirst;
-    if (spot.reRead?.wide && defend && !callers && target <= 10 * blind &&
-        effective >= 8 * target && price <= .41 && equity() >= price + (pending ? .06 : .035)) {
-      return { ...call, threshold:price + (pending ? .06 : .035) };
-    }
-    const continueHand = premium || (heroRaised && (pair && high >= 9 || ace && low >= 12 ||
-      suited && high >= 12 && low >= 11)) || (price < .20 && (pair || suited && high >= 11));
-    if (!continueHand) return fold;
-    return premium && target <= 15 * blind ? call : priced(price + .035);
-  }
+  if (level === 2) return respondToThree(view, spot, hand, strategy, equity, raise);
 
   // The hero may have limped for exactly one BB. Only forced bets
   // qualify for the defence chart. Older snapshots have no heroBlind.
@@ -235,11 +272,41 @@ function explainBlind(view, spot, hand, choice, l) {
   return price + ' ' + strength;
 }
 
+function explainThree(view, spot, hand, choice, l) {
+  const {legal, target, pot, threeBet} = view;
+  const {high,low,suited} = hand;
+  const {move,amount} = choice;
+  const pair = high === low;
+  const lines = [];
+  if (choice.shallow) lines.push(l('noPayoff',legal.call));
+  else if (move !== 'raise' && spot.smallThree) lines.push(l('smallThree',spot.initial,target,pot,legal.call));
+  else if (move !== 'raise') lines.push(l('price',legal.call,pot,pot+legal.call));
+
+  if (move === 'raise') {
+    lines.push(pair ? handStrength(hand,l) : l('aceKing'), l('raiseValue',amount));
+    return lines.join(' ');
+  }
+  if (pair && high >= 9 && high <= 13) {
+    const pairLabel = n => rank(n)+'–'+rank(n);
+    lines.push(l('pairThree',pairLabel(high),pairLabel(high+1)));
+  } else if (high === 14 && low === 12 && suited) lines.push(l('suitedQueen'));
+  else if (high === 14 && low === 13) lines.push(l('aceKing'));
+  else if (pair) lines.push(handRisk(hand,l));
+  else lines.push(move === 'fold' ? handRisk(hand,l) : handStrength(hand,l));
+
+  if (!choice.shallow) lines.push(l(move === 'call' ? 'callThree' : 'foldThree'));
+  if (!view.heroRaised && threeBet?.canReopen) lines.push(l('pendingThree',threeBet.first));
+  else if (spot.pending) lines.push(l('risk'));
+  if (view.playersBehind && view.ranges.every(r=>r.actsBeforeHero === false)) lines.push(l('firstAfterFlop'));
+  return lines.filter(Boolean).join(' ');
+}
+
 // Keep worked examples separate from the reason for this particular move.
 function explainResponse(view, spot, hand, choice, estimate, l) {
   const { legal, pot, target } = view;
   const { pending, level, callers, read, allIn, modeled, blind } = spot;
   const { move, amount, bluff, kind, defence, threshold, pressure, shallow, costly } = choice;
+  if (level === 2 && !allIn && !spot.short && legal.raise) return explainThree(view, spot, hand, choice, l);
   if (defence) return explainBlind(view, spot, hand, choice, l);
   if (bluff) return l('vsThree', read.replies.folds, read.replies.total);
   if (move === 'raise') {
@@ -264,15 +331,16 @@ function explainResponse(view, spot, hand, choice, estimate, l) {
   return handRisk(hand, l) + ' ' + cost;
 }
 
-export function againstRaise(view, strategy, l, t, simulate, language) {
-  const { cards, legal, pot, target, playersBehind, opponents } = view;
+export function evaluateRaise(view, strategy, simulate) {
+  const { cards } = view;
   const spot = situation(view, strategy);
-  const { opener, short, level, behind, read, modeled, pending, blind, invested, callers, allIn } = spot;
+  const { short, level, modeled, pending, callers, allIn } = spot;
   const hand = handShape(cards);
   let estimate;
-  const trials = level === 1 && !allIn && !short && speculativeKind(hand) && (callers || pending) ? 4096 : 1024;
+  const trials = !allIn && !short && (level === 2 || level === 1 && speculativeKind(hand) && (callers || pending))
+    ? 4096 : 1024;
   // A small change in the opener's range can move a marginal call by
-  // less than the sampling error. Refine only close speculative calls.
+  // less than the sampling error. Refine close calls on demand.
   let refined = false;
   const equity = threshold => {
     estimate ??= simulate(cards, [], modeled.length, trials, modeled);
@@ -283,6 +351,13 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     return estimate;
   };
   const choice = plan(view, spot, hand, strategy, equity);
+  return { choice, spot, hand, estimate, equity };
+}
+
+export function againstRaise(view, strategy, l, t, simulate, language) {
+  const { legal, pot, target, playersBehind, opponents } = view;
+  const { choice, spot, hand, estimate, equity } = evaluateRaise(view, strategy, simulate);
+  const { opener, short, level, behind, read, modeled, pending, blind, invested, callers, allIn } = spot;
   let why = explainResponse(view, spot, hand, choice, estimate, l);
   const { move, amount, multiple, cheaper, bluff, kind, shallow, pressure, defence } = choice;
   const raising = move === 'raise';
@@ -310,7 +385,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   if (!short && opener.stack === 0) context.push('All-in.');
   if (short && raising) context.push(l('short'));
   else if (three) {
-    if (three.without && three.behind >= 5 && !spot.reRead?.wide) context.push(l('earlyThree', three.second));
+    if (!spot.smallThree && three.without && three.behind >= 5 && !spot.reRead?.wide) context.push(l('earlyThree', three.second));
   } else if (!short && level >= 2) context.push(l(level === 2 ? 'threeBet' : level === 3 ? 'fourBet' : 'reraise'));
   else if (isolation && !allIn) context.push(l('isolationGoal'));
   else if (!short && opener.behindAtOpen && !read?.wide) {
@@ -331,7 +406,8 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     if (total < 8) notes.push(l('threeWait'));
     else if (wide) notes.push(l('looseOpen'));
     else if (tight) notes.push(l('rareThree'));
-    if (wide && spot.tightFirst) notes.push(l('tightFirst',three.first));
+    if (spot.tightFirst) notes.push(l('tightFirst',three.first));
+    if (wide || tight || spot.tightFirst) why = notes.join(' ') + ' ' + why;
   }
   if (defence && (read?.wide || read?.tight) && !pressure) why = notes.join(' ') + ' ' + why;
   if (pressure) notes.push(l('behindRaises', pressure.name, pressure.raises, pressure.total));
@@ -345,7 +421,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
       const { name, remaining } = opener.limpers[0];
       position.push(l('pendingLimp', name, remaining));
     }
-    if (!defence && pending && !short && !allIn && !three?.without && move === 'call') position.push(l('risk'));
+    if (!defence && pending && !short && !allIn && level !== 2 && move === 'call') position.push(l('risk'));
   } else if (!allIn && !raising) {
     if (!explainCall) position.push(l('closeAction', legal.call));
     const positionInHint = defence && !cheaper && (move === 'call' ? view.inPosition : !view.inPosition);
@@ -390,7 +466,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
       reasons.push(priceLesson({ ...view, pendingRaise:pending }, move, equity(), l));
     } else {
       if (cold && three.canReopen) reasons.push(l('reopenCost', legal.call, three.first));
-      else if (level > 1) reasons.push(l('reprice', legal.call, pot));
+      else if (level > 2 || (level === 2 && move === 'fold')) reasons.push(l('reprice', legal.call, pot));
       if (defence && move === 'call') {
         if (defence.multi) reasons.push(l('blindMulti'));
       } else if (kind && move === 'call') {
@@ -398,12 +474,13 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
       } else if (kind && shallow) {
         reasons.push(l('noPayoff', legal.call));
       } else if (move === 'call') {
-        if ((cold && spot.reRead?.wide) || (hand.high === hand.low && hand.high >= 10)) reasons.push(l('protectCall'));
+        if (level === 2 && hand.high === hand.low && hand.high < 10) reasons.push(l(pending ? 'speculate' : 'defend', legal.call, pot));
+        else if ((cold && spot.reRead?.wide) || (hand.high === hand.low && hand.high >= 10)) reasons.push(l('protectCall'));
         else reasons.push(l(pending ? 'seeFlop' : 'defend', legal.call, pot));
       } else {
         if (kind && callers) reasons.push(l('multiPrice', legal.call, pot));
         if (cold && suitedAQ) reasons.push(l('queenFour'));
-        else if (level > 1) reasons.push(l('strongerPrice'));
+        else if (level > 1 && hand.high !== hand.low) reasons.push(l('strongerPrice'));
         else if (target > 5 * blind) reasons.push(l('bigPrice', target));
         else if (kind && callers && pending) reasons.push(l('squeezeRisk'));
         else if (!defence && (!kind || !callers)) reasons.push(l(pending ? 'avoidCall' : 'payAgain', legal.call));

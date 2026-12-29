@@ -1,5 +1,5 @@
 import { beginResults, finishResults } from './results.js?v=0.45.0';
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.56.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.57.0';
 
 export const initialBank = 10000;
 export const speeds = ['slow', 'natural', 'fast'];

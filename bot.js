@@ -1,8 +1,10 @@
-import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.56.2';
+import { evaluateRaise } from './preflop.js?v=0.57.0';
+import { showdownEquity } from './equity.js?v=0.57.0';
+import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.57.0';
 import { blindPlan } from './blind-defence.js?v=0.55.0';
-import { readOpener } from './preflop-reads.js?v=0.55.0';
+import { readOpener } from './preflop-reads.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { bestHand, compare, tableBlind } from './engine.js?v=0.55.0';
+import { bestHand, compare, tableBlind } from './engine.js?v=0.57.0';
 
 const rank = card => card % 13 + 2;
 const suit = card => Math.floor(card / 13);
@@ -208,6 +210,11 @@ export function chooseMove(view, random = Math.random) {
   const aggressive = botStyle === 'aggressive';
   const aggression = aggressive ? 1 : botStyle === 'defensive' ? -1 : 0;
   if (board.length) return postflop(view, aggression, random);
+
+  if (view.response && preflopStage === 'reraise') {
+    const {choice} = evaluateRaise({...view.response, cards}, 'exploit', showdownEquity);
+    return choice.move === 'raise' ? ['raise', choice.amount] : [choice.move];
+  }
 
   if (view.defence && preflopStage === 'open' && legal.raise && !committed)
     return defendBlind(view, aggression, random);

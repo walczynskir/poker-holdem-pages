@@ -21,7 +21,7 @@ export function recordHand(game, position) {
   const observers = game.room?.members.filter(m => game.players.some(p => p.id === m.id));
   function remember(player, key, result) {
     appendRead(player, key, result);
-    if (!observers || key.startsWith('three-')) return;
+    if (!observers) return;
     for (const observer of observers) {
       if (observer.id === player.id) continue;
       const profile = observer.memory[player.id] ??= {};

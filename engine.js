@@ -1,5 +1,8 @@
+import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } from './betting-state.js?v=0.57.0';
+export { actions, canRaise, preflopContext, preflopPosition };
+import { decisionView } from './tutor-view.js?v=0.57.0';
 import { beginResults, finishResults, recordMove } from './results.js?v=0.45.0';
-import { recordHand } from './preflop-reads.js?v=0.55.0';
+import { recordHand } from './preflop-reads.js?v=0.57.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
@@ -61,8 +64,6 @@ const next = (game, seat, predicate = () => true) => {
   return null;
 };
 
-const inHand = player => !player.folded;
-const canAct = player => inHand(player) && player.stack > 0;
 export const pot = game => game.players.reduce((sum, player) => sum + player.total, 0);
 
 function post(player, amount) {
@@ -151,43 +152,6 @@ function createHand(seats, previous, random, heroChips, blind) {
   return game;
 }
 
-export function canRaise(game, seat) {
-  const player = game.players[seat];
-  return canAct(player) && player.bet + player.stack > game.target &&
-    (player.actedAt === null || game.target - player.actedAt >= game.minRaise) &&
-    game.players.some(other => other !== player && canAct(other));
-}
-
-export function preflopPosition(game, seat) {
-  return (seat - game.big - 1 + game.players.length) % game.players.length;
-}
-
-export function preflopContext(game) {
-  const history = game.preflopActions ?? [];
-  const raises = history.filter(action => action.type === 'raise');
-  const fullRaises = raises.filter(action => action.fullRaise).length;
-  const legacyRaises = game.preflopActions ? 0 : game.players.filter(player => player.raisedPreflop).length;
-  const level = Math.max(fullRaises, legacyRaises);
-  const aggressor = raises.at(-1);
-  const stage = aggressor && !aggressor.fullRaise ? 'short-all-in'
-    : level >= 2 ? 'reraise' : level === 1 ? 'open'
-    : game.players.some(player => player.enteredPot) ? 'limp' : 'unopened';
-  return { stage, aggressor, fullRaises: level };
-}
-
-export function actions(game) {
-  if (game.turn === null || game.street === 'done') return null;
-  const player = game.players[game.turn];
-  const call = Math.max(0, game.target - player.bet);
-  const max = player.bet + player.stack;
-  const minimum = game.target + game.minRaise;
-  return {
-    call: Math.min(call, player.stack), check: call === 0,
-    raise: canRaise(game, game.turn),
-    min: Math.min(max, minimum), max
-  };
-}
-
 // Capture only the public data needed for an ordinary first raise against
 // a posted blind. A limper facing a raise has already acted, even at 1 BB.
 function botBlindSpot(game, preflop, legal, opponents, observer) {
@@ -222,6 +186,13 @@ export function botView(game) {
   const opponents = game.players.filter((p, seat) => seat !== game.turn && !p.folded && p.stack > 0);
   const legal = actions(game);
   const committed = game.players.some(p => !p.folded && p.stack === 0);
+  // Only a full 3-bet needs this richer public snapshot. The observer's
+  // own memory excludes actions from hands played while away.
+  let response;
+  if (game.street === 'preflop' && preflop.stage === 'reraise' && preflop.fullRaises === 2) {
+    response = decisionView(game, game.turn, String, observer, false);
+    delete response.cards;
+  }
   const defence = !committed && botBlindSpot(game, preflop, legal, opponents, observer);
   return {
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
@@ -232,7 +203,7 @@ export function botView(game) {
     limpers: preflop.stage === 'limp' ? opponents.filter(p => p.enteredPot).length : 0,
     largestOpponentStack: Math.max(0, ...opponents.map(p => p.stack)),
     checkedAround: opponents.length > 0 && opponents.every(p => p.action?.type === 'check'),
-    committed, ...(defence ? {defence} : {}),
+    committed, ...(response ? {response} : {}), ...(defence ? {defence} : {}),
     opponents: opponents.map(p => observer ? observer.memory[p.id] ?? null : p.profile),
     early: preflopPosition(game, game.turn) < game.players.length - 4
   };

@@ -1,5 +1,5 @@
 import { copy } from './strings.js?v=0.56.0';
-import { lesson } from './lessons.js?v=0.56.2';
+import { lesson } from './lessons.js?v=0.57.0';
 
 const requested = new URLSearchParams(location.search).get('lang');
 const language = Object.hasOwn(copy, requested) ? requested : 'pl';
