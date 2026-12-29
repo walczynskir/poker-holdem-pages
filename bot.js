@@ -1,4 +1,4 @@
-import { evaluateRaise } from './preflop.js?v=0.57.0';
+import { evaluateRaise } from './preflop.js?v=0.58.0';
 import { showdownEquity } from './equity.js?v=0.57.0';
 import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.57.0';
 import { blindPlan } from './blind-defence.js?v=0.55.0';

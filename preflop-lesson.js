@@ -197,6 +197,16 @@ export function broadwayOpening(hand, behind, style, l, language) {
   };
 }
 
+// Describe what the cards can beat without implying a raise is available.
+export function callStrength(hand, l) {
+  const { high, low, suited } = hand;
+  if (high === low) return high === 14 ? l('aces') : handLesson(hand, 'call', l);
+  if (high === 14 && low === 13) return l('aceKing');
+  if (high === 14 && suited) return l('aceFlush');
+  if (suited && high - low <= 4) return l('suitedHigh', rank(high)+'–'+rank(low));
+  return handStrength(hand, l) || handRisk(hand, l);
+}
+
 export function handStrength(hand, l) {
   const { high, low, suited } = hand;
   if (high === low) return l(high < 6 ? 'setOdds' : 'whyPair', rank(high) + '–' + rank(low));

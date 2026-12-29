@@ -1,7 +1,7 @@
 import { handShape } from './opening-ranges.js?v=0.57.0';
 export { handShape };
 import { blindDefence } from './blind-defence.js?v=0.55.0';
-import { chartCode, explainPrice, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.57.0';
+import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.58.0';
 import { tableBlind } from './engine.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.57.0';
@@ -248,7 +248,7 @@ function explainBlind(view, spot, hand, choice, l) {
   if (move === 'raise') {
     if (defence.light) return l('blindPressure', holding) + ' ' + l('raiseCost', amount, amount - spot.invested);
     const goal = defence.sb || defence.multi ? l('isolate', amount, pot) : l('raiseValue', amount);
-    return handStrength(hand, l) + ' ' + goal;
+    return (hand.high === hand.low ? callStrength(hand, l) : handStrength(hand, l)) + ' ' + goal;
   }
   if (costly) return l('bigPrice', target) + ' ' + handRisk(hand, l);
   const behind = defence.sb && spot.pending;
@@ -283,7 +283,7 @@ function explainThree(view, spot, hand, choice, l) {
   else if (move !== 'raise') lines.push(l('price',legal.call,pot,pot+legal.call));
 
   if (move === 'raise') {
-    lines.push(pair ? handStrength(hand,l) : l('aceKing'), l('raiseValue',amount));
+    lines.push(callStrength(hand,l), l('raiseValue',amount));
     return lines.join(' ');
   }
   if (pair && high >= 9 && high <= 13) {
@@ -312,7 +312,7 @@ function explainResponse(view, spot, hand, choice, estimate, l) {
   if (move === 'raise') {
     const goal = allIn && modeled.some(r => r.stack === 0) ? l('sideValue', amount)
       : pending || callers ? l('isolate', amount, pot) : l('raiseValue', amount);
-    return handStrength(hand, l) + ' ' + goal;
+    return (hand.high === hand.low ? callStrength(hand, l) : handStrength(hand, l)) + ' ' + goal;
   }
   if (legal.check) return l('free');
   if (shallow) return l('noPayoff', legal.call);
@@ -325,8 +325,11 @@ function explainResponse(view, spot, hand, choice, estimate, l) {
     if (kind && move === 'call' && pending) return verdict + ' ' + l('speculate', legal.call, pot);
     return pending ? verdict + ' ' + l('risk') : verdict;
   }
-  if (move === 'call') return hand.high === hand.low ? l('protectCall')
-    : handStrength(hand, l) + ' ' + l('seeFlop', legal.call);
+  if (move === 'call') {
+    const strength = callStrength(hand, l);
+    if (!legal.raise || allIn || spot.short) return strength;
+    return strength + ' ' + (level > 1 ? l('protectCall') : l('cheapLook', legal.call, pot));
+  }
   const cost = level > 1 ? l('reprice', legal.call, pot) : pending ? l('avoidCall', legal.call) : l('bigPrice', target);
   return handRisk(hand, l) + ' ' + cost;
 }
@@ -361,6 +364,16 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   let why = explainResponse(view, spot, hand, choice, estimate, l);
   const { move, amount, multiple, cheaper, bluff, kind, shallow, pressure, defence } = choice;
   const raising = move === 'raise';
+  const threeBetLesson = level === 2 && !allIn && !short && legal.raise;
+  if (raising && !short && !allIn && !callers && !pending && opener.stack >= amount - target && !bluff && !defence?.light) {
+    why += ' ' + l('priceJump', legal.call, amount, amount - target);
+  } else if (raising && !allIn && !short && (pending || callers) && !bluff && !defence?.light) {
+    why += ' ' + l('limpAlternative', legal.call);
+  }
+  if (!raising && !legal.check && !threeBetLesson && !defence && choice.threshold != null && !shallow && !choice.costly) {
+    const strength = move === 'fold' ? handRisk(hand, l) : callStrength(hand, l);
+    if (strength) why = strength + ' ' + why;
+  }
   const action = raising ? l('raiseTo', amount) : legal.check ? t.check
     : move === 'call' ? t.call + ' ' + legal.call : t.fold;
   const explainCall = defence && move === 'call' && !legal.check && !pending && opponents === 1;
@@ -520,7 +533,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   }
   const closing = level === 1 && !short && !allIn && opponents === 1 && !pending;
   const lesson = { context: context.join(' '), position: position.join(' ') };
-  return { why, compared, ...(defence ? { defence } : {}), ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
+  return { why, compared, threeBetLesson, bluff, ...(defence ? { defence } : {}), ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
     metricsTitle: l(raising ? 'isoMath' : 'callPrice'),
     ...(closing ? { facingOpen: lesson } : { raised: lesson }) };
 }

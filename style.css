@@ -321,7 +321,7 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 }
 #coach-action{color:var(--accent);}
 #coach-result p{margin:.32rem 0}
-#coach-why {border-inline-start:3px solid var(--accent);padding-inline-start:.6em;line-height:1.45}
+.coach-explanation {border-inline-start:3px solid var(--accent);padding-inline-start:.6em}
 #coach-result details > summary {cursor:pointer;padding-block:.5em}
 #coach-why, #coach-reason {white-space:pre-line}
 #coach-result small{color:var(--muted)}
@@ -337,7 +337,7 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 #strategy-guide a{color:var(--accent)}
 .guide-actions{justify-content:flex-end;margin-top:12px}
 
-#table-lesson{border-left:3px solid var(--accent);padding:.35rem .65rem;margin-bottom:.45rem}
+#table-lesson{border-inline-start:3px solid var(--accent);padding:.35rem .65rem;margin-bottom:.45rem}
 #table-lesson h2{margin:0}
 #lesson-mute,#lesson-restore{margin-top:.35rem;min-height:44px}
 #opening-chart {

@@ -1,11 +1,12 @@
 import { openingHand, handShape } from './opening-ranges.js?v=0.57.0';
 export { openingHand };
-import { broadwayOpening, speculativeOpening, compareOpening, explainPrice, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.57.0';
+import { broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.58.0';
+import { explainPlan } from './preflop-plan.js?v=0.58.0';
 import { showdownEquity } from './equity.js?v=0.57.0';
 export { showdownEquity };
-import { suggestedTotal, againstRaise } from './preflop.js?v=0.57.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.58.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.57.2';
+import { lesson } from './lessons.js?v=0.58.0';
 import { copy } from './strings.js?v=0.51.0';
 import { ranks, stakes, tableBlind } from './engine.js?v=0.57.0';
 
@@ -86,12 +87,12 @@ function afterLimp(view, strategy, l, t, language) {
     details.push(l('price', legal.call, pot, pot + legal.call));
   }
   const hand = handShape(cards);
-  const why = raise ? [handStrength(hand, l), l('isolate', size, pot)]
+  const why = raise ? [handStrength(hand, l), l('isolate', size, pot),
+      legal.check ? l('freeRaise') : l('limpAlternative', legal.call)]
     : legal.check ? [l('freeFlop')]
-    : call ? [pair && high < 10 ? l('speculate', legal.call, pot)
-      : suited && low < 10 ? l('whyDraw') : l('seeFlop', legal.call),
+    : call ? [callStrength(hand, l), l('cheapLook', legal.call, pot),
       pressure && singleLate && l('pressureBehind')]
-    : [handRisk(hand, l), l('limpCost', legal.call)];
+    : [handRisk(hand, l), l('limpCost', legal.call), l('weakEntry')];
   return { why:why.filter(Boolean).join(' '), move, action, amount: raise ? size : undefined, reason: [reason.join(' '), ...tips].join('\n'),
     limp: { context, position }, metrics: details.join(' '),
     metricsTitle: l(raise ? 'isoMath' : 'callQ') };
@@ -169,6 +170,7 @@ export function advise(view, strategy, language = 'pl') {
   const result = decide(view);
   if (view.board.length) return result;
   const l = (key, ...args) => lesson(language, key, ...args);
+  explainPlan(view, result, l);
   const three = view.threeBet;
   const resized = resizedThree(view, result.move);
   if (resized) {
@@ -328,12 +330,12 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     }
     if (short) reason.push(l(raise ? 'shortOpen' : 'shortFold', depth.toLocaleString(language)));
     else if (raise) {
-      if (!borderline && !speculative && !ranges.some(r => r.stack === 0)) reason.push(l('openPrize', amount, pot));
+      if (!borderline && broadway?.offsuit) reason.push(broadway.offsuit);
       if (depth <= 20) explanation.push(l('compactOpen', depth.toLocaleString(language)));
     } else if (complete) {
       if (move === 'call') reason.push(l('seeFlop', legal.call));
       if (raiseRisk && !borderline) reason.push(l('risk'));
-    } else if (!borderline && !speculative && !dealer && pendingRaise && hand.high !== hand.low) reason.push(l('avoidCall', legal.call));
+    }
 
     const why = [];
     if (borderline) {
@@ -358,22 +360,24 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
       why.push(behindText(playersBehind, language, l), speculative.strength, speculative.risk);
       if (openingEvidence) why.push(openingEvidence);
       if (!raise && pendingRaise) why.push(l('speculativeEntry', legal.call));
-      if (raise) why.push(l('openPrize', amount, pot));
+      if (raise) why.push(l('edgeOpen', amount, pot, legal.call));
     } else if (broadway) {
       why.push(behindText(playersBehind, language, l), handStrength(hand, l));
-      if (raise && broadway.offsuit) why.push(broadway.offsuit);
-      why.push(broadway.risk);
+      if (raise) why.push(l('edgeOpen', amount, pot, legal.call));
+      else why.push(broadway.risk, l('weakEntry'));
     } else if (complete && !raise) why.push(explainCall(move));
     else if (short) why.push(raise ? handStrength(hand, l) : handRisk(hand, l),
       l(raise ? 'shortOpen' : 'shortFold', depth.toLocaleString(language)));
     else if (raise) {
-      why.push(handStrength(hand, l) || (playersBehind <= 2 ? l('whyLate') : behindText(playersBehind, language, l)),
-        ranges.some(r => r.stack === 0) ? l('sideValue', amount) : l('openPrize', amount, pot));
+      const strength = hand.high === hand.low && hand.high >= 10 ? l('bigPair') : handStrength(hand, l);
+      why.push(strength || l('whyLate'), ranges.some(r => r.stack === 0) ? l('sideValue', amount)
+        : complete ? l('edgeBlind', legal.call, amount, pot) : l('edgeOpen', amount, pot, legal.call));
     } else {
       why.push(handRisk(hand, l), playersBehind > 2 ? behindText(playersBehind, language, l) : l('weakEntry'));
-      if (playersBehind > 2) why.push(l('fieldRisk'));
+      if (playersBehind > 2) why.push(l('fieldRisk'), l('weakEntry'));
     }
     const hint = result(move, reason.join(' '), why.filter(Boolean).join(borderline ? '\n' : ' '), raise ? amount : undefined);
+    if (broadway && raise && !borderline) hint.plan = broadway.risk;
     if (speculative) hint.speculativeOpen = true;
     if (broadway?.offsuit && raise) hint.compared = true;
     if (openingEvidence) hint.evidence = openingEvidence;

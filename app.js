@@ -11,11 +11,11 @@ import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.37.1-77213d259ff5';
 import { act, actions, botView, buyIn, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.57.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.57.0';
-import { chooseMove } from './bot.js?v=0.57.0';
-import { lesson as message } from './lessons.js?v=0.57.2';
+import { chooseMove } from './bot.js?v=0.58.0';
+import { lesson as message } from './lessons.js?v=0.58.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.57.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.57.2';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.57.2';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.58.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.58.0';
 
 import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.57.0';
 
@@ -767,6 +767,14 @@ function renderCoach() {
   $('coach-metrics').textContent = metrics;
   $('coach-why').textContent = adviceCache.result.why;
   colorDescriptionSuits($('coach-why'));
+  const { example, plan } = adviceCache.result;
+  for (const [id, text] of [['coach-example', example], ['coach-plan', plan]]) {
+    const row = $(id);
+    row.hidden = !text || mutedLessons.has(currentLesson);
+    row.textContent = text || '';
+    colorDescriptionSuits(row);
+    if (text && id === 'coach-plan') row.prepend(make('strong', '', l('watch')), ' ');
+  }
   $('coach-reason').textContent = reason;
   colorDescriptionSuits($('coach-reason'));
   colorDescriptionSuits($('coach-metrics'));
