@@ -1,4 +1,4 @@
-import { bankroll } from './room.js?v=0.57.0';
+import { bankroll } from './room.js?v=0.60.0';
 import { moves, points } from './results.js?v=0.45.0';
 
 function svgNode(tag, attrs) {
@@ -192,7 +192,9 @@ export function mountResults(dialog, ui) {
     const person=id=>({id,name:playerName(id)});
     group('',[person(0)]);
     group(t('onFelt'),current.slice(1).map(person));
-    const away=(game.room?.members??[]).filter(m=>!current.includes(m.id))
+    const waiting=(game.waiting??[]).map(w=>w.id);
+    group(t('waitBB'),waiting.map(person));
+    const away=(game.room?.members??[]).filter(m=>!current.includes(m.id) && !waiting.includes(m.id))
       .sort((a,b)=>a.name.localeCompare(b.name));
     group(t('otherPlayers'),away.map(m=>person(m.id)));
     group(t('oldPlayers'),(game.room?.retired??[]).map(m=>person(m.id)));

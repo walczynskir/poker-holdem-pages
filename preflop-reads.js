@@ -35,6 +35,8 @@ export function recordHand(game, position) {
   for (const move of history) {
     const player = game.players[move.seat];
     if (!opener) {
+      // A newcomer's free check need not close preflop betting.
+      if (move.type === 'check' && player.entryBlind) continue;
       if (move.type === 'check' && !limped) break;
       const behind = game.players.length - 1 - position(game, move.seat);
       if (move.type === 'raise' && !move.fullRaise) break;

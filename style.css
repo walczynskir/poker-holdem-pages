@@ -924,7 +924,7 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
   text-align:center;pointer-events:none;overflow-wrap:anywhere;line-height:1.35;
 }
 #seat-change strong {display:block;color:#ffd785}
-#chip-choices label:nth-child(3):nth-child(odd of label:not([hidden])) {grid-column:1/-1}
+.seat.waiting .stake {direction:inherit;white-space:normal;overflow-wrap:anywhere}
 #wallet-preview,#wallet-balance,.observation {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #wallet-preview {margin-block:.35em}
 #bank-reset {font-weight:bold}

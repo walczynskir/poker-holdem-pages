@@ -6,7 +6,9 @@ export function handHistory(game, name, visibleCount = game.board.length, settli
   const moves = [];
   const bets = players.map(() => 0);
   let pot = 0;
-  for (const [seat, type, due] of [[small,'SB',bigBlind/2], [big,'BB',bigBlind]]) {
+  const posts = [[small,'SB',bigBlind/2], [big,'BB',bigBlind]];
+  players.forEach((p,i)=>{ if (p.entryBlind) posts.push([i,'entryBlind',p.entryBlind]); });
+  for (const [seat, type, due] of posts) {
     const player = players[seat];
     const amount = Math.min(due, player.total);
     bets[seat] = amount;

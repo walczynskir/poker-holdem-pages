@@ -10,7 +10,7 @@ import { lesson } from './lessons.js?v=0.58.0';
 import { copy } from './strings.js?v=0.51.0';
 import { ranks, stakes, tableBlind } from './engine.js?v=0.57.0';
 
-// New opponents sit down with 100 BB. Keep the lower stakes on a tie.
+// A full buy-in is 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
   const distance = bb => Math.abs(chips / bb - 100);
   return stakes.reduce((best, bb) => distance(bb) < distance(best) ? bb : best);

@@ -1,8 +1,8 @@
 import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } from './betting-state.js?v=0.57.0';
 export { actions, canRaise, preflopContext, preflopPosition };
-import { decisionView } from './tutor-view.js?v=0.57.0';
+import { decisionView } from './tutor-view.js?v=0.60.0';
 import { beginResults, finishResults, recordMove } from './results.js?v=0.45.0';
-import { recordHand } from './preflop-reads.js?v=0.57.0';
+import { recordHand } from './preflop-reads.js?v=0.60.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
@@ -148,6 +148,14 @@ function createHand(seats, previous, random, heroChips, blind) {
   game.big = big;
   post(game.players[small], blind / 2);
   post(game.players[big], blind);
+  // A newcomer posts a live blind, not a call. Keep actedAt null so
+  // they still have their full turn and credit the blind against raises.
+  for (const seat of previous?.entrySeats ?? []) {
+    const player = game.players[seat];
+    if (player.bet || seat===game.dealer) throw new RangeError('Invalid entry blind');
+    post(player, blind);
+    player.entryBlind = player.bet;
+  }
   continueFrom(game, big);
   return game;
 }
@@ -220,7 +228,7 @@ export function act(game, type, amount, beforeAdvance) {
     if (game.street !== 'preflop') {
       if (game.target === game.minRaise) context = 'vsBet';
     } else if (game.target <= 5 * tableBlind(game) && preflopContext(game).stage === 'open' &&
-      game.preflopActions?.find(a => a.type !== 'fold')?.type === 'raise') {
+      game.preflopActions?.find(a => a.type !== 'fold' && a.type !== 'check')?.type === 'raise') {
       context = 'vsOpen';
     }
   }

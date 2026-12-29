@@ -32,7 +32,7 @@ export function mountMoveHistory(dialog, { make, t, l, number, cardData, colorDe
     if (type === 'fold') action = t('fold');
     else if (type === 'check') action = t('logCheck');
     else {
-      const key = {raise:'logRaise',bet:'logBet',call:'logCall'}[type];
+      const key = {entryBlind:'entryBlind',raise:'logRaise',bet:'logBet',call:'logCall'}[type];
       action = (key ? t(key) : type)+' '+number(amount);
     }
     if (allIn) action += ' · All-in';

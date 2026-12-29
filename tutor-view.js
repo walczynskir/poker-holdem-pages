@@ -30,7 +30,7 @@ function directThreeBet(game, name, history, heroSeat, compare) {
   if (first.seat === heroSeat || !compare) return info; // Without the 3-bet, no decision returns to us.
   // Leave the folded player's blind in the pot. Recompute legal actions,
   // position and ranges from the alternate public state, without dealing.
-  const posted = second.seat===game.small ? game.bigBlind/2 : second.seat===game.big ? game.bigBlind : 0;
+  const posted = second.seat===game.small ? game.bigBlind/2 : second.seat===game.big ? game.bigBlind : raiser.entryBlind ?? 0;
   const players = game.players.slice();
   players[second.seat] = {folded:true, total:posted, bet:posted};
   info.without = tutorView({...game, players, target:first.amount, minRaise:first.amount-game.bigBlind,

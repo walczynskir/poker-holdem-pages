@@ -199,7 +199,7 @@ function openPot(view, aggression, premium, random) {
   const style = read.style !== 'base' ? read.style
     : adjust && aggression < 0 ? 'tight'
     : adjust && aggression > 0 && !speculative ? 'wide' : 'base';
-  if (!openingHand(cards,position,style)) return ['fold'];
+  if (!openingHand(cards,position,style)) return legal.check ? ['call'] : ['fold'];
   // Keep the existing rare traps, even with a chart-approved opening hand.
   if (premium && roll >= .98 + .02 * aggression) return ['call'];
   return openingRaise(view,aggression,random);

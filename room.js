@@ -1,7 +1,8 @@
 import { beginResults, finishResults } from './results.js?v=0.45.0';
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.57.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.60.0';
 
 export const initialBank = 10000;
+export const minBuyIn = blind => 20 * blind;
 export const fullBuyIn = blind => 100 * blind;
 export const speeds = ['slow', 'natural', 'fast'];
 // Prior releases stored the continuous rotation speed in room.rotation.
@@ -57,15 +58,26 @@ export function bankroll(game) {
   return {stack,reserve,total:reserve+stack};
 }
 
-// The target is a floor for a refill, never a ceiling on winnings. Resolve
-// the full transfer before the blinds so it cannot change the hand's result.
-export function entry(game, blind, standard, autoTopUp = false) {
+// A new table cashes out the previous one. Between deals at the same
+// table the player keeps the whole stack, even outside the buy-in limits.
+export function entry(game, blind, choice, autoTopUp = false) {
   const {stack,total} = bankroll(game);
-  const available = total || initialBank;
-  const target = fullBuyIn(blind);
-  const requested = standard === 'fixed' ? buyIn : standard || !stack ? target : stack;
-  const chips = Math.min(available, autoTopUp ? Math.max(requested,target) : requested);
-  return {chips, left:available-chips, restart:!total};
+  const minimum = minBuyIn(blind);
+  const restart = !total || (game?.street==='done' && !stack && total<minBuyIn(stakes[0]));
+  const available = restart ? initialBank : total;
+  const maximum = Math.min(available,fullBuyIn(blind));
+  const requested = Number.isSafeInteger(choice) ? choice : choice==='fixed' ? buyIn
+    : choice || !stack ? maximum : stack;
+  const chips = autoTopUp ? maximum : Math.min(maximum,Math.max(minimum,requested));
+  return {chips, left:available-chips, restart, minimum, maximum, allowed:maximum>=minimum};
+}
+
+export function nextBuyIn(game) {
+  const {stack,reserve} = bankroll(game);
+  if (!stack && reserve<minBuyIn(game.bigBlind)) return null;
+  const refill = !stack || tableOptions(game.room).autoTopUp
+    ? Math.min(reserve,Math.max(0,fullBuyIn(game.bigBlind)-stack)) : 0;
+  return {chips:stack+refill,left:reserve-refill,refill};
 }
 
 export function regular(game,seat) {
@@ -103,15 +115,38 @@ function retire(room, player, rng) {
   for (const m of room.members) delete m.memory[player.id];
 }
 
+const fullBuyInBias = {patient:.05,competitive:.1,cautious:-.05,impulsive:-.1};
+const postChance = {patient:.1,cautious:.15,competitive:.4,impulsive:.7};
+
+// Assign once per player, also when continuing a pre-0.60 save.
+function refillHabit(m,rng) {
+  return m.refills ??= rng() < .4 + (fullBuyInBias[m.temper] ?? 0);
+}
+
+// Across equally common temperaments the four bands average 75/10/10/5.
+// Round down to a funded step if the selected amount exceeds the budget.
+function buyInFor(m, blind, rng) {
+  const bias = fullBuyInBias[m.temper] ?? 0;
+  refillHabit(m,rng);
+  const roll = rng();
+  const depth = roll < .75+bias ? 100 : roll < .85+bias/2 ? pick([70,80,90],rng)
+    : roll < .95+bias/4 ? pick([40,50,60],rng) : pick([20,30],rng);
+  const step = 10*blind;
+  return Math.min(depth*blind,Math.floor(m.reserve/step)*step);
+}
+
+function sit(m, stack, blind, rng) {
+  m.reserve -= stack;
+  m.visits++;
+  m.session = {start:stack,age:0,limit:20+Math.floor(61*rng()),
+    autoTopUp:m.refills && stack===fullBuyIn(blind)};
+  return {m,stack};
+}
+
 // Choose a group first so a crowded lower limit doesn't dominate a VIP game.
 function arrival(room, excluded, blind, needRisk, rng) {
-  let guests = room.members.filter(m=>m.reserve>0 && !excluded.has(m.id));
-  const price = fullBuyIn(blind);
-  // Short stacks can return at the cheapest table rather than disappear
-  // forever just because they have less than one full buy-in left.
-  const funded = guests.filter(m=>m.reserve>=price || blind===stakes[0]);
-  if (funded.length) guests = funded;
-  else guests = guests.filter(m=>m.reserve === Math.max(...guests.map(g=>g.reserve)));
+  let guests = room.members.filter(m=>m.reserve>=minBuyIn(blind) && !excluded.has(m.id));
+  if (!guests.length) return null;
   const bold = guests.filter(m=>m.style==='aggressive');
   if (needRisk && bold.length) guests = bold;
   const level = stakes.indexOf(blind);
@@ -127,11 +162,7 @@ function arrival(room, excluded, blind, needRisk, rng) {
   let roll = rng()*weights.reduce((a,b)=>a+b);
   const index = weights.findIndex(w=>(roll-=w)<0);
   const m = pick(groups[index],rng);
-  const stack = Math.min(price,m.reserve);
-  m.reserve -= stack;
-  m.visits++;
-  m.session = {start:stack,age:0,limit:20+Math.floor(61*rng())};
-  return {m, stack};
+  return {m,stack:buyInFor(m,blind,rng)};
 }
 
 function departure(m, stack, loss, rotation, rng) {
@@ -159,6 +190,45 @@ function arrivals(gaps, vacated, seats, rng) {
   return joining;
 }
 
+function seatEntrants(old,line,queue,joining,blind,rng) {
+  const count = line.length+1;
+  // Advance the BB around physical seats, including waiters. Derive the
+  // button from the two preceding active seats so no waiter can be skipped
+  // or pay twice when the intervening seats change.
+  const active = () => [0,...line.flatMap((slot,i)=>slot ? [i+1] : [])];
+  const waiting = [];
+  if (!old) {
+    for (const [i,{m,stack}] of queue) line[i] = sit(m,stack,blind,rng);
+    return {waiting,button:0,places:active()};
+  }
+  const previousBB = place(old,old.big);
+  const candidates = line.flatMap((slot,i)=>slot || queue.has(i) ? [i+1] : []);
+  if (!candidates.length) throw new RangeError('No funded opponent');
+  // When the last opponent leaves, the replacement opens heads-up as BB.
+  const bigPlace = candidates.find(i=>i>previousBB) ?? (line.some(Boolean) ? 0 : candidates[0]);
+  if (queue.has(bigPlace-1)) {
+    const {m,stack} = queue.get(bigPlace-1);
+    line[bigPlace-1] = sit(m,stack,blind,rng);
+    queue.delete(bigPlace-1);
+  }
+  const seated = active();
+  const beforeBig = offset => seated[(seated.indexOf(bigPlace)+seated.length-offset)%seated.length];
+  const button = beforeBig(seated.length===2 ? 1 : 2);
+  const distance = pos => (pos-bigPlace+count)%count;
+  for (const [i,{m,stack}] of queue) {
+    // Don't post in the gap between the button and BB. A waiting player
+    // never rerolls the choice on the following hand.
+    const eligible = seated.length>2 && distance(i+1)<distance(button);
+    const chance = postChance[m.temper] ?? .3;
+    if (!joining.includes(i) || !eligible || rng()>=chance) {
+      waiting.push({id:m.id,place:i+1,buy:stack});
+      continue;
+    }
+    line[i] = {...sit(m,stack,blind,rng),entryBlind:true};
+  }
+  return {waiting,button,places:active()};
+}
+
 // A single transaction between hands. All chips on the felt belong to
 // game.players. Only uncommitted reserves are stored in the room.
 function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standard, continuing, rng) {
@@ -170,10 +240,20 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standar
   room.autoTopUp = autoTopUp;
   const dynamic = rotation==='dynamic' && continuing;
   const rate = rotation==='off' ? 'off' : speed;
-  const {chips,left} = entry(old,blind,standard,autoTopUp);
+  const funding = continuing ? nextBuyIn(old) : entry(old,blind,standard,autoTopUp);
+  if (!funding || funding.allowed===false) throw new RangeError('Choose a lower stake or a new table');
+  const {chips,left} = funding;
   room.reserve = left;
   const line = Array(count-1).fill(null);
   const excluded = new Set();
+  // Waiting seats are bookings. Their buy-in stays in the reserve until
+  // the first actual deal, so switching tables needs no second refund.
+  const queue = new Map();
+  if (continuing) for (const w of old.waiting ?? []) {
+    const m = room.members.find(m=>m.id===w.id);
+    queue.set(w.place-1,{m,stack:w.buy});
+    excluded.add(m.id);
+  }
   const changes = [];
   const vacated = new Set();
   // Sometimes several people take a break together.
@@ -190,6 +270,9 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standar
       if (!i) continue;
       const m = regular(old,i);
       const stack = stacks[i];
+      if (continuing && m.session.autoTopUp===undefined) {
+        m.session.autoTopUp = refillHabit(m,rng) && m.session.start>=fullBuyIn(blind);
+      }
       m.profile = p.profile;
       m.reads = p.reads;
       if (old.street==='done') {
@@ -200,13 +283,16 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standar
       const slot = place(old,i)-1;
       const why = continuing ? departure(m,stack,p.total-payout,rate,rng) ||
         (breaks.has(i) ? 'break' : null) : 'table';
-      if (continuing && !stack && rotation==='off' && m.reserve) {
+      if (continuing && !stack && rotation==='off' && m.reserve>=minBuyIn(blind)) {
         const rebuy = Math.min(m.reserve,fullBuyIn(blind));
         m.reserve -= rebuy;
-        m.session = {...m.session,age:0,start:rebuy};
+        m.session = {...m.session,age:0,start:rebuy,autoTopUp:m.refills && rebuy===fullBuyIn(blind)};
         line[slot] = {m,stack:rebuy};
-      } else if (!why) line[slot] = {m,stack};
-      else {
+      } else if (!why) {
+        const refill = m.session.autoTopUp ? Math.min(m.reserve,Math.max(0,fullBuyIn(blind)-stack)) : 0;
+        m.reserve -= refill;
+        line[slot] = {m,stack:stack+refill};
+      } else {
         m.reserve += stack;
         delete m.session;
         if (continuing) {
@@ -219,23 +305,23 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standar
     }
   }
   const risk = line.some(slot=>slot?.m.style==='aggressive');
-  const gaps = line.flatMap((s,i)=>s ? [] : [i]);
+  const gaps = line.flatMap((s,i)=>s || queue.has(i) ? [] : [i]);
   const joining = dynamic ? arrivals(gaps,vacated,line.length,rng) : gaps;
   const boldSeat = joining.length && !risk ? pick(joining,rng) : -1;
   for (const i of joining) {
-    line[i] = arrival(room,excluded,blind,i===boldSeat,rng);
-    excluded.add(line[i].m.id);
+    const slot = arrival(room,excluded,blind,i===boldSeat,rng);
+    if (!slot) continue;
+    queue.set(i,slot);
+    excluded.add(slot.m.id);
   }
 
-  // The engine deals clockwise to a dense list. Physical places stay
-  // fixed even when the previous dealer leaves or a lower seat fills.
-  const places = [0,...line.flatMap((slot,i)=>slot ? [i+1] : [])];
+  const {waiting,button,places} = seatEntrants(continuing ? old : null,line,queue,joining,blind,rng);
   const occupied = line.filter(Boolean);
   const players = [{stack:chips,profile:old?.players[0].profile,reads:old?.players[0].reads},
     ...occupied.map(({m,stack})=>({stack,profile:m.profile,reads:m.reads}))];
-  const button = continuing ? place(old,old.dealer) : -1;
-  const dealer = places.findLastIndex(i=>i<=button);
+  const dealer = places.indexOf(button)-1;
   const game = deal(players.length,{players,bigBlind:blind,botStyles:occupied.map(({m})=>m.style),
+    entrySeats:occupied.flatMap((slot,i)=>slot.entryBlind ? [i+1] : []),
     hand:continuing?old.hand:0,dealer},rng);
   game.room = room;
   game.capacity = count;
@@ -244,9 +330,13 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standar
     p.place = places[i];
   });
   beginResults(game,old?.results);
-  if (continuing) for (const i of joining) {
+  game.waiting = waiting;
+  if (continuing) for (const i of [...joining,...(old.waiting??[]).map(w=>w.place-1)]) {
+    const slot = line[i];
+    if (!slot && (!joining.includes(i) || !queue.has(i))) continue;
     const change = changes.find(c=>c.place===i+1);
-    const joined = {place:i+1,seat:places.indexOf(i+1),buy:line[i].stack};
+    const joined = slot ? {place:i+1,seat:places.indexOf(i+1),buy:slot.stack}
+      : {place:i+1,waitingId:queue.get(i).m.id};
     if (change) Object.assign(change,joined);
     else changes.push(joined);
   }
@@ -265,6 +355,6 @@ export function openRoom(previous=null, count=6, blind=bigBlind,
 }
 
 export function nextRoomHand(game,rng=Math.random) {
-  if (game.street!=='done' || !bankroll(game).total) throw new Error('Choose a new table');
+  if (game.street!=='done' || !nextBuyIn(game)) throw new Error('Choose a new table');
   return seatPlayers(game,capacity(game),game.bigBlind,tableOptions(game.room),false,true,rng);
 }
