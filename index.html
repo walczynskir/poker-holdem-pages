@@ -61,7 +61,7 @@
 <script defer src="vendor/games-chest-ui/card-motion.js?v=1.37.1-77213d259ff5"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.37.1-77213d259ff5" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.37.1-77213d259ff5">
-<script id="game-entry" type="module" src="app.js?v=0.58.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.37.1-77213d259ff5" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.37.1-77213d259ff5"></script>
+<script id="game-entry" type="module" src="app.js?v=0.59.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.37.1-77213d259ff5" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.37.1-77213d259ff5"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="main">
@@ -261,7 +261,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.58.0</span>
+    <span id="footer-version" translate="no">v0.59.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
@@ -312,6 +312,12 @@
      <strong id="starting-amount" hidden></strong>
     </div>
     <p id="chip-help" class="setting-description" data-copy="chipHelp" hidden></p>
+    <div class="shared-settings">
+     <div class="setting-row" data-gc-info-for="top-up-help">
+      <label for="auto-top-up"><input id="auto-top-up" type="checkbox"><span class="setting-name" id="top-up-label"></span></label>
+     </div>
+     <p id="top-up-help" class="setting-description" data-copy="topUpHelp" hidden></p>
+    </div>
     <div id="wallet-preview" role="status"></div>
     <div class="table-choices" id="chip-choices" role="radiogroup" aria-labelledby="chip-label">
      <label><input type="radio" name="chips" id="keep-chips" checked><span class="gc-new-game-dialog__option"><span data-copy="keepChips"></span><strong id="keep-amount"></strong></span></label>

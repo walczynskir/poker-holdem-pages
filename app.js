@@ -6,7 +6,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.37.1-77213d259ff5';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.37.1-77213d259ff5';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.37.1-77213d259ff5';
-import { copy, languageNames, rules } from './strings.js?v=0.56.0';
+import { copy, languageNames, rules } from './strings.js?v=0.59.0';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.37.1-77213d259ff5';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.37.1-77213d259ff5';
 import { act, actions, botView, buyIn, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.57.0';
@@ -17,7 +17,7 @@ import { tutorView, positionCode } from './tutor-view.js?v=0.57.0';
 import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.58.0';
 import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.58.0';
 
-import { bankroll, entry, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.57.0';
+import { bankroll, entry, fullBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.59.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -1054,7 +1054,10 @@ function paintTable(delay) {
   if (game.street !== 'preflop') $('seat-change').hidden = true;
   if (game.street === 'done') {
     const {stack,reserve} = bankroll(game);
-    $('next-label').textContent = stack ? t('next') : reserve ? t('rebuy')+' · '+number(entry(game,game.bigBlind,true).chips) : t('newTable');
+    const {autoTopUp} = tableOptions(game.room);
+    const refill = entry(game, game.bigBlind, false, autoTopUp).chips - stack;
+    $('next-label').textContent = stack ? t('next') + (refill ? ' · ' + isolated('+' + number(refill)) : '')
+      : reserve ? t('rebuy')+' · '+number(refill) : t('newTable');
   }
   $('fold').disabled = !legal;
   $('call').disabled = !legal;
@@ -1704,25 +1707,34 @@ bindSettingsInfo(newTableDialog);
 function confirmNewTable() {
   return handStarted(game) || bankroll(game).stack < 20 * game.bigBlind;
 }
+// Remember the player's choice while a different stake or a refill makes
+// that tile redundant. It becomes available again when the change is undone.
+let preferredBuyIn;
 function previewStakes() {
   const selected = stakeSlider.value;
   const {stack,total} = bankroll(game);
+  const autoTopUp = $('auto-top-up').checked;
+  const target = fullBuyIn(selected);
+  $('top-up-label').textContent = t('autoTopUp').replace('{0}', isolated(number(100)+' BB ('+number(target)+')'));
   const normal = entry(game,selected,true);
   const fixed = entry(game,selected,'fixed');
   const keep = $('keep-chips'), reset = $('reset-chips'), standard = $('standard-chips');
-  keep.parentElement.hidden = !stack;
-  reset.parentElement.hidden = fixed.chips===stack || fixed.chips<buyIn;
+  // A smaller amount would be topped up immediately. Show the resulting
+  // amount only once and keep larger buy-ins available.
+  keep.parentElement.hidden = !stack || (autoTopUp && stack < normal.chips);
+  reset.parentElement.hidden = fixed.chips===stack || fixed.chips<buyIn || (autoTopUp && buyIn < target);
   standard.parentElement.hidden = normal.chips===stack ||
     (normal.chips===fixed.chips && !reset.parentElement.hidden);
-  if ([keep,reset,standard].some(input=>input.checked && input.parentElement.hidden)) {
-    (stack ? keep : !standard.parentElement.hidden ? standard : reset).checked = true;
-  }
+  const available = [keep,standard,reset].filter(input=>!input.parentElement.hidden);
+  const preferred = preferredBuyIn === standard && normal.chips === fixed.chips &&
+    !reset.parentElement.hidden ? reset : preferredBuyIn;
+  (available.includes(preferred) ? preferred : available[0]).checked = true;
   $('keep-amount').textContent = number(stack);
   $('reset-amount').textContent = number(fixed.chips);
   $('standard-amount').textContent = number(normal.chips);
   standard.nextElementSibling.firstElementChild.textContent = isolated(number(normal.chips/selected)+' BB');
-  const {chips,left} = entry(game,selected,chipChoice());
-  const single = [keep,reset,standard].filter(input=>!input.parentElement.hidden).length===1;
+  const {chips,left} = entry(game,selected,chipChoice(),autoTopUp);
+  const single = available.length===1;
   $('chip-choices').hidden = !total || single;
   $('starting-amount').hidden = total && !single;
   $('starting-amount').textContent = number(chips);
@@ -1740,7 +1752,11 @@ function previewStakes() {
 }
 stakeSlider.input.setAttribute('aria-describedby', 'stake-preview');
 stakeSlider.input.addEventListener('input', previewStakes);
-$('chip-choices').addEventListener('change', previewStakes);
+$('chip-choices').addEventListener('change', event => {
+  preferredBuyIn = event.target;
+  previewStakes();
+});
+$('auto-top-up').addEventListener('change', previewStakes);
 function chipChoice() {
   return $('reset-chips').checked ? 'fixed' : $('standard-chips').checked;
 }
@@ -1803,7 +1819,8 @@ function previewRotation() {
 $('rotation-mode').addEventListener('change', previewRotation);
 function showNewTable(opener) {
   clearTimeout(timer);
-  const {rotation,speed} = tableOptions(game.room);
+  const {rotation,speed,autoTopUp} = tableOptions(game.room);
+  $('auto-top-up').checked = autoTopUp;
   for (const option of $('rotation-mode').querySelectorAll('input')) option.checked = option.value===rotation;
   rotationSlider.set({
     value:speed, label:make('strong','',t('rotationSpeed')),
@@ -1813,7 +1830,7 @@ function showNewTable(opener) {
   const committed = game.players[0].total;
   $('reset-warning').hidden = !handStarted(game);
   $('reset-warning').textContent = t('warning') + (committed ? ' ' + l('leavePot', number(committed)) : '');
-  $('keep-chips').checked = true;
+  preferredBuyIn = $('keep-chips');
   stakeSlider.set({
     value: game.bigBlind, label: make('strong', '', l('stakes')), levels: stakes.map(stakeLevel),
     help: l('stakeHelp'), helpLabel: t('help'),
@@ -1838,7 +1855,7 @@ const refreshNewTable = GamesChestNewGame.mount($('new-game-controls'), {
 const refreshToolbar = GamesChestToolbar.mount(toolbar);
 newTableDialog.addEventListener('close', () => {
   if (newTableDialog.returnValue === 'restart') replaceTable(seatSlider.value, chipChoice(), stakeSlider.value,
-    {rotation:rotationMode(),speed:rotationSlider.value});
+    {rotation:rotationMode(),speed:rotationSlider.value,autoTopUp:$('auto-top-up').checked});
   else render();
 });
 const coachDialog = $('coach-dialog');

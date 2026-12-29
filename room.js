@@ -2,11 +2,13 @@ import { beginResults, finishResults } from './results.js?v=0.45.0';
 import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.57.0';
 
 export const initialBank = 10000;
+export const fullBuyIn = blind => 100 * blind;
 export const speeds = ['slow', 'natural', 'fast'];
 // Prior releases stored the continuous rotation speed in room.rotation.
 export function tableOptions(room) {
   const legacy = speeds.includes(room?.rotation);
   return {
+    autoTopUp:room?.autoTopUp === true,
     rotation:legacy ? 'continuous' : room?.rotation ?? 'dynamic',
     speed:legacy ? room.rotation : room?.speed ?? 'natural'
   };
@@ -55,11 +57,14 @@ export function bankroll(game) {
   return {stack,reserve,total:reserve+stack};
 }
 
-export function entry(game, blind, standard) {
+// The target is a floor for a refill, never a ceiling on winnings. Resolve
+// the full transfer before the blinds so it cannot change the hand's result.
+export function entry(game, blind, standard, autoTopUp = false) {
   const {stack,total} = bankroll(game);
   const available = total || initialBank;
-  const requested = standard === 'fixed' ? buyIn : standard || !stack ? blind*100 : stack;
-  const chips = Math.min(requested,available);
+  const target = fullBuyIn(blind);
+  const requested = standard === 'fixed' ? buyIn : standard || !stack ? target : stack;
+  const chips = Math.min(available, autoTopUp ? Math.max(requested,target) : requested);
   return {chips, left:available-chips, restart:!total};
 }
 
@@ -101,7 +106,7 @@ function retire(room, player, rng) {
 // Choose a group first so a crowded lower limit doesn't dominate a VIP game.
 function arrival(room, excluded, blind, needRisk, rng) {
   let guests = room.members.filter(m=>m.reserve>0 && !excluded.has(m.id));
-  const price = 100*blind;
+  const price = fullBuyIn(blind);
   // Short stacks can return at the cheapest table rather than disappear
   // forever just because they have less than one full buy-in left.
   const funded = guests.filter(m=>m.reserve>=price || blind===stakes[0]);
@@ -156,15 +161,16 @@ function arrivals(gaps, vacated, seats, rng) {
 
 // A single transaction between hands. All chips on the felt belong to
 // game.players. Only uncommitted reserves are stored in the room.
-function seatPlayers(previous, count, blind, {rotation,speed}, standard, continuing, rng) {
+function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp}, standard, continuing, rng) {
   const old = previous && structuredClone(previous);
   const room = old?.room ?? pool(rng);
   if (old && !old.room) migrate(old,room);
   room.rotation = rotation;
   room.speed = speed;
+  room.autoTopUp = autoTopUp;
   const dynamic = rotation==='dynamic' && continuing;
   const rate = rotation==='off' ? 'off' : speed;
-  const {chips,left} = entry(old,blind,standard);
+  const {chips,left} = entry(old,blind,standard,autoTopUp);
   room.reserve = left;
   const line = Array(count-1).fill(null);
   const excluded = new Set();
@@ -195,7 +201,7 @@ function seatPlayers(previous, count, blind, {rotation,speed}, standard, continu
       const why = continuing ? departure(m,stack,p.total-payout,rate,rng) ||
         (breaks.has(i) ? 'break' : null) : 'table';
       if (continuing && !stack && rotation==='off' && m.reserve) {
-        const rebuy = Math.min(m.reserve,100*blind);
+        const rebuy = Math.min(m.reserve,fullBuyIn(blind));
         m.reserve -= rebuy;
         m.session = {...m.session,age:0,start:rebuy};
         line[slot] = {m,stack:rebuy};
