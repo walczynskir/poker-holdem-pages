@@ -1,6 +1,6 @@
-import { chartCode, openingHand, speculativeSuited } from './opening-ranges.js?v=0.63.0';
+import { chartCode, openingHand, speculativeSuited } from './opening-ranges.js?v=0.65.0';
 export { chartCode };
-import { ranks, suits, tableBlind } from './engine.js?v=0.63.0';
+import { ranks, suits, tableBlind } from './engine.js?v=0.65.0';
 
 // The live chart always receives the entire public snapshot. The optional
 // opening comparison uses an unraised pot and unknown opponents at other seats.

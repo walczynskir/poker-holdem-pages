@@ -1,5 +1,6 @@
-import { bankroll } from './room.js?v=0.63.0';
-import { moves, points } from './results.js?v=0.45.0';
+import { bankroll } from './room.js?v=0.65.0';
+import { moves, points, recordsFor } from './results.js?v=0.65.0';
+import { bestHand } from './hand-rank.js?v=0.65.0';
 
 function svgNode(tag, attrs) {
   const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -76,6 +77,29 @@ export function playerWallet(game,seat,member) {
   const stack=player?.stack ?? 0;
   const atRisk=game.street==='done' ? 0 : player?.total ?? 0;
   return {stack,reserve,atRisk,balance:reserve+stack};
+}
+
+function personalRecords(series, id, ui, signed) {
+  const {make,t,l,cardData,colorDescriptionSuits}=ui;
+  const {win,hand,partial}=series ? recordsFor(series) : {};
+  const records=make('dl','result-records');
+  const score=hand && bestHand(hand);
+  const label=!score ? '—' : score[0]===8 && score[1]===14 ? t('royalFlush') : l('hands').split(',')[score[0]];
+  const best=make('dd','record-hand',label);
+  if (hand) {
+    const cards=make('bdi','record-cards',hand.map(c=>cardData(c).label).join(' '));
+    cards.dir='ltr';
+    colorDescriptionSuits(cards);
+    best.append(cards);
+  }
+  const gain=make('dd','record-win');
+  gain.append(make('bdi','',win ? signed(win) : '—'));
+  records.append(make('dt','',t(id===0?'bestHand':'bestShown')),best,
+    make('dt','',t('biggestWin')),gain);
+  const block=make('div','result-highlights');
+  block.append(records);
+  if (partial) block.append(make('small','',t('partialRecords')));
+  return block;
 }
 
 export function mountResults(dialog, ui) {
@@ -164,15 +188,19 @@ export function mountResults(dialog, ui) {
       if (wallet) chart.append(make('div','result-wallet',ui.walletText(wallet)));
       const observations=(member || seat>0) ? ui.statsText(seat,member) : '';
       if (observations) chart.append(make('div','player-observations',observations));
+      if (series) {
+        const net=make('h3','result-net',t('net'));
+        net.append(make('bdi','',signed(series.profit)));
+        const split=make('div','result-split');
+        split.append(make('span','',t('gains')+' '+number(series.gains)),make('span','',t('losses')+' '+number(series.losses)));
+        chart.append(net,split);
+      }
+      // The engine settles before the last cards are turned face up.
+      if (source || seat<0 || !ui.revealing()) chart.append(personalRecords(series,entry.id,ui,signed));
       if (!series) {
         chart.append(make('p','',t('emptyResults')));
         return;
       }
-      const net=make('h3','result-net',t('net'));
-      net.append(make('bdi','',signed(series.profit)));
-      const split=make('div','result-split');
-      split.append(make('span','',t('gains')+' '+number(series.gains)),make('span','',t('losses')+' '+number(series.losses)));
-      chart.append(net,split);
       plot(chart,series,{...ui,signed});
       const actions=make('section','result-counts');
       const decisions=series.counts.reduce((sum,n)=>sum+n,0);

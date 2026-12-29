@@ -1,60 +1,18 @@
 import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } from './betting-state.js?v=0.57.0';
-export { actions, canRaise, preflopContext, preflopPosition };
+import { bestHand, compare } from './hand-rank.js?v=0.65.0';
+export { bestHand, compare, actions, canRaise, preflopContext, preflopPosition };
 import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.63.0';
-import { beginResults, finishResults, recordMove } from './results.js?v=0.45.0';
+import { beginResults, finishResults, recordMove } from './results.js?v=0.65.0';
 import { recordHand } from './preflop-reads.js?v=0.60.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
 
 export const ranks = '23456789TJQKA';
 export const suits = ['♣', '♦', '♥', '♠'];
-const rank = card => card % 13 + 2;
-const suit = card => Math.floor(card / 13);
 const streets = ['preflop', 'flop', 'turn', 'river'];
 export const stakes = Object.freeze([10, 20, 50, 100]);
 export const bigBlind = 20; // Default for first play and saves from before the stake selector.
 export const tableBlind = game => stakes.includes(game?.bigBlind) ? game.bigBlind : bigBlind;
 export const buyIn = 2000;
-
-export function compare(a, b) {
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return a[i] - b[i];
-  }
-  return 0;
-}
-
-function evaluateFive(cards) {
-  const values = cards.map(rank).sort((a, b) => b - a);
-  const counts = new Map();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  const groups = [...counts].sort(([a, ac], [b, bc]) => bc - ac || b - a);
-  const [first, second] = groups;
-  const flush = cards.every(card => suit(card) === suit(cards[0]));
-  const straight = counts.size === 5
-    ? values[0] - values[4] === 4 ? values[0] : values.join() === '14,5,4,3,2' ? 5 : 0
-    : 0;
-  if (flush && straight) return [8, straight];
-  if (first[1] === 4) return [7, first[0], second[0]];
-  if (first[1] === 3 && second[1] === 2) return [6, first[0], second[0]];
-  if (flush) return [5, ...values];
-  if (straight) return [4, straight];
-  if (first[1] === 3) return [3, ...groups.map(([value]) => value)];
-  if (first[1] === 2) return [second[1] === 2 ? 2 : 1, ...groups.map(([value]) => value)];
-  return [0, ...values];
-}
-
-export function bestHand(cards) {
-  let best;
-  function visit(start, hand) {
-    if (hand.length === 5) {
-      const score = evaluateFive(hand);
-      if (!best || compare(score, best) > 0) best = score;
-      return;
-    }
-    for (let i = start; i <= cards.length - (5 - hand.length); i++) visit(i + 1, [...hand, cards[i]]);
-  }
-  visit(0, []);
-  return best;
-}
 
 const next = (game, seat, predicate = () => true) => {
   for (let offset = 1; offset <= game.players.length; offset++) {

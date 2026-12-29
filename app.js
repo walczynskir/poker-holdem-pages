@@ -1,23 +1,23 @@
 import { handHistory, recentHands, retainedHands } from './move-history.js?v=0.60.0';
 import { mountMoveHistory } from './history-view.js?v=0.60.0';
-import { mountResults, playerWallet } from './results-view.js?v=0.63.0';
-import { mergeResults, validResults } from './results.js?v=0.45.0';
+import { mountResults, playerWallet } from './results-view.js?v=0.65.0';
+import { mergeResults, restoreRecords, validResults } from './results.js?v=0.65.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.37.1-77213d259ff5';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.37.1-77213d259ff5';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.37.1-77213d259ff5';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.37.1-77213d259ff5';
-import { copy, languageNames, rules } from './strings.js?v=0.61.0';
+import { copy, languageNames, rules } from './strings.js?v=0.65.0';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.37.1-77213d259ff5';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.37.1-77213d259ff5';
-import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.63.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.63.0';
-import { chooseMove } from './bot.js?v=0.64.0';
+import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.65.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.65.0';
+import { chooseMove } from './bot.js?v=0.65.0';
 import { lesson as message } from './lessons.js?v=0.64.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.63.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.64.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.64.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.65.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.65.0';
 
-import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.63.0';
+import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.65.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -203,6 +203,7 @@ try {
     game = saved;
     pendingDeal = false;
     if (Number.isSafeInteger(saved.galleryHands) && saved.galleryHands >= 0) appearance.hands = saved.galleryHands;
+    restoreRecords(saved);
   }
 } catch {}
 if (Number.isSafeInteger(storedProfile?.hands)) appearance.hands = Math.max(appearance.hands, storedProfile.hands);
@@ -293,7 +294,10 @@ historyDialog.onclose = () => {
 };
 
 const resultsDialog = $('results-dialog');
-const resultsWindow = mountResults(resultsDialog,{make,t,number,statsText,walletText,portraitContent});
+const resultsWindow = mountResults(resultsDialog,{
+  make,t,l,number,statsText,walletText,portraitContent,cardData,colorDescriptionSuits,
+  revealing:()=>game.street==='done' && !!handTransition
+});
 function bindResults(button,id=0) {
   button.onclick = ()=>resultsWindow(button,game,id,playerName,importedResults);
 }
@@ -2056,7 +2060,7 @@ $('contrast').addEventListener('click', () => {
 refreshInterface();
 save();
 render();
-import('./welcome-content.js?v=0.51.0').then(promptForAnalytics).finally(() => {
+import('./welcome-content.js?v=0.65.0').then(promptForAnalytics).finally(() => {
   welcomeReady = true;
   if (pendingDeal) render();
 });

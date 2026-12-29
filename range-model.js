@@ -1,4 +1,4 @@
-import { openingHand, handShape } from './opening-ranges.js?v=0.63.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.65.0';
 import { sevenScore, scoreCategory } from './seven-score.js?v=0.62.0';
 
 export function rangeWeight(hand, range) {

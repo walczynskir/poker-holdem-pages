@@ -1,3 +1,5 @@
+import { bestFive, bestHand, compare } from './hand-rank.js?v=0.65.0';
+
 // One series per persistent player. Only the current hand needs seat numbers.
 // Keep totals exact and cap the number of evenly spaced graph samples.
 export const moves = ['fold','check','call','bet','raise'];
@@ -28,6 +30,74 @@ function emptySeries(name) {
   return {name,hands:0,profit:0,gains:0,losses:0,counts:[0,0,0,0,0],allIn:0,step:1,samples:[]};
 }
 
+// Older backups have cumulative profit only. Never count the combined
+// gain of several hands as one win after the graph has been downsampled.
+export function recordsFor(series) {
+  if (series.records) return series.records;
+  const records = {win:0, hand:null, partial:series.hands>0};
+  const data = points(series);
+  for (let i=1;i<data.length;i++) {
+    if (data[i][0]-data[i-1][0] === 1)
+      records.win = Math.max(records.win, data[i][1]-data[i-1][1]);
+  }
+  return records;
+}
+
+function rememberHand(records, cards, board) {
+  if (!Array.isArray(cards) || cards.length!==2 || !Array.isArray(board) || board.length<3 || board.length>5) return;
+  const pool = [...cards,...board];
+  if (!pool.every(card=>natural(card) && card<52) || new Set(pool).size!==pool.length) return;
+  const five = bestFive(pool);
+  if (!records.hand || compare(bestHand(five),bestHand(records.hand))>0) records.hand = five;
+}
+
+function boardAtFold(board, street) {
+  return board.slice(0,({flop:3,turn:4,river:5})[street] ?? 0);
+}
+
+function rememberVisible(game, seat, records) {
+  const player = game.players[seat];
+  if (seat && (!game.showdown || player.folded)) return;
+  const fold = player.folded && game.postflopActions?.find(m=>m.seat===seat && m.type==='fold');
+  rememberHand(records,player.cards,player.folded ? boardAtFold(game.board,fold?.street) : game.board);
+}
+
+// Old hand logs contain names, not IDs. Skip ambiguous matches when a
+// retired opponent's name has since been reused by a different player.
+export function restoreRecords(game) {
+  const series = game.results?.players;
+  if (!series) return;
+  const old = new Set(Object.keys(series).filter(id=>!series[id].records));
+  if (!old.size) return;
+  for (const id of old) series[id].records = recordsFor(series[id]);
+  if (game.street==='done') game.players.forEach((p,seat)=>{
+    if (!old.has(String(p.id))) return;
+    const records = series[p.id].records;
+    const paid = game.payouts.reduce((sum,a)=>sum+(a.seat===seat?a.amount:0),0);
+    records.win = Math.max(records.win,paid-p.total);
+    rememberVisible(game,seat,records);
+  });
+  const bots = [...(game.room?.members??[]),...(game.room?.retired??[])];
+  for (const hand of game.recentHands??[]) {
+    if (hand.partial || !Array.isArray(hand.moves) || !Array.isArray(hand.awards) || !Array.isArray(hand.players)) continue;
+    const net = hand.players.map(()=>0);
+    let pot = 0;
+    for (const m of hand.moves) {
+      net[m.seat] -= m.pot-pot;
+      pot = m.pot;
+    }
+    for (const a of hand.awards) net[a.seat] += a.amount;
+    hand.players.forEach(({name,cards},seat)=>{
+      const matches = seat ? bots.filter(m=>m.name===name) : [{id:0}];
+      if (matches.length!==1 || !old.has(String(matches[0].id))) return;
+      const {records,gains} = series[matches[0].id];
+      if (natural(net[seat]) && net[seat]<=gains) records.win = Math.max(records.win,net[seat]);
+      const fold = hand.moves.find(m=>m.seat===seat && m.type==='fold');
+      if (!fold || !seat) rememberHand(records,cards,fold ? boardAtFold(hand.board,fold.street) : hand.board);
+    });
+  }
+}
+
 export function finishResults(game, stacks) {
   if (!game.tracking) return;
   for (const [seat,p] of game.players.entries()) {
@@ -35,6 +105,9 @@ export function finishResults(game, stacks) {
     const net = (stacks?.[seat] ?? p.stack) - start;
     const series = game.results.players[p.id] ??= emptySeries(
       seat ? game.room.members.find(m=>m.id===p.id).name : '');
+    const records = series.records ??= recordsFor(series);
+    records.win = Math.max(records.win,net);
+    rememberVisible(game,seat,records);
     series.hands++;
     series.gains += Math.max(0,net);
     series.losses += Math.max(0,-net);
@@ -56,13 +129,22 @@ export function points(series) {
   return values;
 }
 
-// Portable results contain no accounts, current wagers, hole cards or private
-// bot profiles. A different installation can have the same seat and player IDs.
+// Only the five-card result is portable, never a deck, seat assignment
+// or concealed opponent cards. Player IDs are local to an installation.
 const natural = n=>Number.isSafeInteger(n) && n>=0;
 const exact = (obj,keys)=>obj && typeof obj==='object' && !Array.isArray(obj) &&
   Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k));
 function validSeries(s) {
-  return exact(s,Object.keys(emptySeries(''))) && typeof s.name==='string' && Array.from(s.name).length<=16 &&
+  const keys = Object.keys(emptySeries(''));
+  if (s && Object.hasOwn(s,'records')) {
+    keys.push('records');
+    const r = s.records;
+    if (!exact(r,['win','hand','partial']) || typeof r.partial!=='boolean' ||
+        !natural(r.win) || r.win>s.gains) return false;
+    if (r.hand!==null && !(Array.isArray(r.hand) && r.hand.length===5 &&
+        r.hand.every(n=>natural(n) && n<52) && new Set(r.hand).size===5)) return false;
+  }
+  return exact(s,keys) && typeof s.name==='string' && Array.from(s.name).length<=16 &&
     natural(s.hands) && s.hands>0 && natural(s.gains) && natural(s.losses) && s.profit===s.gains-s.losses &&
     Array.isArray(s.counts) && s.counts.length===moves.length && s.counts.every(natural) &&
     natural(s.allIn) && s.allIn<=s.hands && natural(s.step) && Number.isInteger(Math.log2(s.step)) &&
