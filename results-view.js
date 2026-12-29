@@ -79,17 +79,17 @@ export function playerWallet(game,seat,member) {
   return {stack,reserve,atRisk,balance:reserve+stack};
 }
 
-function personalRecords(series, id, ui, signed) {
-  const {make,t,l,cardData,colorDescriptionSuits}=ui;
+function personalRecords(series, id, ui) {
+  const {make,t,l,cardData,signed}=ui;
   const {win,hand,partial}=series ? recordsFor(series) : {};
   const records=make('dl','result-records');
   const score=hand && bestHand(hand);
   const label=!score ? '—' : score[0]===8 && score[1]===14 ? t('royalFlush') : l('hands').split(',')[score[0]];
   const best=make('dd','record-hand',label);
   if (hand) {
-    const cards=make('bdi','record-cards',hand.map(c=>cardData(c).label).join(' '));
+    const cards=make('span','record-cards');
     cards.dir='ltr';
-    colorDescriptionSuits(cards);
+    cards.append(...hand.map(value=>GamesChestPlayingCard.face(cardData(value),'full')));
     best.append(cards);
   }
   const gain=make('dd','record-win');
@@ -103,8 +103,7 @@ function personalRecords(series, id, ui, signed) {
 }
 
 export function mountResults(dialog, ui) {
-  const {make,t,number}=ui;
-  const signed=n=>n>0?'+'+number(n):number(n);
+  const {make,t,number,signed}=ui;
   let opener;
   const view=GamesChestDialogWindow.mount(dialog,{accentHeader:true,
     restoreFocus:()=>opener?.focus({preventScroll:true})});
@@ -196,12 +195,12 @@ export function mountResults(dialog, ui) {
         chart.append(net,split);
       }
       // The engine settles before the last cards are turned face up.
-      if (source || seat<0 || !ui.revealing()) chart.append(personalRecords(series,entry.id,ui,signed));
+      if (source || seat<0 || !ui.revealing()) chart.append(personalRecords(series,entry.id,ui));
       if (!series) {
         chart.append(make('p','',t('emptyResults')));
         return;
       }
-      plot(chart,series,{...ui,signed});
+      plot(chart,series,ui);
       const actions=make('section','result-counts');
       const decisions=series.counts.reduce((sum,n)=>sum+n,0);
       const row=(label,n,share=false)=>{

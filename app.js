@@ -1,12 +1,12 @@
-import { handHistory, recentHands, retainedHands } from './move-history.js?v=0.60.0';
-import { mountMoveHistory } from './history-view.js?v=0.60.0';
-import { mountResults, playerWallet } from './results-view.js?v=0.65.0';
+import { handHistory, recentHands, retainedHands, settlement } from './move-history.js?v=0.65.1';
+import { mountMoveHistory } from './history-view.js?v=0.65.1';
+import { mountResults, playerWallet } from './results-view.js?v=0.65.1';
 import { mergeResults, restoreRecords, validResults } from './results.js?v=0.65.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.37.1-77213d259ff5';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.37.1-77213d259ff5';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.37.1-77213d259ff5';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.37.1-77213d259ff5';
-import { copy, languageNames, rules } from './strings.js?v=0.65.0';
+import { copy, languageNames, rules } from './strings.js?v=0.65.1';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.37.1-77213d259ff5';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.37.1-77213d259ff5';
 import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.65.0';
@@ -14,8 +14,8 @@ import { betScale, betSizes } from './bet-sizes.js?v=0.65.0';
 import { chooseMove } from './bot.js?v=0.65.0';
 import { lesson as message } from './lessons.js?v=0.64.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.63.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.65.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.65.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.65.1';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.65.1';
 
 import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.65.0';
 
@@ -123,6 +123,7 @@ function renderProfile() {
   avatarEditor.renderSettings($('profile-editor'), [0]);
 }
 const number = value => value.toLocaleString(language);
+const signed = value => (value>0 ? '+' : '') + number(value);
 const blindLabel = bb => number(bb / 2) + '/' + number(bb);
 
 let timer;
@@ -281,7 +282,7 @@ function walletText({stack, reserve, atRisk, balance}) {
 }
 const historyDialog = $('move-history');
 const historyWindow = mountMoveHistory(historyDialog, {
-  make, t, l, number, cardData, colorDescriptionSuits,
+  make, t, l, number, signed, cardData, colorDescriptionSuits,
   restoreFocus: () => $(tableStage.hidden ? 'enter-landscape' : 'history-open').focus({preventScroll:true})
 });
 $('history-open').onclick = () => {
@@ -295,7 +296,7 @@ historyDialog.onclose = () => {
 
 const resultsDialog = $('results-dialog');
 const resultsWindow = mountResults(resultsDialog,{
-  make,t,l,number,statsText,walletText,portraitContent,cardData,colorDescriptionSuits,
+  make,t,l,number,signed,statsText,walletText,portraitContent,cardData,
   revealing:()=>game.street==='done' && !!handTransition
 });
 function bindResults(button,id=0) {
@@ -399,19 +400,19 @@ function waitingPanel({place,id,buy}) {
   return node;
 }
 
-function seatPanel(seat, table) {
+function seatPanel(seat, table, outcome) {
   const player = table.players[seat];
   const node = make('div', seat ? 'seat' : 'hero');
   node.dataset.seat = seat;
   if (seat) node.dataset.position = seatPosition(table, seat);
   node.classList.toggle('folded', player.folded);
-  const won = table.street === 'done' && table.payouts.some(payout => payout.seat === seat && !payout.returned);
+  const won = outcome?.award > 0;
   node.classList.toggle('winner', won);
   const badges = make('span', 'poker-badges');
   for (const [role, label] of [['dealer', 'D'], ['small', 'SB'], ['big', 'BB']]) {
     if (seat === table[role]) badges.append(make('span', 'badge', label));
   }
-  const status = won ? l('win') : actionLabel(player, table.street);
+  const status = won ? (outcome.net > 0 ? l('win') : signed(outcome.net)) : actionLabel(player, table.street);
   const playerSeat = createPlayerSeat({
     avatar: tablePortrait(seat), name: name(seat), value: number(player.stack),
     shortName: seat && !game.room ? 'B' + seat : undefined,
@@ -449,18 +450,7 @@ function seatPanel(seat, table) {
   return node;
 }
 
-// Combine main and side pots once per winner. Uncalled bets are refunds.
-function winnings() {
-  const totals = new Map();
-  for (const { seat, amount, score, returned } of game.payouts) {
-    if (returned) continue;
-    const previous = totals.get(seat);
-    totals.set(seat, { amount: (previous?.amount ?? 0) + amount, score });
-  }
-  return totals;
-}
-
-function renderStatus() {
+function renderStatus(outcomes) {
   const status = $('status');
   status.classList.toggle('result', game.street === 'done');
   status.classList.toggle('before-flop', game.street === 'done' && !game.board.length);
@@ -468,19 +458,20 @@ function renderStatus() {
     status.textContent = game.turn === 0 ? t('yourTurn') : name(game.turn) + ' ' + t('thinking');
     return;
   }
-  const totals = winnings();
+  const winners = outcomes.filter(row=>row.award>0);
   const result = make('span', 'prizes');
-  if (totals.size > 1) result.append(l('winners') + ' · ');
-  for (const [seat, {amount, score}] of totals) {
+  const singleWin = winners.length===1 && winners[0].net>0;
+  if (!singleWin && winners.length) result.append(t('handResult') + ' · ');
+  for (const {seat, net, rank} of winners) {
     const line = make('span', 'prize');
-    const who = seat === 0 && totals.size === 1 ? l('youWin') : name(seat);
-    if (seat !== 0 && totals.size === 1) line.append(make('span', 'winner-label', l('win') + ' · '));
-    line.append(make('bdi', '', who), ' ', make('bdi', 'prize-value', '+' + number(amount)));
-    if (score) line.append(' · ' + l('hands').split(',')[score[0]]);
+    const who = seat === 0 && singleWin ? l('youWin') : name(seat);
+    if (seat !== 0 && singleWin) line.append(make('span', 'winner-label', l('win') + ' · '));
+    line.append(make('bdi', '', who), ' ', make('bdi', 'prize-value', signed(net)));
+    if (rank != null) line.append(' · ' + l('hands').split(',')[rank]);
     if (result.childElementCount) result.append(' | ');
     result.append(line);
   }
-  if (!totals.size) result.append(t('done'));
+  if (!winners.length) result.append(t('done'));
   status.replaceChildren($('trophy').content.cloneNode(true), result);
   if (!game.showdown) status.append(make('small', 'no-showdown', l('noShowdown')));
 }
@@ -848,7 +839,8 @@ function chipCenter(node, parent = felt) {
 }
 
 function payWinners(from) {
-  for (const [seat, { amount }] of winnings()) {
+  for (const {seat, award:amount} of settlement(game)) {
+    if (!amount) continue;
     const to = chipCenter(felt.querySelector(`[data-seat="${seat}"] .gc-player-value`));
     const chips = chipStacks(amount, true);
     chips.classList.add('payout');
@@ -897,12 +889,12 @@ function renderWagers(table, showBets) {
   for (const wager of pending.values()) wager.remove();
 }
 
-function renderSeats(table, showBets = table.street !== 'done') {
+function renderSeats(table, showBets = table.street !== 'done', outcomes = []) {
   $('opponents').closest('.table').classList.toggle('four-across', capacity(table) === 9);
   const focusedAvatar = document.activeElement?.closest('.table .table-portrait');
-  $('opponents').replaceChildren(...table.players.slice(1).map((_, index) => seatPanel(index + 1, table)),
+  $('opponents').replaceChildren(...table.players.slice(1).map((_, index) => seatPanel(index + 1, table, outcomes[index + 1])),
     ...(game.waiting ?? []).map(waitingPanel));
-  $('hero').replaceChildren(seatPanel(0, table));
+  $('hero').replaceChildren(seatPanel(0, table, outcomes[0]));
   if (focusedAvatar) $(focusedAvatar.id)?.focus({ preventScroll: true });
   renderWagers(table, showBets);
   $('table-blinds').textContent = blindLabel(game.bigBlind);
@@ -1040,12 +1032,13 @@ function paintTable(delay) {
     renderHandTransition();
     return;
   }
-  renderSeats(game);
+  const outcomes = game.street === 'done' ? settlement(game) : [];
+  renderSeats(game,game.street !== 'done',outcomes);
   $('street').textContent = t(game.street);
   $('street-help').textContent = l(game.street);
   $('position-help').textContent = positionHelp(game);
   renderBoard();
-  renderStatus();
+  renderStatus(outcomes);
   renderCoach();
   closeBet();
   const legal = game.turn === 0 ? actions(game) : null;
@@ -2060,7 +2053,7 @@ $('contrast').addEventListener('click', () => {
 refreshInterface();
 save();
 render();
-import('./welcome-content.js?v=0.65.0').then(promptForAnalytics).finally(() => {
+import('./welcome-content.js?v=0.65.1').then(promptForAnalytics).finally(() => {
   welcomeReady = true;
   if (pendingDeal) render();
 });

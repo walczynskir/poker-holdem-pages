@@ -1,6 +1,7 @@
+import { settlement } from './move-history.js?v=0.65.1';
 import { mountHistoryOrder } from './vendor/holdem-history/history-panel.js?v=1.37.1-77213d259ff5';
 
-export function mountMoveHistory(dialog, { make, t, l, number, cardData, colorDescriptionSuits, restoreFocus }) {
+export function mountMoveHistory(dialog, { make, t, l, number, signed, cardData, colorDescriptionSuits, restoreFocus }) {
   const view = GamesChestDialogWindow.mount(dialog, {accentHeader:true, restoreFocus});
   const get = id => dialog.querySelector('#' + id);
   const list = get('log');
@@ -41,7 +42,7 @@ export function mountMoveHistory(dialog, { make, t, l, number, cardData, colorDe
     return row;
   }
 
-  function settlement(hand) {
+  function renderSettlement(hand) {
     const section = make('section','log-end');
     section.append(make('strong','log-heading',t('done')));
     if (hand.players.some((player,seat) => seat && player.cards.length)) {
@@ -54,10 +55,24 @@ export function mountMoveHistory(dialog, { make, t, l, number, cardData, colorDe
       }
       section.append(shown);
     }
-    for (const {seat,amount,returned,rank} of hand.awards) {
+    const rows = settlement(hand).filter(r=>r.total || r.received)
+      .sort((a,b)=>b.award-a.award || b.refund-a.refund);
+    for (const {seat,award,refund,received,total,net,rank} of rows) {
       const row = make('div','log-award');
-      row.append(playerLabel(hand.players[seat]),make('strong','', (returned ? t('returnedBet') : l('win'))+' '+number(amount)));
-      if (!returned && rank != null) row.append(l('hands').split(',')[rank]);
+      row.append(playerLabel(hand.players[seat]));
+      if (rank != null) row.append(l('hands').split(',')[rank]);
+      if (net != null) {
+        const result = make('strong','log-net',t('handResult')+' ');
+        result.append(make('bdi','',signed(net)));
+        row.append(result);
+      }
+      const details = make('div','log-breakdown');
+      const add = (key,value) => details.append(make('span','',t(key)+' '+number(value)));
+      if (award) add('potPayout',award);
+      if (refund) add('returnedBet',refund);
+      if (refund || !award) add('received',received);
+      if (total != null) add('contributed',total);
+      row.append(details);
       section.append(row);
     }
     return section;
@@ -94,7 +109,7 @@ export function mountMoveHistory(dialog, { make, t, l, number, cardData, colorDe
       if (rows.childElementCount) section.append(rows);
       sections.push(section);
     }
-    if (hand.awards.length) sections.push(settlement(hand));
+    if (hand.awards.length) sections.push(renderSettlement(hand));
     list.replaceChildren(...(reversed ? sections.reverse() : sections));
     view.body.scrollTop = 0;
   }

@@ -39,9 +39,41 @@ export function handHistory(game, name, visibleCount = game.board.length, settli
     partial:!!game.partialHistory || !game.preflopActions || (!!visibleCount && !game.postflopActions),
     players:players.map((player,seat) => ({
       name:name(seat), dealer:seat === game.dealer,
+      ...(done ? {total:player.total} : {}),
       cards:!seat || (done && game.showdown && !player.folded) ? player.cards.slice() : []
     }))
   };
+}
+
+// Both the live game and archived hands separate awards from uncalled chips.
+// Only the change in stack is a gain or loss for this hand.
+export function settlement(hand) {
+  const rows = hand.players.map(({total},seat)=>({seat,total,award:0,refund:0}));
+  for (const payment of hand.payouts ?? hand.awards) {
+    const row = rows[payment.seat];
+    if (payment.returned) row.refund += payment.amount;
+    else {
+      row.award += payment.amount;
+      row.rank = payment.score?.[0] ?? payment.rank;
+    }
+  }
+  // Pre-0.65.1 logs have a running pot. Its changes include only the
+  // extra chips on a raise, even if a blind was already posted.
+  if (!hand.partial && hand.moves && rows.some(r=>r.total==null)) {
+    const paid = rows.map(()=>0);
+    let pot = 0;
+    for (const move of hand.moves) {
+      paid[move.seat] += move.pot - pot;
+      pot = move.pot;
+    }
+    if (pot === rows.reduce((sum,r)=>sum+r.award+r.refund,0))
+      rows.forEach(r=>{r.total ??= paid[r.seat];});
+  }
+  for (const row of rows) {
+    row.received = row.award + row.refund;
+    row.net = row.total==null ? null : row.received - row.total;
+  }
+  return rows;
 }
 
 // Completed hands are newest first. The live hand is stored separately.
