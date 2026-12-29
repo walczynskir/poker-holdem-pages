@@ -116,7 +116,9 @@ a{color:var(--accent)}
   max-width:315px;
 }
 /* Dim the portrait on the fold itself. Keep the latest action legible
-   and avoid dimming the portrait twice when the whole seat fades. */
+   and avoid dimming the portrait twice when the whole seat fades.
+   Waiting players keep their status visible until they post the BB. */
+.seat.waiting :is(.table-portrait,.gc-player-seat__caption),
 .folded:has(.latest-move) .table-portrait,
 .folded:not(:has(.latest-move)) {opacity:.68}
 .stake.latest-move {
