@@ -51,7 +51,7 @@ export const messages = {
   ],
   fullTableFold: [
     "Gdyby po Tobie grało osiem osób, szansa, że ktoś ma mocniejsze karty, byłaby większa. Wtedy lepiej spasować.",
-    "With eight players still to act, someone is more likely to have a stronger hand. Then I’d fold.",
+    "With eight players behind, I’d fold because a stronger hand is more likely.",
     "Wenn noch acht Spieler am Zug wären, hätte eher jemand eine stärkere Hand. Dann würde ich passen.",
     "Con ocho jugadores por hablar, sería más probable que alguien tuviera una mano mejor. En ese caso me retiraría.",
     "Avec huit joueurs à parler, il y aurait plus de chances que quelqu’un ait une meilleure main. Dans ce cas, je me coucherais.",
@@ -61,17 +61,65 @@ export const messages = {
     "अगर आपके बाद आठ खिलाड़ी होते, तो किसी के पास बेहतर हाथ होने की संभावना बढ़ जाती। तब मैं फ़ोल्ड करता।",
     "如果身后还有八人行动，就更可能有人拿着更强的牌。那样我会弃牌。"
   ],
+  blockHigh: [
+    "Masz {0}, więc rywalom zostają tylko trzy z sześciu kombinacji {1}. Rzadziej też trafią na A–K.",
+    "Holding {0} cuts the possible combinations of {1} from six to three. A–K is less likely too.",
+    "Mit {0} bleiben den Gegnern nur drei von sechs Kombinationen für {1}. Auch A–K ist weniger wahrscheinlich.",
+    "Con {0} en tu mano, las combinaciones posibles de {1} bajan de seis a tres. También es menos probable que alguien tenga A–K.",
+    "Avec {0} en main, il ne reste que trois combinaisons de {1} sur six. A–K est aussi moins probable.",
+    "Con {0} in mano, le combinazioni possibili di {1} scendono da sei a tre. Anche A–K è meno probabile.",
+    "У тебе {0}, тому суперникам лишаються лише три з шести комбінацій {1}. A–K теж менш імовірні.",
+    "وجود {0} معك يقلّل تركيبات {1} الممكنة من ست إلى ثلاث. وتقلّ أيضًا فرصة أن يحمل أحدهم A–K.",
+    "आपके पास {0} होने से {1} के छह में से सिर्फ़ तीन संयोजन बचते हैं। किसी के पास A–K होने की संभावना भी घटती है।",
+    "你手里的 {0} 让对手拿到 {1} 的组合从六种减到三种。对手拿到 A–K 的机会也变小了。"
+  ],
+  flushPath: [
+    "Na flopie {0} do koloru brakuje Ci już tylko jednej karty {1}.",
+    "On a flop of {0}, one more {1} gives you a flush.",
+    "Auf dem Flop {0} fehlt dir nur noch eine Karte in {1} zum Flush.",
+    "Con un flop de {0}, solo te falta una carta de {1} para completar el color.",
+    "Sur un flop {0}, il te suffit d’une carte de plus en {1} pour faire couleur.",
+    "Con un flop {0} ti basta un’altra carta di {1} per chiudere il colore.",
+    "На флопі {0} тобі бракує лише однієї карти масті {1} до флешу.",
+    "إذا كان الفلوب {0}، تكفيك ورقة أخرى من {1} لتكوين فلاش.",
+    "अगर फ़्लॉप {0} है, तो एक और {1} से आपका फ़्लश बन जाएगा।",
+    "如果翻牌是 {0}，再来一张 {1} 就能成同花。"
+  ],
+  pairLead: [
+    "Z {0} masz już parę, a rywal z dwiema różnymi kartami musi jeszcze coś trafić.",
+    "You already have a pair, {0}. An opponent with two unpaired cards needs to improve.",
+    "Mit {0} liegst du jetzt vor zwei ungepaarten Karten.",
+    "Tu {0} va por delante de dos cartas sin pareja.",
+    "Avec {0}, tu devances pour le moment deux cartes dépareillées en valeur.",
+    "Con {0} sei per ora avanti a due carte di valore diverso.",
+    "З {0} ти поки попереду будь-яких двох карт різної сили.",
+    "يدك {0} تتفوّق حاليًا على أي ورقتين مختلفتي القيمة.",
+    "अभी आपकी {0} किसी भी दो अलग रैंक के पत्तों से आगे है।",
+    "你的 {0} 目前领先于任意两张不同点数的底牌。"
+  ],
+  thinSteal: [
+    "Najwięcej zyskasz, jeśli rywale spasują od razu. Z {0} trudno wygrać dużą pulę, trafiając tylko parę.",
+    "You’re mainly hoping everyone folds. With {0}, one pair is rarely worth a big pot.",
+    "Du hoffst vor allem, dass alle passen. Mit {0} lohnt sich ein großer Pot mit nur einem Paar selten.",
+    "Buscas sobre todo que todos se retiren. Con {0}, una sola pareja rara vez justifica un bote grande.",
+    "Tu espères surtout que tout le monde se couche. Avec {0}, une seule paire justifie rarement un gros pot.",
+    "Speri soprattutto che tutti passino. Con {0}, una sola coppia raramente vale un piatto grande.",
+    "Ти насамперед розраховуєш, що всі скинуть карти. З {0} одна пара рідко варта великого банку.",
+    "هدفك الأساسي أن ينسحب الجميع. مع {0}، نادرًا ما يستحق زوج واحد المخاطرة بمبلغ كبير.",
+    "आपकी मुख्य उम्मीद है कि सब फ़ोल्ड करें। {0} के साथ सिर्फ़ एक जोड़ी पर बड़ा दाँव लगाना अक्सर ठीक नहीं होता।",
+    "你主要希望对手都弃牌。拿着 {0}，只中一对通常不值得打大底池。"
+  ],
   strongReraise: [
-    "Jeśli zwykle ostrożny gracz mocno przebije, najczęściej lepiej spasować. Nawet gdy trafisz parę, jego druga karta może być wyższa.",
-    "Against a large re-raise from a usually cautious player, folding is often best. Even if you hit a pair, their kicker may be higher.",
-    "Wenn jemand selten erhöht und nun stark zurückerhöht, passe meist. Selbst wenn du ein Paar triffst, kann sein Kicker höher sein.",
-    "Si alguien que rara vez resube hace una resubida grande, suele convenir retirarse. Aunque ligues pareja, su otra carta puede ser más alta.",
-    "Si un joueur qui surrelance rarement fait une grosse surrelance, couche-toi en général. Même avec une paire, sa deuxième carte peut être plus forte.",
-    "Se un giocatore che controrilancia raramente fa un grosso controrilancio, di solito conviene passare. Anche se fai coppia, la sua seconda carta potrebbe essere più alta.",
-    "Якщо гравець рідко переставляє, а тепер значно підвищує ставку, зазвичай краще скинути. Навіть якщо збереш пару, його друга карта може бути вищою.",
-    "إذا أعاد لاعب نادرًا ما يرفع الرهان رفعه بمبلغ كبير، فالأفضل غالبًا الانسحاب. حتى لو كوّنت زوجًا، قد تكون ورقته الثانية أعلى.",
-    "जो खिलाड़ी शायद ही कभी दोबारा रेज़ करता है, अगर वह बड़ा री-रेज़ करे तो आम तौर पर फ़ोल्ड करें। जोड़ी बनने पर भी उसका दूसरा पत्ता बड़ा हो सकता है।",
-    "如果很少再加注的玩家大幅再加注，通常应该弃牌。即使你击中一对，对手的踢脚也可能更大。"
+    "Jeśli zwykle ostrożny gracz mocno przebije, najczęściej lepiej spasować.",
+    "If a cautious player makes a large re-raise, I’d usually fold.",
+    "Wenn ein sonst vorsichtiger Spieler stark zurückerhöht, würde ich meist passen.",
+    "Ante una resubida grande de un jugador que suele ser prudente, normalmente me retiraría.",
+    "Face à une grosse surrelance d’un joueur habituellement prudent, je me coucherais en général.",
+    "Di fronte a un grosso controrilancio di un giocatore di solito prudente, in genere passerei.",
+    "Якщо зазвичай обережний гравець сильно підвищить ставку у відповідь, краще скинути карти.",
+    "إذا أعاد لاعب حذر عادةً رفع الرهان بمبلغ كبير، فالأفضل غالبًا الانسحاب.",
+    "अगर आम तौर पर सावधान रहने वाला खिलाड़ी बड़ा री-रेज़ करता है, तो ज़्यादातर फ़ोल्ड करना बेहतर है।",
+    "如果平时谨慎的玩家大幅再加注，我通常会弃牌。"
   ],
   pfPair: [
     "Masz dwie pary ({0} i {1}), ale już jedna karta {2} u rywala daje mu co najmniej trójkę.",
@@ -591,7 +639,7 @@ export const messages = {
   ],
   topPairRisk: [
     "Na flopie {0} masz najwyższą parę, ale rywal z {1} prowadzi dzięki wyższej drugiej karcie.",
-    "On a {0} flop you have top pair, but an opponent with {1} has you beaten with a higher kicker.",
+    "On {0} you have top pair, but {1} is ahead with a higher kicker.",
     "Auf dem Flop {0} hast du das höchste Paar. Mit {1} liegt dein Gegner dank des höheren Kickers vorn.",
     "En un flop {0} tienes la pareja más alta, pero un rival con {1} va por delante gracias a su carta de desempate.",
     "Sur un flop {0}, tu as la paire la plus haute, mais un adversaire avec {1} te bat grâce à sa deuxième carte.",
@@ -626,8 +674,8 @@ export const messages = {
     "翻牌为 A–K–8 时，你的口袋对子仍能赢 Q–J，但会输给任何一张 A。看翻牌的对手越多，就越可能有人击中更大的对子。",
   ],
   edgeOpen: [
-    "Podbiciem do {0} możesz od razu wygrać pulę {1} albo ograniczyć liczbę rywali. Jeśli tylko sprawdzisz za {2}, inni mogą tanio dołączyć.",
-    "Raising to {0} can win the pot of {1} outright or leave you facing fewer players. Calling {2} lets others in cheaply.",
+    "Podbiciem do {0} możesz od razu wygrać pulę {1}. Sprawdzenie za {2} pozwala innym tanio dołączyć.",
+    "Raise to {0} and you could win the {1} chips already in the pot. Calling {2} lets others in cheaply.",
     "Mit einer Erhöhung auf {0} kannst du den Pot von {1} sofort gewinnen oder die Zahl der Gegner verringern. Gehst du nur für {2} mit, können andere günstig einsteigen.",
     "Si subes a {0}, puedes ganar el bote de {1} de inmediato o quedarte con menos rivales. Si solo igualas {2}, los demás pueden entrar por poco dinero.",
     "En relançant à {0}, vous pouvez remporter tout de suite le pot de {1} ou réduire le nombre d’adversaires. Si vous suivez pour {2}, les autres peuvent entrer à peu de frais.",
@@ -807,7 +855,7 @@ export const messages = {
   ],
   openEnds: [
     "Szukaj flopa takiego jak {0}. Do strita brakuje wtedy jednej karty z dowolnego końca, czyli {1} lub {2}. Z samą parą uważaj na duże zakłady.",
-    "Look for a flop like {0}. A {1} or a {2} would complete your straight at either end. Be wary of big bets with just one pair.",
+    "Look for a flop like {0}. Either {1} or {2} would complete your straight. Be wary of big bets with just one pair.",
     "Auf einem Flop wie {0} fehlt dir nur eine Karte zur Straße. Eine {1} oder eine {2} reicht. Sei mit nur einem Paar bei hohen Einsätzen vorsichtig.",
     "Busca un flop como {0}. Un {1} o un {2} completaría tu escalera por uno de los extremos. Con solo una pareja, cuidado con las apuestas grandes.",
     "Sur un flop comme {0}, un {1} ou un {2} complète ta quinte par l’un des deux bouts. Avec une seule paire, méfie-toi des grosses mises.",

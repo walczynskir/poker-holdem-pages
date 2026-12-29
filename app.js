@@ -11,11 +11,11 @@ import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.37.1-77213d259ff5';
 import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.63.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.63.0';
-import { chooseMove } from './bot.js?v=0.63.0';
-import { lesson as message } from './lessons.js?v=0.63.0';
+import { chooseMove } from './bot.js?v=0.64.0';
+import { lesson as message } from './lessons.js?v=0.64.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.63.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.63.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.63.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.64.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.64.0';
 
 import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.63.0';
 

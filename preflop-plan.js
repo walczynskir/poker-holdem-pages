@@ -1,6 +1,6 @@
 import { suits } from './engine.js?v=0.63.0';
 import { handShape } from './opening-ranges.js?v=0.63.0';
-import { rank, handLesson } from './preflop-lesson.js?v=0.63.0';
+import { rank, handLesson } from './preflop-lesson.js?v=0.64.0';
 
 // Build a hypothetical flop only from the two visible cards. The four ranks
 // must have two open ends and the blank must not complete either draw.
@@ -14,6 +14,15 @@ export function drawExample(cards, l) {
   const blank = start > 3 ? 2 : 9;
   const flop = [...missing.map(n => rank(n) + suit), rank(blank) + (suit === '♦' ? '♣' : '♦')];
   return l('drawBoth', flop.join(' '), rank(start - 1), rank(start + 4), suit);
+}
+
+// A flush draw also illustrates a suited hand too far apart for a straight.
+// Neither the two matching cards nor the blank pair either hole card.
+function flushExample(cards, {high,low}, l) {
+  const suit = suits[Math.floor(cards[0] / 13)];
+  const [a,b,c] = [12,6,2,9,4].filter(r=>r!==high && r!==low);
+  const flop = [rank(a)+suit,rank(b)+suit,rank(c)+(suit==='♦'?'♣':'♦')];
+  return l('flushPath',flop.join(' '),suit);
 }
 
 // Keep the lesson out of chart generation and counterfactual decisions.
@@ -49,6 +58,7 @@ export function explainPlan(view, hint, l) {
 
   if (move !== 'fold' && !hint.threeBetLesson && !pressure && !allIn && !short && view.canBetLater !== false) {
     hint.example = drawExample(view.cards, l);
+    if (borderline && hand.suited && !hint.example) hint.example = flushExample(view.cards,hand,l);
   }
   if (move === 'check') {
     if (!hint.example) hint.example = handLesson(hand, move, l);
@@ -63,7 +73,9 @@ export function explainPlan(view, hint, l) {
   }
   if (move === 'raise') {
     if (pressure && ace) hint.plan = l('aceBlock');
-    else if (!borderline) {
+    else if (borderline) {
+      if (pending && ranges.some(r => r.stack + r.wager > amount)) hint.plan = l('strongReraise');
+    } else {
       const caution = ace && low <= 11 ? l('aceCaution', rank(low)) : hint.plan;
       const canRaiseAgain = ranges.some(r => r.stack + r.wager > amount);
       hint.plan = [caution, canRaiseAgain && l('raiseAgain')].filter(Boolean).join(' ');

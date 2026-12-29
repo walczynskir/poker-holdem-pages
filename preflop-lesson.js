@@ -15,7 +15,7 @@ export function compareOpening(view, behind) {
 }
 
 export const rank = value => ranks[value - 2].replace('T', '10');
-const cardsOf = (high, low, suited = false) => [high - 2, low - 2 + (suited && high !== low ? 0 : 13)];
+export const cardsOf = (high, low, suited = false) => [high - 2, low - 2 + (suited && high !== low ? 0 : 13)];
 
 function straightExample(high, low, l) {
   const first = Math.max(2, Math.min(10, high - 3, low));
@@ -177,6 +177,39 @@ export function speculativeOpening(hand, behind, l) {
     strength:l('suitedHigh',rank(high)+'–'+rank(low)),
     risk:l('topPairRisk',flop,better)
   };
+}
+
+// Pick a benefit and a risk specific to the cards, independently of whether
+// this seat opens them. A king and an eight cannot both go into one straight.
+export function borderlineTraits(cards, hand, example, offsuit, raise, l) {
+  const { high, low, suited } = hand;
+  const name = rank(high)+'–'+rank(low);
+  if (high === low) return l('pairLead', name)+' '+l('edgePair');
+  if (example) return (example.strength || handStrength(hand, l))+' '+example.risk;
+  if (offsuit) return offsuit;
+  const traits = [];
+  if (high >= 13) {
+    const card = cards.find(c => c % 13 + 2 === high);
+    traits.push(l('blockHigh', rank(high)+suits[Math.floor(card/13)], rank(high)+'–'+rank(high)));
+  }
+  if (suited) {
+    if (high === 14) traits.push(l('aceFlush'));
+    else if (high - low <= 4) traits.push(l('suitedHigh', name));
+    else traits.push(l('suited'));
+  } else if (high < 13) {
+    if (high - low <= 4) traits.push(l('blindConnected',name));
+    else if (raise) traits.push(l('thinSteal',name));
+  }
+  if (high >= 10 && low < 13) {
+    // Don't pair either kicker. Two low blanks also leave top pair
+    // vulnerable to the stronger hand on the same board.
+    const better = [12,14,13].find(r=>r!==high && r>low);
+    const blanks = [7,2,4,3].filter(r=>r!==low).slice(0,2);
+    const rival = [high,better].sort((a,b)=>b-a).map(rank).join('–');
+    traits.push(l('topPairRisk',[high,...blanks].map(rank).join('–'),rival));
+  } else if (suited) traits.push(l('lowerFlush'));
+  else if (!raise || high - low <= 4) traits.push(l('weak'));
+  return traits.join(' ');
 }
 
 // Show both sides of top pair. Use the same board and a lower kicker
