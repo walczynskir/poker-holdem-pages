@@ -5,7 +5,7 @@ import { showdownEquity } from './equity.js?v=0.57.0';
 export { showdownEquity };
 import { suggestedTotal, againstRaise } from './preflop.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.57.0';
+import { lesson } from './lessons.js?v=0.57.2';
 import { copy } from './strings.js?v=0.51.0';
 import { ranks, stakes, tableBlind } from './engine.js?v=0.57.0';
 
@@ -319,37 +319,50 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     if (dealer) reason.push(l('dealer'), l('last'));
     else if (complete) reason.push(l('blindPrice', target - legal.call, legal.call));
     else {
-      if (!example) reason.push(behindText(playersBehind, language, l));
+      if (!example && (!borderline || hand.high === hand.low)) reason.push(behindText(playersBehind, language, l));
       if (move === 'fold' && (hand.high === hand.low || borderline)) reason.push(l('fieldRisk'));
     }
-    if (openingEvidence && !speculative && !(broadway && borderline && openingStyle === 'tight')) {
+    if (openingEvidence && !borderline && !speculative) {
       reason.push('\n' + openingEvidence);
-      if (openingStyle !== 'base' && !borderline) reason.push(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
+      if (openingStyle !== 'base') reason.push(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
     }
     if (short) reason.push(l(raise ? 'shortOpen' : 'shortFold', depth.toLocaleString(language)));
     else if (raise) {
-      if ((!speculative || openingStyle === 'wide') && !ranges.some(r => r.stack === 0)) reason.push(l('openPrize', amount, pot));
+      if (!borderline && !speculative && !ranges.some(r => r.stack === 0)) reason.push(l('openPrize', amount, pot));
       if (depth <= 20) explanation.push(l('compactOpen', depth.toLocaleString(language)));
     } else if (complete) {
       if (move === 'call') reason.push(l('seeFlop', legal.call));
-      if (raiseRisk) reason.push(l('risk'));
-    } else if (!speculative && !dealer && pendingRaise && hand.high !== hand.low) reason.push(l('avoidCall', legal.call));
+      if (raiseRisk && !borderline) reason.push(l('risk'));
+    } else if (!borderline && !speculative && !dealer && pendingRaise && hand.high !== hand.low) reason.push(l('avoidCall', legal.call));
 
     const why = [];
-    if (speculative) {
+    if (borderline) {
+      // Teach the actual choice first. Only the small blind can complete
+      // for less than a full blind, and it faces just one opponent.
+      if (openingEvidence) why.push(openingEvidence);
+      if (complete) {
+        if (raise) why.push(l('edgeBlind', legal.call, amount, pot), handStrength(hand, l) || handRisk(hand, l));
+        else why.push(explainCall(move), l('risk'));
+      } else {
+        if (raise) why.push(l('edgeOpen', amount, pot, legal.call));
+        else if (openingStyle === 'tight') why.push(l('openTight'));
+        const traits = example ? [speculative?.strength || handStrength(hand, l), example.risk]
+          : hand.high === hand.low ? [l('edgePair')]
+          : [raise && handStrength(hand, l), hand.high <= 10 ? l('weak') : handRisk(hand, l)];
+        why.push([behindText(playersBehind, language, l), ...traits].filter(Boolean).join(' '));
+        if (raise && openingStyle !== 'wide' && pendingRaise) why.push(l('edgePressure', amount));
+        if (!raise && pendingRaise) why.push(l(speculative ? 'speculativeEntry' : 'edgeCallRisk', legal.call));
+        if (raise && broadway?.offsuit) reason.push(broadway.offsuit);
+      }
+    } else if (speculative) {
       why.push(behindText(playersBehind, language, l), speculative.strength, speculative.risk);
       if (openingEvidence) why.push(openingEvidence);
       if (!raise && pendingRaise) why.push(l('speculativeEntry', legal.call));
-      if (raise && openingStyle !== 'wide') {
-        why.push(l('openPrize', amount, pot));
-        if (borderline) why.push(l('edgePressure'));
-      }
+      if (raise) why.push(l('openPrize', amount, pot));
     } else if (broadway) {
       why.push(behindText(playersBehind, language, l), handStrength(hand, l));
       if (raise && broadway.offsuit) why.push(broadway.offsuit);
       why.push(broadway.risk);
-      if (!raise && openingEvidence) why.push(openingEvidence);
-      if (raise && borderline && openingStyle !== 'wide') why.push(l('edgePressure'));
     } else if (complete && !raise) why.push(explainCall(move));
     else if (short) why.push(raise ? handStrength(hand, l) : handRisk(hand, l),
       l(raise ? 'shortOpen' : 'shortFold', depth.toLocaleString(language)));
@@ -360,10 +373,7 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
       why.push(handRisk(hand, l), playersBehind > 2 ? behindText(playersBehind, language, l) : l('weakEntry'));
       if (playersBehind > 2) why.push(l('fieldRisk'));
     }
-    if (borderline && openingEvidence && openingStyle !== 'base' && !(speculative && !raise)) {
-      why.push(l(openingStyle === 'wide' ? 'openWide' : 'openTight'));
-    }
-    const hint = result(move, reason.join(' '), why.filter(Boolean).join(' '), raise ? amount : undefined);
+    const hint = result(move, reason.join(' '), why.filter(Boolean).join(borderline ? '\n' : ' '), raise ? amount : undefined);
     if (speculative) hint.speculativeOpen = true;
     if (broadway?.offsuit && raise) hint.compared = true;
     if (openingEvidence) hint.evidence = openingEvidence;

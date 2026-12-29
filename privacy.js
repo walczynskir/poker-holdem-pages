@@ -1,5 +1,5 @@
 import { copy } from './strings.js?v=0.56.0';
-import { lesson } from './lessons.js?v=0.57.0';
+import { lesson } from './lessons.js?v=0.57.2';
 
 const requested = new URLSearchParams(location.search).get('lang');
 const language = Object.hasOwn(copy, requested) ? requested : 'pl';
@@ -11,7 +11,7 @@ document.title = labels.privacy + ' · Texas Hold’em';
 const sections = {
   back: l('returnGame'), title: labels.privacy, device: l('device'), local: l('local'),
   optional: l('optional'),
-  events: [l('preview'), l('where', 'walczynskir.github.io/poker-holdem-pages/', l('accept')), l('events')].join(' '),
+  events: [l('preview'), l('where', 'holdem.games-chest.com/', l('accept')), l('events')].join(' '),
   purpose: l('purpose') + ' ' + l('visits'), policy: l('policy'), revoke: l('revoke', labels.analytics),
 };
 for (const [id, text] of Object.entries(sections)) document.getElementById(id).textContent = text;
