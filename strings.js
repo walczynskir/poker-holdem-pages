@@ -242,15 +242,106 @@ Object.keys(languageNames).forEach((locale, index) => {
   for (const [key, values] of Object.entries(settingsCopy)) copy[locale][key] = values[index];
 });
 
-export const rules = {
-  pl: ['Każdy dostaje dwie zakryte karty. Z kart własnych i wspólnych wybierasz najlepszy układ pięciu kart.', 'Gdy nikt nie postawił, możesz czekać lub obstawić. Przy zakładzie możesz spasować, sprawdzić albo podbić, jeśli pozwalają na to zasady. Przy all-in możesz wygrać tylko z pul, do których wniosłeś wkład.', "Zaczynasz z budżetem 10 000 wirtualnych żetonów. Wybierz kwotę przed zakładami w ciemno. Reszta zostaje w rezerwie. Gdy stracisz żetony przy stole, możesz dokupić je z rezerwy."],
-  en: ['You start with two hole cards. Make your best five-card hand from your hole cards and the community cards.', 'Check or bet when no wager is outstanding. Facing a bet, fold, call or raise when permitted. When all-in you can win only the pots you contributed to.', "Start with 10,000 virtual chips. Choose how much to bring before blinds. The rest stays in reserve for future buy-ins."],
-  de: ['Du erhältst zwei verdeckte Karten. Bilde aus deinen Karten und den Gemeinschaftskarten die beste Hand aus fünf Karten.', 'Ohne Einsatz kannst du schieben oder setzen. Bei einem Einsatz kannst du passen, mitgehen oder erhöhen, sofern erlaubt. All-in kannst du nur Töpfe gewinnen, zu denen du beigetragen hast.', "Du startest mit 10.000 virtuellen Chips. Wähle deinen Einsatz vor den Blinds. Der Rest bleibt für spätere Einkäufe in Reserve."],
-  es: ['Recibes dos cartas privadas. Forma la mejor mano de cinco con tus cartas y las cartas comunitarias.', 'Si nadie ha apostado, puedes pasar o apostar. Frente a una apuesta puedes retirarte, igualar o subir si está permitido. Si vas all-in, solo puedes ganar los botes a los que hayas contribuido.', "Empiezas con 10.000 fichas virtuales. Elige cuánto llevar antes de las ciegas. El resto queda en reserva para futuras entradas."],
-  fr: ['Vous recevez deux cartes privées. Formez la meilleure main de cinq cartes avec vos cartes et les cartes communes.', 'Sans mise, vous pouvez dire parole ou miser. Face à une mise, vous pouvez vous coucher, suivre ou relancer si cela est permis. À tapis, vous ne pouvez gagner que les pots auxquels vous avez contribué.', "Tu commences avec 10 000 jetons virtuels. Choisis le montant avant les blindes. Le reste est gardé en réserve pour les prochaines entrées."],
-  it: ['Ricevi due carte coperte. Forma la migliore mano di cinque carte con le tue carte e quelle comuni.', 'Se nessuno ha puntato puoi fare check o puntare. Di fronte a una puntata puoi passare, chiamare o rilanciare quando è consentito. In all-in puoi vincere soltanto i piatti a cui hai contribuito.', "Inizi con 10.000 fiches virtuali. Scegli quante portarne prima dei bui. Il resto rimane in riserva per i prossimi ingressi."],
-  uk: ['Ви отримуєте дві закриті карти. Складіть найкращу комбінацію з п’яти карт, використовуючи власні та спільні карти.', 'Без ставки можна пропустити хід або поставити. За наявності ставки можна спасувати, зрівняти або підвищити, якщо це дозволено. В ол-іні можна виграти лише банки, до яких ви зробили внесок.', "Початковий бюджет — 10 000 віртуальних фішок. Вибери суму до блайндів. Решта залишиться в резерві для наступних входів."],
-  ar: ['تحصل على بطاقتين مخفيتين. كوّن أفضل مجموعة من خمس بطاقات باستخدام بطاقاتك والبطاقات المشتركة.', 'إذا لم يراهن أحد، يمكنك التمرير أو الرهان. عند مواجهة رهان، يمكنك الانسحاب أو المجاراة أو الزيادة إذا سمحت القواعد. إذا راهنت بكل رقاقاتك، يمكنك الفوز فقط بالأوعية التي ساهمت فيها.', "تبدأ بـ ١٠٬٠٠٠ رقاقة افتراضية. اختر المبلغ قبل الرهانات الإجبارية. يبقى الباقي احتياطيًا للدخول لاحقًا."],
-  hi: ['आपको दो निजी पत्ते मिलते हैं। अपने और साझा पत्तों से पाँच पत्तों का सबसे अच्छा हाथ बनाएँ।', 'कोई दाँव न हो तो चेक करें या दाँव लगाएँ। दाँव का सामना हो तो फोल्ड, कॉल या अनुमति होने पर रेज़ करें। ऑल-इन होने पर केवल वे पॉट जीत सकते हैं जिनमें आपने चिप लगाई हैं।', "शुरुआत में 10,000 आभासी चिप मिलती हैं। ब्लाइंड से पहले रकम चुनें। बाकी चिप अगली खरीद के लिए रिज़र्व में रहेंगी।"],
-  'zh-Hans': ['你会拿到两张底牌。用底牌和公共牌组成最好的五张牌。', '无人下注时可以过牌或下注。面对下注时可以弃牌、跟注，或在规则允许时加注。全下后，只能赢取自己有投入的底池。', "初始资金为 10,000 枚虚拟筹码。选择下盲注前带入的数量，余下的留作以后买入。"],
+// The first tip also appears on the welcome screen.
+export const quickGuide = {
+  pl: {
+    turn: 'Twoje karty są na dole. Gdy Twój portret się podświetli, wybierz ruch po prawej. Przy „Sprawdź” widzisz kwotę dopłaty.',
+    betting: 'Dotknięcie gotowej kwoty od razu zatwierdza zakład. Suwak lub pole kwoty pozwala najpierw sprawdzić koszt. Dotknij sumy, by zagrać, lub ×, by anulować.',
+    table: 'Aby grać dalej przy tym stole, wybierz „Następne rozdanie”. Strzałka obok „Nowy stół” (+) otwiera wybór stawek, liczby graczy i żetonów na start.',
+    hints: 'W swojej turze dotknij żarówki. Porównaj trzy strategie i wybierz jedną, żeby przeczytać uzasadnienie i widzieć jej podpowiedź przy stole.',
+    history: 'Dotknij zegara. Strzałkami przejrzysz ruchy w bieżącym rozdaniu i trzech ostatnich zakończonych rozdaniach.',
+    stats: 'Dotknij gracza, żeby zobaczyć jego wyniki. Strzałki zmieniają gracza, a dotknięcie imienia otwiera listę.',
+    settings: 'Jeśli pasek jest ukryty, dotknij ☰. W ustawieniach zmienisz odstęp między ruchami botów, swoje imię i zdjęcie.',
+    resume: 'Otwórz grę ponownie na tym samym urządzeniu, aby wrócić do zapisanego rozdania.'
+  },
+  en: {
+    turn: 'Your cards are at the bottom. When your portrait lights up, choose a move on the right. Call shows how much you’ll add.',
+    betting: 'Tap a preset to bet immediately. To check the cost first, drag the slider or type an amount. Tap the total to confirm or × to cancel.',
+    table: 'Choose Next hand to stay here. Tap the arrow beside New table (+) to set stakes, players and starting chips.',
+    hints: 'On your turn, tap the bulb to compare three strategies. Pick one to read its reasoning and use its hint at the table.',
+    history: 'Tap the clock and use the arrows to review this hand and the last three completed hands.',
+    stats: 'Tap a player for results. Use the arrows to switch players or tap the name for the full list.',
+    settings: 'If the toolbar is hidden, tap ☰. In Settings you can adjust the time between bot moves and change your name and photo.',
+    resume: 'Reopen the game on the same device to resume your saved hand.'
+  },
+  de: {
+    turn: 'Deine Karten liegen unten. Wenn dein Porträt aufleuchtet, wähle rechts eine Aktion. Die Zahl neben „Mitgehen“ zeigt, wie viel du nachzahlst.',
+    betting: 'Ein Tipp auf einen vorgegebenen Betrag setzt ihn sofort. Mit dem Regler oder per Eingabe kannst du den Einsatz zuerst prüfen. Bestätige mit dem Gesamtbetrag oder brich mit × ab.',
+    table: 'Mit „Nächste Hand“ bleibst du am Tisch. Über den Pfeil neben „Neuer Tisch“ (+) wählst du Blinds, Spielerzahl und Startchips.',
+    hints: 'Tippe auf die Glühbirne, wenn du dran bist. Vergleiche drei Strategien und wähle eine aus, um die Begründung zu lesen und den Tipp am Tisch zu sehen.',
+    history: 'Tippe auf die Uhr. Mit den Pfeilen siehst du die Züge der aktuellen und der letzten drei abgeschlossenen Hände.',
+    stats: 'Tippe auf einen Spieler, um seine Ergebnisse zu sehen. Die Pfeile wechseln den Spieler. Der Name öffnet die Liste.',
+    settings: 'Ist die Leiste ausgeblendet, tippe auf ☰. In den Einstellungen kannst du die Pause zwischen Botzügen, deinen Namen und dein Foto ändern.',
+    resume: 'Öffne das Spiel auf demselben Gerät erneut, um die gespeicherte Hand fortzusetzen.'
+  },
+  es: {
+    turn: 'Tus cartas están abajo. Cuando se ilumine tu retrato, elige una acción a la derecha. La cifra junto a «Igualar» indica cuánto añades.',
+    betting: 'Al tocar una cantidad predefinida, apuestas al instante. Para revisar el coste, mueve el deslizador o escribe el importe. Pulsa el total para confirmar o × para cancelar.',
+    table: '«Siguiente mano» te mantiene en la misma mesa. Toca la flecha junto a «Nueva mesa» (+) para elegir las ciegas, el número de jugadores y las fichas iniciales.',
+    hints: 'En tu turno, toca la bombilla para comparar tres estrategias. Elige una para leer la explicación y ver su sugerencia en la mesa.',
+    history: 'Toca el reloj. Usa las flechas para revisar las jugadas de esta mano y de las tres últimas manos terminadas.',
+    stats: 'Toca a un jugador para ver sus resultados. Cambia de jugador con las flechas o toca el nombre para abrir la lista.',
+    settings: 'Si la barra está oculta, toca ☰. En Ajustes puedes cambiar la pausa entre jugadas de los bots, tu nombre y tu foto.',
+    resume: 'Vuelve a abrir el juego en el mismo dispositivo para continuar la mano guardada.'
+  },
+  fr: {
+    turn: 'Vos cartes sont en bas. Quand votre portrait s’allume, choisissez une action à droite. Le montant à côté de « Suivre » indique ce que vous ajoutez.',
+    betting: 'Un montant prédéfini engage les jetons immédiatement. Pour vérifier le coût, déplacez le curseur ou saisissez un montant. Touchez le total pour confirmer ou × pour annuler.',
+    table: '« Main suivante » vous laisse à cette table. La flèche à côté de « Nouvelle table » (+) permet de choisir les blindes, le nombre de joueurs et les jetons de départ.',
+    hints: 'À votre tour, touchez l’ampoule pour comparer trois stratégies. Sélectionnez-en une pour lire son explication et afficher son conseil à la table.',
+    history: 'Touchez l’horloge. Les flèches permettent de revoir les actions de la main en cours et des trois dernières mains terminées.',
+    stats: 'Touchez un joueur pour voir ses résultats. Changez de joueur avec les flèches ou touchez son nom pour ouvrir la liste.',
+    settings: 'Si la barre est masquée, touchez ☰. Dans les paramètres, modifiez le délai entre les actions des robots, votre nom et votre photo.',
+    resume: 'Rouvrez le jeu sur le même appareil pour reprendre la main enregistrée.'
+  },
+  it: {
+    turn: 'Le tue carte sono in basso. Quando il tuo ritratto si illumina, scegli una mossa a destra. La cifra accanto a «Chiama» indica quanto aggiungi.',
+    betting: 'Se tocchi un importo predefinito, punti subito. Per verificare il costo, sposta il cursore o digita la cifra. Tocca il totale per confermare o × per annullare.',
+    table: 'Con «Mano successiva» resti allo stesso tavolo. Tocca la freccia accanto a «Nuovo tavolo» (+) per scegliere bui, numero di giocatori e fiches iniziali.',
+    hints: 'Al tuo turno, tocca la lampadina per confrontare tre strategie. Scegline una per leggere la spiegazione e vedere il suggerimento al tavolo.',
+    history: 'Tocca l’orologio. Usa le frecce per rivedere le mosse della mano in corso e delle ultime tre mani concluse.',
+    stats: 'Tocca un giocatore per vedere i risultati. Usa le frecce per cambiare giocatore o tocca il nome per aprire la lista.',
+    settings: 'Se la barra è nascosta, tocca ☰. Nelle impostazioni puoi modificare la pausa tra le mosse dei bot, il tuo nome e la tua foto.',
+    resume: 'Riapri il gioco sullo stesso dispositivo per riprendere la mano salvata.'
+  },
+  uk: {
+    turn: 'Ваші карти внизу. Коли ваш портрет підсвітиться, виберіть дію праворуч. Число біля «Зрівняти» показує, скільки фішок ви додасте.',
+    betting: 'Натискання готової суми одразу робить ставку. Щоб спершу перевірити витрати, пересуньте повзунок або введіть суму. Натисніть загальну суму для підтвердження або × для скасування.',
+    table: '«Наступна роздача» залишає вас за цим столом. Стрілка біля «Новий стіл» (+) дає змогу вибрати блайнди, кількість гравців і початкові фішки.',
+    hints: 'Під час свого ходу натисніть лампочку, щоб порівняти три стратегії. Виберіть одну, щоб прочитати пояснення й бачити підказку за столом.',
+    history: 'Натисніть годинник. Стрілками переглядайте ходи в поточній і трьох останніх завершених роздачах.',
+    stats: 'Натисніть на гравця, щоб побачити результати. Стрілки змінюють гравця, а натискання на ім’я відкриває список.',
+    settings: 'Якщо панель приховано, натисніть ☰. У налаштуваннях можна змінити паузу між ходами ботів, своє ім’я та фото.',
+    resume: 'Знову відкрийте гру на тому самому пристрої, щоб продовжити збережену роздачу.'
+  },
+  ar: {
+    turn: 'بطاقاتك في الأسفل. عندما تضيء صورتك، اختر حركة من الأزرار على اليسار. يبيّن الرقم بجانب «مجاراة» عدد الرقائق التي ستضيفها.',
+    betting: 'عند لمس مبلغ جاهز يُنفّذ الرهان فورًا. لمراجعة التكلفة أولًا، حرّك شريط التمرير أو اكتب المبلغ. المس زر المجموع للتأكيد أو × للإلغاء.',
+    table: 'اختر «اليد التالية» للبقاء على الطاولة نفسها. المس السهم بجانب «طاولة جديدة» (+) لاختيار الرهانات الإجبارية وعدد اللاعبين ورقائق البداية.',
+    hints: 'المس المصباح عندما يحين دورك لمقارنة ثلاث استراتيجيات. اختر إحداها لقراءة التفسير وعرض اقتراحها على الطاولة.',
+    history: 'المس الساعة واستخدم السهمين لمراجعة حركات اليد الحالية وآخر ثلاث أيادٍ مكتملة.',
+    stats: 'المس أي لاعب لعرض نتائجه. استخدم السهمين للتنقل بين اللاعبين أو المس الاسم لفتح القائمة.',
+    settings: 'إذا كان شريط الأدوات مخفيًا، فالمس ☰. في الإعدادات يمكنك تعديل وقت الانتظار بين حركات الروبوتات وتغيير اسمك وصورتك.',
+    resume: 'أعد فتح اللعبة على الجهاز نفسه لمتابعة اليد المحفوظة.'
+  },
+  hi: {
+    turn: 'आपके पत्ते नीचे हैं। आपकी तस्वीर चमकने पर दाईं ओर से चाल चुनें। कॉल के पास की संख्या बताती है कि आप कितने चिप और लगाएँगे।',
+    betting: 'तय रकम छूते ही दाँव लग जाता है। पहले लागत देखने के लिए स्लाइडर खिसकाएँ या रकम लिखें। पुष्टि के लिए कुल रकम वाला बटन दबाएँ या रद्द करने के लिए × दबाएँ।',
+    table: 'इसी मेज़ पर खेलने के लिए “अगला हाथ” चुनें। ब्लाइंड, खिलाड़ियों की संख्या और शुरुआती चिप चुनने के लिए “नई मेज़” (+) के पास का तीर दबाएँ।',
+    hints: 'अपनी बारी पर बल्ब छूकर तीन रणनीतियों की तुलना करें। वजह पढ़ने और मेज़ पर सुझाव देखने के लिए एक रणनीति चुनें।',
+    history: 'घड़ी छुएँ। तीरों से इस हाथ और पिछले तीन पूरे हुए हाथों की चालें देखें।',
+    stats: 'किसी खिलाड़ी के नतीजे देखने के लिए उसे छुएँ। तीरों से खिलाड़ी बदलें या सूची खोलने के लिए नाम छुएँ।',
+    settings: 'टूलबार छिपा हो तो ☰ छुएँ। सेटिंग्स में बॉट की चालों के बीच का समय, अपना नाम और तस्वीर बदलें।',
+    resume: 'सहेजा हुआ हाथ जारी रखने के लिए उसी डिवाइस पर गेम फिर से खोलें।'
+  },
+  'zh-Hans': {
+    turn: '你的牌在下方。头像亮起时，在右侧选择操作。“跟注”旁的数字是你还需投入的筹码数。',
+    betting: '点按预设金额会立即下注。想先查看需要投入多少筹码，可拖动滑块或输入金额。点按显示总额的按钮确认，或点按 × 取消。',
+    table: '选择“下一手”可留在当前牌桌。点按“新牌桌”（+）旁的箭头可设置盲注、玩家人数和起始筹码。',
+    hints: '轮到你时，点按灯泡比较三种策略。选择一种策略，查看理由并在牌桌上显示其建议。',
+    history: '点按时钟，用箭头查看当前这手牌和最近三手已结束牌局的操作。',
+    stats: '点按任意玩家查看成绩。用箭头切换玩家，或点按名字打开列表。',
+    settings: '如果工具栏已隐藏，点按 ☰。你可以在设置中调整电脑玩家的行动间隔，更改自己的名字和照片。',
+    resume: '在同一设备上重新打开游戏，即可继续已保存的牌局。'
+  }
 };

@@ -347,6 +347,16 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
 .guide-heading,.guide-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .guide-nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .guide-nav button[aria-current]{border-color:var(--accent);color:var(--accent)}
+#help { --gc-dialog-window-width:860px }
+#help-topics {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));
+  column-gap:1.5em;
+}
+#help h3 { margin:0 0 .2em; color:var(--gc-dialog-button-accent) }
+#help h3 svg {
+  display:inline-block; width:1.15em; height:1.15em; margin-inline-end:.35em;
+  vertical-align:-.2em; fill:none; stroke:currentColor; stroke-width:2;
+}
 #strategy-guide h3{margin:.95em 0 .4em;scroll-margin-block:12px}
 #strategy-guide p{margin:.65em 0}
 .guide-terms dt{font-weight:700}

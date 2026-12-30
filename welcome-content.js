@@ -1,8 +1,12 @@
-import { copy, rules } from './strings.js?v=0.70.0';
+import { copy, quickGuide } from './strings.js?v=0.70.1';
 
 GamesChestWelcome.mount({
   game: 'poker',
   destination: document.querySelector('#avatar-settings .settings-body'),
-  getTitle: language => (copy[language] ?? copy.en).help,
-  getContent: language => (rules[language] ?? rules.en)[0],
+  getContent(language) {
+    const turn = (quickGuide[language] ?? quickGuide.en).turn;
+    return document.getElementById('table-stage').hidden
+      ? (copy[language] ?? copy.en).landscapePrompt + ' ' + turn
+      : turn;
+  },
 });

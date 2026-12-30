@@ -7,7 +7,7 @@ import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.38.0-8b713c00dcc4';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.38.0-8b713c00dcc4';
 import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.38.0-8b713c00dcc4';
-import { copy, languageNames, rules } from './strings.js?v=0.70.0';
+import { copy, languageNames, quickGuide } from './strings.js?v=0.70.1';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.38.0-8b713c00dcc4';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.38.0-8b713c00dcc4';
 import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.69.0';
@@ -15,8 +15,8 @@ import { betScale, betSizes } from './bet-sizes.js?v=0.69.0';
 import { chooseMove } from './bot.js?v=0.69.0';
 import { lesson as message } from './lessons.js?v=0.69.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.69.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.70.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.70.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.70.1';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.70.1';
 
 import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.69.0';
 
@@ -1396,6 +1396,7 @@ const guide = $('strategy-guide');
 page.append(guide);
 guide.querySelector('.guide-heading').remove();
 function focusGuideOpener() {
+  if ($('help').open) return $('help-guide').focus({preventScroll:true});
   const opener = tableStage.hidden ? 'portrait-guide' : fullscreen && !$('coach-dialog').open ? 'coach-open' : 'guide-button';
   $(opener).focus({ preventScroll: true });
 }
@@ -1425,14 +1426,21 @@ function openGuide() {
   guide.querySelector('article:not([hidden]) h3').focus();
 }
 
-$('guide-button').onclick = $('portrait-guide').onclick = openGuide;
+$('help-guide').onclick = $('guide-button').onclick = $('portrait-guide').onclick = openGuide;
 guide.onclose = () => render();
 guide.querySelector('.guide-nav').onclick = event => {
   const button = event.target.closest('[data-guide]');
   if (button) showLesson(Number(button.dataset.guide), true);
 };
 $('guide-prev').onclick = () => showLesson(lesson - 1, true);
-$('guide-next').onclick = () => lesson === lastLesson ? guide.close() : showLesson(lesson + 1, true);
+$('guide-next').onclick = () => {
+  if (lesson !== lastLesson) return showLesson(lesson + 1, true);
+  guide.close();
+  if ($('help').open) $('help').close();
+};
+for (const [heading,control] of [['help-hints','coach-open'],['help-history','history-open'],['help-bet','raise-open']]) {
+  $(heading).prepend($(control).querySelector('svg').cloneNode(true));
+}
 const refreshHelp = GamesChestHelpDialog.mount($('help'), {
   opener: $('help-button'), beforeOpen: () => clearTimeout(timer),
   restoreFocus: () => GamesChestToolbar.focus($('help-button')),
@@ -1890,6 +1898,7 @@ function updateTableVisibility() {
   const wasHidden = tableStage.hidden;
   tableStage.hidden = portrait.matches && !fullscreen;
   $('portrait-prompt').hidden = !tableStage.hidden;
+  $('help-phone').hidden = !tableStage.hidden;
   if (tableStage.hidden) clearTimeout(timer);
   else if (wasHidden && (pendingDeal || game.turn > 0 || handTransition)) render();
 }
@@ -2031,7 +2040,9 @@ function refreshInterface() {
   $('fullscreen-label').textContent = t(fullscreen ? 'leave' : 'fullscreen');
   refreshNewTable({ label: t('newTable'), optionsLabel: t('tableOptions'), confirmStart: confirmNewTable() });
   refreshHelp({ heading: t('help'), closeLabel: t('close') });
-  $('help-rules').replaceChildren(...rules[language].map(text => make('p', '', text)));
+  for (const tip of $('help').querySelectorAll('[data-tip]')) {
+    tip.textContent = quickGuide[language][tip.dataset.tip];
+  }
   renderPaceSlider();
   renderBetLayout();
   settingsUI.render(language);
@@ -2055,7 +2066,7 @@ $('contrast').addEventListener('click', () => {
 refreshInterface();
 save();
 render();
-import('./welcome-content.js?v=0.70.0').then(promptForAnalytics).finally(() => {
+import('./welcome-content.js?v=0.70.1').then(promptForAnalytics).finally(() => {
   welcomeReady = true;
   if (pendingDeal) render();
 });
