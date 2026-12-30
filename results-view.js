@@ -1,5 +1,5 @@
-import { bankroll } from './room.js?v=0.65.0';
-import { moves, points, recordsFor } from './results.js?v=0.65.0';
+import { bankroll } from './room.js?v=0.66.0';
+import { bettingRounds, moves, points, recordsFor } from './results.js?v=0.66.0';
 import { bestHand } from './hand-rank.js?v=0.65.0';
 
 function svgNode(tag, attrs) {
@@ -100,6 +100,33 @@ function personalRecords(series, id, ui) {
   block.append(records);
   if (partial) block.append(make('small','',t('partialRecords')));
   return block;
+}
+
+function foldRates(series, {make,t,number}) {
+  const {rounds} = series;
+  const table = make('table','result-folds');
+  table.append(make('caption','',t('foldRates')));
+  const body = table.createTBody();
+  for (const [i,street] of bettingRounds.entries()) {
+    const played = rounds?.played[i] ?? 0;
+    const folds = rounds?.folds[i] ?? 0;
+    const row = body.insertRow();
+    const label = make('th','',t(street));
+    label.scope = 'row';
+    row.append(label);
+    const counts = make('bdi','',number(folds)+' / '+number(played));
+    counts.dir = 'ltr';
+    row.insertCell().append(counts);
+    const rate = played ? number(Math.round(1000*folds/played)/10)+'%' : '—';
+    row.insertCell().append(make('bdi','',rate));
+  }
+  const note = make('small','',t('foldRatesNote'));
+  if (!rounds || rounds.hands < series.hands) {
+    const coverage = make('bdi','',number(rounds?.hands ?? 0)+' / '+number(series.hands));
+    coverage.dir = 'ltr';
+    note.append(' ',t('foldCoverage')+' ',coverage);
+  }
+  return [table,note];
 }
 
 export function mountResults(dialog, ui) {
@@ -213,7 +240,7 @@ export function mountResults(dialog, ui) {
       row(t('decisions'),decisions);
       moves.forEach((move,i)=>row(t(move),series.counts[i],true));
       row('All-in',series.allIn);
-      actions.append(make('small','',t('allInNote')));
+      actions.append(make('small','',t('allInNote')),...foldRates(series,ui));
       panel.append(actions,make('div','result-note',t('resultsNote')));
     }
     const person=id=>({id,name:playerName(id)});

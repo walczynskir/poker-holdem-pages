@@ -1,16 +1,16 @@
-import { analysePostflop } from './postflop.js?v=0.65.0';
-import { explainPostflop } from './postflop-lesson.js?v=0.65.1';
-import { openingHand, handShape } from './opening-ranges.js?v=0.65.0';
+import { analysePostflop } from './postflop.js?v=0.66.0';
+import { explainPostflop } from './postflop-lesson.js?v=0.66.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.66.0';
 export { openingHand };
-import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.65.0';
-import { explainPlan } from './preflop-plan.js?v=0.65.0';
-import { showdownEquity } from './equity.js?v=0.65.0';
+import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.66.0';
+import { explainPlan } from './preflop-plan.js?v=0.66.0';
+import { showdownEquity } from './equity.js?v=0.66.0';
 export { showdownEquity };
-import { suggestedTotal, againstRaise } from './preflop.js?v=0.65.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.66.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { lesson } from './lessons.js?v=0.64.0';
-import { copy } from './strings.js?v=0.65.1';
-import { ranks, stakes, tableBlind } from './engine.js?v=0.65.0';
+import { copy } from './strings.js?v=0.66.0';
+import { ranks, stakes, tableBlind } from './engine.js?v=0.66.0';
 
 // A full buy-in is 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {

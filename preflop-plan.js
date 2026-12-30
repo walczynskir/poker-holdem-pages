@@ -1,6 +1,6 @@
-import { suits } from './engine.js?v=0.65.0';
-import { handShape } from './opening-ranges.js?v=0.65.0';
-import { rank, handLesson } from './preflop-lesson.js?v=0.65.0';
+import { suits } from './engine.js?v=0.66.0';
+import { handShape } from './opening-ranges.js?v=0.66.0';
+import { rank, handLesson } from './preflop-lesson.js?v=0.66.0';
 
 // Build a hypothetical flop only from the two visible cards. The four ranks
 // must have two open ends and the blank must not complete either draw.

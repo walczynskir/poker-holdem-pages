@@ -1001,6 +1001,12 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
 .result-count :is(strong,bdi) { text-align:end }
 .result-count:nth-child(2) { border-block:1px solid var(--edge); margin-block:.2em }
 .result-count:last-of-type { border-block-start:1px solid var(--edge); margin-block-start:.2em }
+.result-folds { width:100%; margin-block:.85em .3em; border-collapse:collapse }
+.result-folds caption { text-align:start; font-weight:bold; padding-block-end:.3em }
+.result-folds :is(th,td) { padding:.22em 0; border-block-start:1px solid var(--edge) }
+.result-folds th { text-align:start; font-weight:normal }
+.result-folds td { text-align:end; padding-inline-start:.35em }
+.result-folds td:last-child { font-weight:bold }
 .result-note { grid-column:1/-1; border-block-start:1px solid var(--edge); padding-block-start:.6em }
 #progress-results,.player-results { margin-block-start:.65em }
 @container (min-width:500px) {

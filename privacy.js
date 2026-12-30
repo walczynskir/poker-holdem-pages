@@ -1,4 +1,4 @@
-import { copy } from './strings.js?v=0.65.1';
+import { copy } from './strings.js?v=0.66.0';
 import { lesson } from './lessons.js?v=0.64.0';
 
 const requested = new URLSearchParams(location.search).get('lang');

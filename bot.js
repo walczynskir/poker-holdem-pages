@@ -1,12 +1,12 @@
-import { evaluateRaise } from './preflop.js?v=0.65.0';
-import { showdownEquity } from './equity.js?v=0.65.0';
-import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.65.0';
+import { evaluateRaise } from './preflop.js?v=0.66.0';
+import { showdownEquity } from './equity.js?v=0.66.0';
+import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.66.0';
 import { blindPlan } from './blind-defence.js?v=0.55.0';
 import { readOpener } from './preflop-reads.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { tableBlind } from './engine.js?v=0.65.0';
+import { tableBlind } from './engine.js?v=0.66.0';
 
-import { analysePostflop, postflopPlan } from './postflop.js?v=0.65.0';
+import { analysePostflop, postflopPlan } from './postflop.js?v=0.66.0';
 
 // Round the street total only after the bot has decided to bet or raise.
 // Keep deliberate minimums, all-ins and already clean blind multiples exact.

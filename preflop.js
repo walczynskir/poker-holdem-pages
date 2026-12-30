@@ -1,8 +1,8 @@
-import { handShape } from './opening-ranges.js?v=0.65.0';
+import { handShape } from './opening-ranges.js?v=0.66.0';
 export { handShape };
 import { blindDefence } from './blind-defence.js?v=0.55.0';
-import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.65.0';
-import { tableBlind } from './engine.js?v=0.65.0';
+import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.66.0';
+import { tableBlind } from './engine.js?v=0.66.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.57.0';
 

@@ -3,6 +3,7 @@ import { bestFive, bestHand, compare } from './hand-rank.js?v=0.65.0';
 // One series per persistent player. Only the current hand needs seat numbers.
 // Keep totals exact and cap the number of evenly spaced graph samples.
 export const moves = ['fold','check','call','bet','raise'];
+export const bettingRounds = ['preflop','flop','turn','river'];
 export const sampleLimit = 256;
 export function beginResults(game, previous) {
   game.results = previous ?? {
@@ -28,6 +29,31 @@ export function recordMove(game, seat) {
 
 function emptySeries(name) {
   return {name,hands:0,profit:0,gains:0,losses:0,counts:[0,0,0,0,0],allIn:0,step:1,samples:[]};
+}
+
+function emptyRounds() {
+  return {hands:0,played:[0,0,0,0],folds:[0,0,0,0]};
+}
+
+// Count each hand once per round, even when a check or raise precedes a fold.
+// Forced posts and a board dealt after an all-in are not decisions.
+function countRounds(stats, seat, actions) {
+  if (!actions) return;
+  stats.hands++;
+  const seen = new Set();
+  for (const move of actions) {
+    if (move.seat!==seat || !moves.includes(move.type)) continue;
+    const round = bettingRounds.indexOf(move.street ?? 'preflop');
+    if (round<0) continue;
+    if (!seen.has(round)) stats.played[round]++;
+    seen.add(round);
+    if (move.type==='fold') stats.folds[round]++;
+  }
+}
+
+function handActions(game) {
+  if (game.partialHistory || !game.preflopActions || (game.board.length && !game.postflopActions)) return null;
+  return game.preflopActions.concat(game.postflopActions ?? []);
 }
 
 // Older backups have cumulative profit only. Never count the combined
@@ -68,9 +94,12 @@ export function restoreRecords(game) {
   const series = game.results?.players;
   if (!series) return;
   const old = new Set(Object.keys(series).filter(id=>!series[id].records));
-  if (!old.size) return;
+  const missingRounds = new Set(Object.keys(series).filter(id=>!series[id].rounds));
+  if (!old.size && !missingRounds.size) return;
   for (const id of old) series[id].records = recordsFor(series[id]);
+  for (const id of missingRounds) series[id].rounds = emptyRounds();
   if (game.street==='done') game.players.forEach((p,seat)=>{
+    if (missingRounds.has(String(p.id))) countRounds(series[p.id].rounds,seat,handActions(game));
     if (!old.has(String(p.id))) return;
     const records = series[p.id].records;
     const paid = game.payouts.reduce((sum,a)=>sum+(a.seat===seat?a.amount:0),0);
@@ -89,8 +118,12 @@ export function restoreRecords(game) {
     for (const a of hand.awards) net[a.seat] += a.amount;
     hand.players.forEach(({name,cards},seat)=>{
       const matches = seat ? bots.filter(m=>m.name===name) : [{id:0}];
-      if (matches.length!==1 || !old.has(String(matches[0].id))) return;
-      const {records,gains} = series[matches[0].id];
+      if (matches.length!==1) return;
+      const id = String(matches[0].id);
+      if (missingRounds.has(id) && series[id].rounds.hands < series[id].hands)
+        countRounds(series[id].rounds,seat,hand.moves);
+      if (!old.has(id)) return;
+      const {records,gains} = series[id];
       if (natural(net[seat]) && net[seat]<=gains) records.win = Math.max(records.win,net[seat]);
       const fold = hand.moves.find(m=>m.seat===seat && m.type==='fold');
       if (!fold || !seat) rememberHand(records,cards,fold ? boardAtFold(hand.board,fold.street) : hand.board);
@@ -100,6 +133,7 @@ export function restoreRecords(game) {
 
 export function finishResults(game, stacks) {
   if (!game.tracking) return;
+  const actions = handActions(game);
   for (const [seat,p] of game.players.entries()) {
     const {start,counts,allIn} = game.tracking[seat];
     const net = (stacks?.[seat] ?? p.stack) - start;
@@ -108,6 +142,7 @@ export function finishResults(game, stacks) {
     const records = series.records ??= recordsFor(series);
     records.win = Math.max(records.win,net);
     rememberVisible(game,seat,records);
+    countRounds(series.rounds ??= emptyRounds(),seat,actions);
     series.hands++;
     series.gains += Math.max(0,net);
     series.losses += Math.max(0,-net);
@@ -136,6 +171,19 @@ const exact = (obj,keys)=>obj && typeof obj==='object' && !Array.isArray(obj) &&
   Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k));
 function validSeries(s) {
   const keys = Object.keys(emptySeries(''));
+  if (s && Object.hasOwn(s,'rounds')) {
+    keys.push('rounds');
+    const r = s.rounds;
+    const vector = a=>Array.isArray(a) && a.length===bettingRounds.length && a.every(natural);
+    if (!exact(r,['hands','played','folds']) || !natural(r.hands) || r.hands>s.hands ||
+        !vector(r.played) || !vector(r.folds) || !Array.isArray(s.counts)) return false;
+    let remaining = r.hands;
+    for (const [i,n] of r.played.entries()) {
+      if (n>remaining || r.folds[i]>n) return false;
+      remaining -= r.folds[i];
+    }
+    if (r.hands-remaining>s.counts[0]) return false;
+  }
   if (s && Object.hasOwn(s,'records')) {
     keys.push('records');
     const r = s.records;
