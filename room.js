@@ -1,6 +1,6 @@
-import { assignPersonality, assignSkill, learner, reactToResult } from './personality.js?v=0.73.0';
+import { assignPersonality, assignSkill, learner, reactToResult, updateSkill } from './personality.js?v=0.74.0';
 import { beginResults, finishResults } from './results.js?v=0.66.0';
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.73.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.74.0';
 
 export const initialBank = 10000;
 export const minBuyIn = blind => 20 * blind;
@@ -297,6 +297,7 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode
       m.reads = p.reads;
       if (old.street==='done') {
         m.hands++;
+        updateSkill(m);
         m.session.age++;
       }
       const payout = old.payouts.filter(a=>a.seat===i).reduce((sum,a)=>sum+a.amount,0);

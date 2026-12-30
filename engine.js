@@ -161,7 +161,7 @@ export function botView(game) {
     ...(deepHeadsUp(game) && game.turn===game.dealer ? {headsUpButton:true} : {}),
     ...(observer?.personality ? {personality:observer.personality, preference:observer.preference,
       swing:observer.session?.swing ?? 0,
-      ...(observer.skill && {skill:observer.skill,temper:observer.temper,
+      ...(observer.skill && {skill:observer.skill,skillProgress:observer.skillProgress,temper:observer.temper,
         bankroll:observer.reserve+game.players[game.turn].stack+game.players[game.turn].total})} : {}),
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
     cards: game.players[game.turn].cards.slice(), board: game.board.slice(),

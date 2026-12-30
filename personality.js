@@ -19,8 +19,32 @@ const skills = [
   'recreational','regular','advanced','expert','regular','recreational',
   'advanced','expert','regular','advanced','expert','expert','recreational','advanced'
 ];
+const levels = ['beginner','recreational','regular','advanced','expert'];
+// Each successive step takes twice as many completed hands.
+const thresholds = [0,1,3,7,15];
+
 export function assignSkill(member,index) {
   member.skill ??= skills[index];
+  if (member.learning) return;
+  // Use the shuffled identity so neither migration nor development
+  // consumes a draw from the deal or changes a player's temperament.
+  const {id,face,skill}=member;
+  const pace=[60,100,160][(Math.floor(face/3)+id)%3];
+  const potential=(37*face+17*id)%100;
+  const cap=potential<15 ? 0 : potential<50 ? 1 : potential<65 ? 2 : potential<80 ? 3 : 4;
+  member.learning={start:skill,pace,ceiling:levels[Math.max(levels.indexOf(skill),cap)]};
+  updateSkill(member);
+}
+
+// Recompute from the lifetime counter, including hands from older saves.
+// Neither moving tables nor restoring the same hand can grant extra credit.
+export function updateSkill(member) {
+  const {start,pace,ceiling}=member.learning;
+  const units=thresholds[levels.indexOf(start)]+member.hands/pace;
+  const level=Math.min(levels.indexOf(ceiling),thresholds.findLastIndex(t=>t<=units));
+  member.skill=levels[level];
+  member.skillProgress=member.skill===ceiling ? 0 :
+    (units-thresholds[level])/(thresholds[level+1]-thresholds[level]);
 }
 
 export const learner = skill => skill==='beginner' || skill==='recreational';
@@ -60,7 +84,7 @@ export function approach(view) {
   const mood = Math.sign(view.swing || 0);
   // Measure exposure in full buy-ins at this stake, including chips
   // already posted. Only the acting player knows their own reserve.
-  const {skill,bankroll,temper,bigBlind}=view;
+  const {skill,skillProgress=0,bankroll,temper,bigBlind}=view;
   const buyIns=bankroll/(100*bigBlind);
   const inexperienced=learner(skill);
   const chasing=inexperienced && temper==='impulsive' && buyIns<2;
@@ -69,9 +93,13 @@ export function approach(view) {
   const adjustment=skill && Number.isFinite(buyIns) ?
     (comfort+(table-.35)*.27)*(inexperienced ? 1 : skill==='expert' ? .2 : .5) : 0;
   const risk=Math.max(.04,Math.min(1,base.risk+.18*mood+adjustment));
-  const mistakes=skill==='beginner' ? 1 : skill==='recreational' ? .56 : 0;
+  // Interpolate toward the next level. Capped players keep their habits.
+  const mistakes=skill==='beginner' ? 1-.44*skillProgress :
+    skill==='recreational' ? .56*(1-skillProgress) : 0;
+  const samples=skill==='expert' ? 512 : skill==='advanced' ? Math.floor(256*(1+skillProgress)) :
+    skill==='regular' ? Math.floor(128*(1+skillProgress)) : 128;
   const gamble=mistakes*table*risk*(1+adjustment);
-  return {...base, skill, risk, gamble, mistakes, range:Math.min(2,Math.max(-1,base.range+mood)),
+  return {...base, skill, samples, risk, gamble, mistakes, range:Math.min(2,Math.max(-1,base.range+mood)),
     aggression:Math.sign(base.aggression+mood),
     call:Math.min(1,Math.max(0,base.call+.18*mood+adjustment*.5)), defend:base.defend+.12*mood};
 }

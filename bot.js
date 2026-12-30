@@ -1,16 +1,16 @@
-import { recreationalMove } from './recreational.js?v=0.73.0';
-import { preflopSize, callsOff } from './commitment.js?v=0.73.0';
-import { approach, attraction } from './personality.js?v=0.73.0';
-import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.73.0';
-import { evaluateRaise } from './preflop.js?v=0.73.0';
-import { showdownEquity } from './equity.js?v=0.73.0';
-import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.73.0';
+import { recreationalMove } from './recreational.js?v=0.74.0';
+import { preflopSize, callsOff } from './commitment.js?v=0.74.0';
+import { approach, attraction } from './personality.js?v=0.74.0';
+import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.74.0';
+import { evaluateRaise } from './preflop.js?v=0.74.0';
+import { showdownEquity } from './equity.js?v=0.74.0';
+import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.74.0';
 import { blindPlan } from './blind-defence.js?v=0.73.0';
 import { readOpener } from './preflop-reads.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.73.0';
-import { tableBlind } from './engine.js?v=0.73.0';
+import { tableBlind } from './engine.js?v=0.74.0';
 
-import { analysePostflop, postflopPlan } from './postflop.js?v=0.73.0';
+import { analysePostflop, postflopPlan } from './postflop.js?v=0.74.0';
 
 // Round the street total only after the bot has decided to bet or raise.
 // Keep deliberate minimums, all-ins and already clean blind multiples exact.
@@ -31,7 +31,7 @@ function raiseTo(view, amount, random) {
 
 function postflop(view, aggression, random, profile) {
   const state = view.response ? {...view.response,cards:view.cards} : view;
-  const analysis = analysePostflop(state,profile?.skill==='expert' ? 512 : profile?.skill==='advanced' ? 256 : 128,'exploit');
+  const analysis = analysePostflop(state,profile?.samples ?? 128,'exploit');
   const plan = postflopPlan(analysis,'exploit',{...profile,aggression,random});
   const exception=recreationalMove(state,profile,random,[plan.move],analysis);
   if (exception) return exception;
