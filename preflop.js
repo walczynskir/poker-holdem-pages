@@ -1,3 +1,4 @@
+import { preflopSize } from './commitment.js?v=0.72.0';
 import { handShape } from './opening-ranges.js?v=0.71.0';
 export { handShape };
 import { blindDefence } from './blind-defence.js?v=0.55.0';
@@ -377,6 +378,11 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   const { legal, pot, target, playersBehind, opponents } = view;
   const { choice, spot, hand, estimate, equity, comparison } = evaluateRaise(view, strategy, simulate);
   const { opener, short, level, behind, read, modeled, pending, blind, invested, callers, allIn } = spot;
+  if (choice.move==='raise' && !choice.bluff && !choice.defence?.light) {
+    choice.amount = preflopSize(view,strategy,choice.amount);
+  } else if (choice.move==='call' && !read?.tight && preflopSize(view,strategy)) {
+    Object.assign(choice,{move:'raise',amount:legal.max,multiple:3});
+  }
   let why = explainResponse(view, spot, hand, choice, estimate, l);
   const { move, amount, multiple, cheaper, bluff, kind, shallow, pressure, defence } = choice;
   const raising = move === 'raise';
@@ -550,7 +556,7 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   const closing = level === 1 && !short && !allIn && opponents === 1 && !pending;
   const lesson = { context: context.join(' '), position: position.join(' ') };
   if(choice.futureLoss) why=l('avLoss',legal.call);
-  return { why, compared, ...(comparison && {comparison}), threeBetLesson, bluff, ...(defence ? { defence } : {}), ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
+  return { why, compared, ...(comparison && (!raising || comparison.rows.at(-1).amount===amount) && {comparison}), threeBetLesson, bluff, ...(defence ? { defence } : {}), ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
     metricsTitle: l(raising ? 'isoMath' : 'callPrice'),
     ...(closing ? { facingOpen: lesson } : { raised: lesson }) };
 }

@@ -1,6 +1,7 @@
-import { approach, attraction } from './personality.js?v=0.71.0';
+import { preflopSize, callsOff } from './commitment.js?v=0.72.0';
+import { approach, attraction } from './personality.js?v=0.72.0';
 import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.71.0';
-import { evaluateRaise } from './preflop.js?v=0.71.0';
+import { evaluateRaise } from './preflop.js?v=0.72.0';
 import { showdownEquity } from './equity.js?v=0.71.0';
 import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.71.0';
 import { blindPlan } from './blind-defence.js?v=0.55.0';
@@ -8,7 +9,7 @@ import { readOpener } from './preflop-reads.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { tableBlind } from './engine.js?v=0.71.0';
 
-import { analysePostflop, postflopPlan } from './postflop.js?v=0.71.0';
+import { analysePostflop, postflopPlan } from './postflop.js?v=0.72.0';
 
 // Round the street total only after the bot has decided to bet or raise.
 // Keep deliberate minimums, all-ins and already clean blind multiples exact.
@@ -30,7 +31,9 @@ function raiseTo(view, amount, random) {
 function postflop(view, aggression, random, profile) {
   const state = view.response ? {...view.response,cards:view.cards} : view;
   const analysis = analysePostflop(state,128);
-  const plan = postflopPlan(analysis,'exploit',{aggression,random,range:profile?.range});
+  const plan = postflopPlan(analysis,'exploit',{...profile,aggression,random});
+  if (plan.move==='fold' && callsOff(state,profile,random,analysis)) return ['call'];
+  if (plan.commitment) return ['raise',plan.amount];
   return plan.amount ? raiseTo(view,plan.amount,random) : [plan.move==='fold' ? 'fold' : 'call'];
 }
 
@@ -106,8 +109,13 @@ export function chooseMove(view, random = Math.random) {
   if (board.length) return postflop(view, aggression, random, profile);
 
   const move=preflopMove(view,random,aggressive,aggression,profile);
-  if (!view.response || move[0]==='fold') return move;
+  if (!view.response) return move;
   const state={...view.response,cards};
+  if (move[0]==='fold') return callsOff(state,profile,random) ? ['call'] : move;
+  if (move[0]==='raise' || view.preflopStage==='open' && legal.raise) {
+    const total = preflopSize(state,'exploit',move[1],profile && {...profile,random});
+    if (total!==move[1]) return ['raise',total];
+  }
   if (move[0]==='raise') {
     const comparison=actionValues(state,'exploit',move[1],128);
     if (losesToPassive(state,comparison)) {

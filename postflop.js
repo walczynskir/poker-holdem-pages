@@ -1,3 +1,4 @@
+import { postflopCommit } from './commitment.js?v=0.72.0';
 import { actionValues, suggestedTotal, losesToPassive } from './action-values.js?v=0.71.0';
 import { bestHand, compare } from './engine.js?v=0.71.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
@@ -109,12 +110,14 @@ export function analysePostflop(view, samples=1024) {
 // The simulation estimates showdown shares. Neither share alone decides
 // whether growing the pot is better than continuing at the current price.
 export function postflopPlan(a, mode='gto', bot) {
-  const plan=streetPlan(a,mode,bot);
+  let plan=streetPlan(a,mode,bot);
   const {view}=a;
   if(view.heroTotal==null) return plan;
+  plan=postflopCommit(a,plan,mode,bot) ?? plan;
+  if (plan.comparison) return plan;
   // Rank all legal actions against the same hidden hands. Keep strategic
   // judgements about later betting unless this is a final call.
-  const amount=plan.amount ? suggestedTotal(view,plan.amount) : undefined;
+  const amount=plan.commitment?.total ?? (plan.amount ? suggestedTotal(view,plan.amount) : undefined);
   const comparison=actionValues(view,mode,amount,bot ? 128 : 3072);
   const call=comparison.rows.find(r=>r.move==='call');
   if(amount && losesToPassive(view,comparison)) {

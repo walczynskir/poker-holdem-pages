@@ -1,9 +1,9 @@
-import { postflopPlan } from './postflop.js?v=0.71.0';
-import { suggestedTotal } from './preflop.js?v=0.71.0';
+import { postflopPlan } from './postflop.js?v=0.72.0';
+import { suggestedTotal } from './preflop.js?v=0.72.0';
 import { ranks, suits } from './engine.js?v=0.71.0';
 import { sevenScore } from './seven-score.js?v=0.62.0';
 import { copy } from './strings.js?v=0.70.1';
-import { lesson } from './lessons.js?v=0.69.0';
+import { lesson } from './lessons.js?v=0.72.0';
 
 const pct = n=>Math.round(100*n)+'%';
 const rank = n=>ranks[n-2].replace('T','10');
@@ -39,8 +39,8 @@ function examples({view,paired,score}) {
 export function explainPostflop(a,mode,language) {
   const {view,score,hand,exposed,paired,price,equity,called,outs,suited,suit,read,count,closing}=a;
   const {legal,pot,board}=view;
-  const {move,amount:raw,reason:purpose,comparison}=postflopPlan(a,mode);
-  const amount=raw ? suggestedTotal(view,raw) : undefined;
+  const {move,amount:raw,reason:purpose,comparison,commitment}=postflopPlan(a,mode);
+  const amount=commitment?.total ?? (raw ? suggestedTotal(view,raw) : undefined);
   const t=copy[language];
   const l=(key,...args)=>lesson(language,key,...args);
   const action=move==='raise' ? l('raiseTo',amount) : move==='bet' ? t.bet+' '+amount
@@ -50,6 +50,12 @@ export function explainPostflop(a,mode,language) {
   const facing=!!legal.call;
   const {worse,better}=examples(a);
   const why=[];
+  if (commitment) {
+    const {afterCall,behind,spr}=commitment;
+    why.push(l(facing ? 'sprRaise' : 'sprBet',afterCall,behind,
+      spr.toLocaleString(language,{maximumFractionDigits:2})));
+    if (amount===legal.max) why.push(l('lastChips',amount-view.heroBet));
+  }
   const draw=outs>0 && !hand.strong && (!hand.top || purpose==='semi');
   if (exposed) why.push(l('pfPair',rank(score[1]),rank(score[2]),rank(paired)));
   if (purpose==='board') why.push(l('pfBoard'));
@@ -69,7 +75,7 @@ export function explainPostflop(a,mode,language) {
   if(!hand.shared && !amount && worse && hand.bet) example.push(l('pfBeat',worse));
   if(!hand.shared && !exposed && better && !amount && !draw) example.push(l('pfLose',better));
   const next=[];
-  if(future && move!=='fold' && amount!==legal.max) {
+  if(future && !commitment && move!=='fold' && amount!==legal.max) {
     next.push(l(view.inPosition ? 'pfPosition' : 'pfFirst'));
     if(suited===2 && !a.flush && score[0]<6) next.push(l('pfSuit',suits[suit]));
     else if(view.pendingRaise && !amount) next.push(l('risk'));
@@ -81,7 +87,7 @@ export function explainPostflop(a,mode,language) {
   const stay=comparison?.rows.at(-1);
   const reason=passive?.layered ? [l('avSide')] : [l('equity')+' · '+pct(equity)+'.'];
   if(legal.raise && !a.committed && !hand.shared && !stay?.layered)
-    reason.push(l('pfStay',pct(called)));
+    reason.push(l('pfStay',pct(commitment ? stay.equity ?? called : called)));
   const observed=a.profiles.filter(p=>p?.decisions>=8);
   let evidence;
   if(mode==='exploit') {

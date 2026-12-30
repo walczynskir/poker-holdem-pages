@@ -10,12 +10,12 @@ const roster = [
 // style remains the compatible seat value for old games and table selection.
 // Liking to see flops is independent of taking the betting lead.
 const profiles = {
-  tightAggressive: {style:'neutral',    range:-1, aggression: 1, limp:0,   call:.05, defend:.40},
-  looseAggressive: {style:'aggressive', range: 1, aggression: 1, limp:.03, call:.32, defend:.65},
-  tightPassive:    {style:'defensive',  range:-1, aggression:-1, limp:.29, call:.09, defend:.20},
-  loosePassive:    {style:'defensive',  range: 1, aggression:-1, limp:.66, call:.72, defend:.73},
-  balanced:        {style:'neutral',    range: 0, aggression: 0, limp:0,   call:0,   defend:.25},
-  gambler:         {style:'aggressive', range: 2, aggression: 1, limp:.19, call:.68, defend:.85}
+  tightAggressive: {style:'neutral',    range:-1, aggression: 1, limp:0,   call:.05, defend:.40, risk:.70},
+  looseAggressive: {style:'aggressive', range: 1, aggression: 1, limp:.03, call:.32, defend:.65, risk:.84},
+  tightPassive:    {style:'defensive',  range:-1, aggression:-1, limp:.29, call:.09, defend:.20, risk:.23},
+  loosePassive:    {style:'defensive',  range: 1, aggression:-1, limp:.66, call:.72, defend:.73, risk:.38},
+  balanced:        {style:'neutral',    range: 0, aggression: 0, limp:0,   call:0,   defend:.25, risk:.60},
+  gambler:         {style:'aggressive', range: 2, aggression: 1, limp:.19, call:.68, defend:.85, risk:.97}
 };
 
 export function assignPersonality(member, index) {
@@ -39,7 +39,7 @@ export function approach(view) {
   const base = profiles[view.personality];
   if (!base) return;
   const mood = Math.sign(view.swing || 0);
-  return {...base, range:Math.min(2,Math.max(-1,base.range+mood)),
+  return {...base, risk:Math.min(1,base.risk+.18*mood), range:Math.min(2,Math.max(-1,base.range+mood)),
     aggression:Math.sign(base.aggression+mood),
     call:Math.max(0,base.call+.18*mood), defend:base.defend+.12*mood};
 }

@@ -1,14 +1,15 @@
-import { analysePostflop } from './postflop.js?v=0.71.0';
-import { explainPostflop } from './postflop-lesson.js?v=0.71.0';
+import { commitment, preflopSize } from './commitment.js?v=0.72.0';
+import { analysePostflop } from './postflop.js?v=0.72.0';
+import { explainPostflop } from './postflop-lesson.js?v=0.72.0';
 import { openingHand, handShape } from './opening-ranges.js?v=0.71.0';
 export { openingHand };
 import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.71.0';
 import { explainPlan } from './preflop-plan.js?v=0.71.0';
 import { showdownEquity } from './equity.js?v=0.71.0';
 export { showdownEquity };
-import { suggestedTotal, againstRaise } from './preflop.js?v=0.71.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.72.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.69.0';
+import { lesson } from './lessons.js?v=0.72.0';
 import { copy } from './strings.js?v=0.70.1';
 import { ranks, stakes, tableBlind } from './engine.js?v=0.71.0';
 
@@ -39,7 +40,7 @@ function afterLimp(view, strategy, l, t, language) {
   const blind = legal.call < target;
   const late = !blind && (dealer || cutoff || inPosition || playersBehind <= 3);
   const base = strategy === 'small' ? 2.5 : 3;
-  const size = suggestedTotal(view, (base + count) * target);
+  let size = suggestedTotal(view, (base + count) * target);
   const callerStack = callers.length === 1 ? (callers[0].stack ?? Infinity) + target : Infinity;
   const deep = Math.min(effectiveStack, legal.max, callerStack) >= 3 * size;
   const premium = pair ? high >= 10 : (ace && low >= 12) || (high === 13 && low === 12 && suited);
@@ -54,6 +55,7 @@ function afterLimp(view, strategy, l, t, language) {
   const raise = premium || wider || (strong && deep && (count === 1 || late));
   const call = strong || (playable && deep && (late || blind || playersBehind === 4)) ||
     (blind && (ace || suited));
+  if (raise) size = preflopSize(view,strategy,size);
   const move = raise ? 'raise' : legal.check ? 'check' : call ? 'call' : 'fold';
   const action = raise ? l('raiseTo', size) : legal.check ? t.check
     : call ? t.call + ' ' + legal.call : t.fold;
@@ -113,8 +115,9 @@ export function compareAdvice(view, language = 'pl') {
   const l = key => lesson(language, key);
   const differences = [];
   if (!same(small)) {
-    if (small.move === gto.move) differences.push(l('smallSize'));
-    else if (['raise','bet'].includes(gto.move)) differences.push(l('smallControl'));
+    if (small.move === gto.move) {
+      differences.push(small.amount < gto.amount ? l('smallSize') : 'Small Ball · '+small.action);
+    } else if (['raise','bet'].includes(gto.move)) differences.push(l('smallControl'));
     else differences.push(l('small'));
   }
   // The selected Exploitative explanation already includes its evidence.
@@ -173,6 +176,11 @@ export function advise(view, strategy, language = 'pl') {
   if (view.board.length) return result;
   const l = (key, ...args) => lesson(language, key, ...args);
   explainPlan(view, result, l);
+  if (result.move==='raise' && result.amount===view.legal.max && view.fullRaises) {
+    const c=commitment(view);
+    if (c?.total===result.amount) result.why+=' '+l('sprRaise',c.afterCall,c.behind,
+      c.spr.toLocaleString(language,{maximumFractionDigits:2}));
+  }
   const three = view.threeBet;
   const resized = resizedThree(view, result.move);
   if (resized) {
@@ -323,11 +331,12 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     const raise = opens(openingStyle);
     const passive = complete && !headsUp && equity * realization >= threshold ? 'call' : 'fold';
     const move = raise ? 'raise' : passive;
-    const short = openingStyle === 'short';
-    const amount = short ? legal.max : suggestedTotal(view, target * (depth <= 20 || strategy === 'small' ? 2 : 2.5));
+    const standard = suggestedTotal(view, target * (depth <= 20 || strategy === 'small' ? 2 : 2.5));
+    const amount = openingStyle==='short' ? legal.max : raise ? preflopSize(view,strategy,standard) : standard;
+    const short = openingStyle==='short' || raise && amount===legal.max;
     // A close decision means a change in observed resistance can change the
     // action. The SB can complete instead of folding. Never offer an illegal raise.
-    const borderline = adjustable && opens('wide') && !opens('tight');
+    const borderline = !short && adjustable && opens('wide') && !opens('tight');
     const kingQueen = hand.high === 13 && hand.low === 12 && !hand.suited;
     const ordinary = !short && !complete && !ranges.some(r => r.stack === 0);
     const speculative = ordinary && speculativeOpening(hand, playersBehind, l);

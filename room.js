@@ -1,4 +1,4 @@
-import { assignPersonality, reactToResult } from './personality.js?v=0.71.0';
+import { assignPersonality, reactToResult } from './personality.js?v=0.72.0';
 import { beginResults, finishResults } from './results.js?v=0.66.0';
 import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.71.0';
 
