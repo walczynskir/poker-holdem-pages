@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-palettes.css?v=1.38.0-8b713c00dcc4">
 <link rel="stylesheet" href="vendor/games-chest-ui/shared-theme-components.css?v=1.38.0-8b713c00dcc4">
 <link rel="stylesheet" href="vendor/holdem-history/history-panel.css?v=1.38.0-8b713c00dcc4">
-<link rel="stylesheet" href="style.css?v=0.69.0">
+<link rel="stylesheet" href="style.css?v=0.70.0">
 <script defer src="vendor/games-chest-ui/shared-welcome.js?v=1.38.0-8b713c00dcc4"></script>
 
 <script defer src="vendor/games-chest-ui/shared-preferences.js?v=1.38.0-8b713c00dcc4"></script>
@@ -64,7 +64,7 @@
 <script defer src="vendor/games-chest-ui/card-motion.js?v=1.38.0-8b713c00dcc4"></script>
 <script defer src="vendor/games-chest-ui/games-chest-menu.js?v=1.38.0-8b713c00dcc4" data-game="poker"></script>
 <link rel="modulepreload" href="vendor/games-chest-ui/game-header.js?v=1.38.0-8b713c00dcc4">
-<script id="game-entry" type="module" src="app.js?v=0.69.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.38.0-8b713c00dcc4" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.38.0-8b713c00dcc4"></script>
+<script id="game-entry" type="module" src="app.js?v=0.70.0" data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.38.0-8b713c00dcc4" data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.38.0-8b713c00dcc4"></script>
 </head>
 <body>
 <div id="game-page" data-gc-page-theme data-gc-page-scroll="main">
@@ -263,7 +263,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.69.0</span>
+    <span id="footer-version" translate="no">v0.70.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
@@ -280,7 +280,9 @@
   <p id="history-partial" data-copy="partialHistory" data-gc-page-copy hidden></p>
   <div id="log"></div>
 </dialog>
-<dialog id="results-dialog"><div class="result-content" data-gc-page-copy></div></dialog>
+<dialog id="results-dialog"><div class="result-content"></div></dialog>
+<dialog id="result-players"><div class="result-roster" data-gc-page-copy></div></dialog>
+<dialog id="result-details"><div class="result-notes" data-gc-page-copy></div></dialog>
 <dialog id="new-game-dialog" class="gc-new-game-dialog">
  <form method="dialog" class="gc-new-game-dialog__layout">
   <header class="gc-new-game-dialog__header"><h2 data-copy="newTable">Nowy stół</h2></header>
@@ -361,7 +363,7 @@
     <p id="wallet-balance"></p>
     <div class="wallet-actions">
       <button id="wallet-results" type="button" class="gc-dialog-button" aria-haspopup="dialog" aria-controls="results-dialog" data-copy="resultsLabel"></button>
-      <button id="room-results" type="button" class="gc-dialog-button" aria-haspopup="dialog" aria-controls="results-dialog"></button>
+      <button id="room-results" type="button" class="gc-dialog-button" aria-haspopup="dialog" aria-controls="result-players"></button>
     </div>
     <details id="room-stats"><summary data-copy="opponentStats"></summary><div id="observations"></div></details>
     <div id="bot-pace-setting" class="setting-item"></div>

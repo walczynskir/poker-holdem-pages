@@ -1,4 +1,4 @@
-import { copy, rules } from './strings.js?v=0.66.0';
+import { copy, rules } from './strings.js?v=0.70.0';
 
 GamesChestWelcome.mount({
   game: 'poker',
