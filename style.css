@@ -323,6 +323,21 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
   padding-block-end:.4em;margin-block-end:.45em;border-block-end:1px solid var(--edge);
 }
 #coach-action{color:var(--accent);}
+#coach-values {margin-block:.75em;container-type:inline-size}
+.action-values {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.action-values caption {font-weight:700;text-align:start;padding-block-end:.3em}
+.action-values :is(th,td) {padding:.32em .45em;text-align:end;border-block-end:1px solid var(--edge)}
+.action-values th:first-child {text-align:start}
+.action-values thead {color:var(--muted)}
+.action-values tbody th {font-weight:inherit}
+.action-values [aria-current] {background:var(--palette-primary-bg);color:var(--palette-primary-ink);font-weight:700}
+.action-values bdi {direction:ltr}
+#coach-values small {display:block}
+@container (max-width:34em) {
+  .action-values :is(th,td) {padding:.32em .2em;overflow-wrap:anywhere}
+  .action-values {font-size:.92em;table-layout:fixed}
+  .action-values th:first-child {width:27%}
+}
 #coach-result p{margin:.32rem 0}
 .coach-explanation {border-inline-start:3px solid var(--accent);padding-inline-start:.6em}
 #coach-result details > summary {cursor:pointer;padding-block:.5em}

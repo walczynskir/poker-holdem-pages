@@ -1,21 +1,13 @@
-import { handShape } from './opening-ranges.js?v=0.66.0';
+import { handShape } from './opening-ranges.js?v=0.68.0';
 export { handShape };
 import { blindDefence } from './blind-defence.js?v=0.55.0';
-import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.66.0';
-import { tableBlind } from './engine.js?v=0.66.0';
+import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.68.0';
+import { tableBlind } from './engine.js?v=0.68.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.57.0';
 
-// Round the entire street total once, before writing the hint or its math.
-// Keep exact legal limits and never turn a smaller suggestion into an all-in.
-export function suggestedTotal(view, total) {
-  const { min, max } = view.legal;
-  if (total <= min) return min;
-  if (total >= max) return max;
-  const step = tableBlind(view) / 2;
-  const nearest = Math.round(total / step) * step;
-  return Math.max(min, nearest >= max ? nearest - step : nearest);
-}
+import { suggestedTotal, shortReply, actionValues } from './action-values.js?v=0.68.0';
+export { suggestedTotal };
 
 // Players who can still fold are a reason to be selective, not opponents
 // guaranteed to reach showdown. Count only matched wagers and all-ins here.
@@ -353,7 +345,20 @@ export function evaluateRaise(view, strategy, simulate) {
     }
     return estimate;
   };
-  const choice = plan(view, spot, hand, strategy, equity);
+  let choice = plan(view, spot, hand, strategy, equity);
+  // A short opener leaves little room for postflop play. With position
+  // and a strong hand, compare calling to isolating before the blinds act.
+  const strong = hand.high===hand.low ? hand.low>=10 : hand.high===14 && hand.low>=(hand.suited ? 11 : 12);
+  if (choice.move==='call' && strong && strategy!=='small' && level===1 && !short && !allIn &&
+      !callers && !spot.invested && !spot.read?.tight && !spot.opener.limpers?.length &&
+      view.inPosition && view.legal.raise && view.target<=4*spot.blind) {
+    const amount=suggestedTotal(view,3*view.target);
+    if (shortReply(view,amount)) {
+      const [,call,raise]=actionValues(view,strategy,amount).rows;
+      if (raise.ev>Math.max(0,call.ev)+2*(call.error+raise.error))
+        choice={move:'raise',amount,multiple:3};
+    }
+  }
   return { choice, spot, hand, estimate, equity };
 }
 

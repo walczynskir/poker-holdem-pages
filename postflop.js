@@ -1,6 +1,7 @@
-import { bestHand, compare } from './engine.js?v=0.66.0';
+import { actionValues, suggestedTotal, losesToPassive } from './action-values.js?v=0.68.0';
+import { bestHand, compare } from './engine.js?v=0.68.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { estimate } from './range-model.js?v=0.66.0';
+import { estimate } from './range-model.js?v=0.68.0';
 
 const rank = card => card % 13 + 2;
 const suit = card => Math.floor(card / 13);
@@ -108,6 +109,27 @@ export function analysePostflop(view, samples=1024) {
 // The simulation estimates showdown shares. Neither share alone decides
 // whether growing the pot is better than continuing at the current price.
 export function postflopPlan(a, mode='gto', bot) {
+  const plan=streetPlan(a,mode,bot);
+  const {view}=a;
+  if(view.heroTotal==null) return plan;
+  // Rank all legal actions against the same hidden hands. Keep strategic
+  // judgements about later betting unless this is a final call.
+  const amount=plan.amount ? suggestedTotal(view,plan.amount) : undefined;
+  const comparison=actionValues(view,mode,amount,bot ? 128 : 3072);
+  const call=comparison.rows.find(r=>r.move==='call');
+  if(amount && losesToPassive(view,comparison)) {
+    if(call && call.ev+2*call.error<0) return {move:'fold',reason:'price'};
+    return {move:call ? 'call':'check',reason:'control'};
+  }
+  if(!amount && call && !view.playersBehind && (a.closing || view.board.length===5)
+     && Math.abs(call.ev)>2*call.error && !a.hand.shared) {
+    if(plan.move==='fold' && call.ev>0) return {move:'call',reason:'closed',comparison};
+    if(plan.move==='call' && call.ev<0) return {move:'fold',reason:'price',comparison};
+  }
+  return {...plan,comparison};
+}
+
+function streetPlan(a,mode,bot) {
   const {view,score,hand,checked,committed,closing,room,count,price,read,outs,nutDraw,
     danger,exposed,equity,called}=a;
   const {legal,board,pot,target,raisedLastPreflop}=view;

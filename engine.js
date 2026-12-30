@@ -1,7 +1,7 @@
 import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } from './betting-state.js?v=0.57.0';
 import { bestHand, compare } from './hand-rank.js?v=0.65.0';
 export { bestHand, compare, actions, canRaise, preflopContext, preflopPosition };
-import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.63.0';
+import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.68.0';
 import { beginResults, finishResults, recordMove } from './results.js?v=0.66.0';
 import { recordHand } from './preflop-reads.js?v=0.60.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';
@@ -152,13 +152,10 @@ export function botView(game) {
   const opponents = game.players.filter((p, seat) => seat !== game.turn && !p.folded && p.stack > 0);
   const legal = actions(game);
   const committed = game.players.some(p => !p.folded && p.stack === 0);
-  // Postflop and full 3-bets use the same public snapshot as the tutor. The observer's
-  // own memory excludes actions from hands played while away.
-  let response;
-  if (game.board.length || (preflop.stage === 'reraise' && preflop.fullRaises === 2)) {
-    response = decisionView(game, game.turn, String, observer, false);
-    delete response.cards;
-  }
+  // Every street uses the same public snapshot. A bot can use only
+  // observations from hands it played, never the tutor's private data.
+  const response = decisionView(game, game.turn, String, observer, false);
+  delete response.cards;
   const defence = !committed && botBlindSpot(game, preflop, legal, opponents, observer);
   return {
     ...(deepHeadsUp(game) && game.turn===game.dealer ? {headsUpButton:true} : {}),
@@ -170,7 +167,7 @@ export function botView(game) {
     limpers: preflop.stage === 'limp' ? opponents.filter(p => p.enteredPot).length : 0,
     largestOpponentStack: Math.max(0, ...opponents.map(p => p.stack)),
     checkedAround: opponents.length > 0 && opponents.every(p => p.action?.type === 'check'),
-    committed, ...(response ? {response} : {}), ...(defence ? {defence} : {}),
+    committed, response, ...(defence ? {defence} : {}),
     opponents: opponents.map(p => observer ? observer.memory[p.id] ?? null : p.profile),
     early: preflopPosition(game, game.turn) < game.players.length - 4
   };

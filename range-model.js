@@ -1,4 +1,4 @@
-import { openingHand, handShape } from './opening-ranges.js?v=0.66.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.68.0';
 import { sevenScore, scoreCategory } from './seven-score.js?v=0.62.0';
 
 export function rangeWeight(hand, range) {
@@ -86,7 +86,7 @@ function publicBoard(board) {
 
 // Read strength from the current street only, never from a sampled runout.
 // A pair everyone shares must not turn every possible holding into value.
-function strength(pair, board, info) {
+export function strength(pair, board, info) {
   const [a,b]=pair;
   const {mask,counts,highest}=info;
   const privateMask=bit(a)|bit(b);
@@ -112,8 +112,7 @@ function strength(pair, board, info) {
 // lower pair, draw, top pair/overpair, or stronger made hand.
 const bet=[.16,.33,.62,.78,1], raise=[.04,.09,.38,.43,1], call=[.05,.55,.88,1,.75];
 const versusBet=[.035,.52,.76,.9,1], versusRaise=[.01,.14,.52,.57,1];
-export function estimate(view, samples) {
-  const {cards,board,legal,pot,ranges}=view;
+export function responseModel({board,legal,pot,ranges}) {
   const info=publicBoard(board);
   const price=legal.call/(pot+legal.call);
   // Smooth transition from a two-thirds pot bet to a double-pot bet.
@@ -130,8 +129,14 @@ export function estimate(view, samples) {
       }
       return w;
     });
-    return {draw:prior(r),weight,stay:r.stack===0 ? [1,1,1,1,1] : legal.check ? versusBet : versusRaise};
+    return {draw:prior(r),weight,match:versusBet,stay:r.stack===0 ? [1,1,1,1,1] : legal.check ? versusBet : versusRaise};
   });
+  return {model,info};
+}
+
+export function estimate(view, samples) {
+  const {cards,board}=view;
+  const {model,info}=responseModel(view);
   const used=new Uint8Array(52);
   let seed=2166136261;
   for (const card of [...board,...cards].sort((a,b)=>a-b)) {
