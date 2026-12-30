@@ -1,7 +1,7 @@
-import { actionValues, shortReply } from './action-values.js?v=0.68.0';
+import { actionValues, shortReply } from './action-values.js?v=0.69.0';
 
 export function renderValues(host,view,mode,hint,{make,l,t,language}) {
-  const {rows,reads,samples,effective}=hint.comparison ?? actionValues(view,mode,hint.amount);
+  const {rows,reads,samples}=hint.comparison ?? actionValues(view,mode,hint.amount);
   const number=n=>n.toLocaleString(language);
   const decimal=n=>n.toLocaleString(language,{maximumFractionDigits:1});
   const percent=n=>n.toLocaleString(language,{style:'percent',maximumFractionDigits:1});
@@ -43,9 +43,12 @@ export function renderValues(host,view,mode,hint,{make,l,t,language}) {
     note(l('avLead',label(best),decimal(best.ev-second.ev),label(second)));
     if(best.move!==hint.move) note(l('avCaution'));
   }
-  if(attack && attack.fold>0 && attack.fold<1 && (1-attack.fold)*effective>30) {
-    const called=(attack.ev-attack.fold*view.pot)/(1-attack.fold);
-    note(l('avCalled',label(attack),number(view.pot),net(called)));
+  if(rows.some(r=>r.pressure || r.later)) {
+    for(const r of rows) {
+      if(r.move==='fold') continue;
+      const now=l('avPressure',label(r),percent(r.pressure));
+      note(view.board.length===5 ? now : now+' '+l('avLater',percent(r.later)));
+    }
   }
   if(passive.cost && !passive.layered) {
     const final=view.pot+passive.cost;

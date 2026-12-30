@@ -1,11 +1,10 @@
-// One common runout for all legal choices. Opponents can match the new
-// price or fold. Later bets and re-raises are outside this comparison.
-import { responseModel, strength } from './range-model.js?v=0.68.0';
-import { sevenScore } from './seven-score.js?v=0.62.0';
-import { handShape } from './opening-ranges.js?v=0.68.0';
+// Compare all legal choices on the same deals and future decision draws.
+import { createRollout } from './betting-rollout.js?v=0.69.0';
+import { responseModel, strength } from './range-model.js?v=0.69.0';
+import { handShape } from './opening-ranges.js?v=0.69.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.60.0';
 
-import { tableBlind } from './engine.js?v=0.68.0';
+import { tableBlind } from './engine.js?v=0.69.0';
 
 // Round the entire street total once, before writing the hint or its math.
 // Keep exact legal limits and never turn a smaller suggestion into an all-in.
@@ -111,40 +110,26 @@ function opponents(view,mode) {
 }
 
 function line(view,model,mode,amount,attack) {
-  const {legal,ranges,heroBet=0,heroTotal=heroBet}=view;
+  const {legal,ranges,heroBet=0}=view;
   const cost=attack ? amount-heroBet : legal.call;
-  const cap=heroTotal+cost;
+
   const responses=ranges.map((r,i)=>response(view,mode,r,model[i],amount,cost,attack));
-  const totals=ranges.map((r,i)=>Math.min(cap,(r.contributed ?? r.wager ?? 0)+(responses[i]?.due ?? 0)));
-  const extra=ranges.map((r,i)=>totals[i]-Math.min(cap,r.contributed ?? r.wager ?? 0));
-  const side=totals.some(n=>n<cap);
-  const levels=side ? [...new Set([...totals,cap])].sort((a,b)=>a-b) : null;
+  const cap=(view.heroTotal ?? heroBet)+cost;
+  const layered=ranges.some((r,i)=>(r.contributed ?? r.wager ?? 0)+(responses[i]?.due ?? 0)<cap);
   return {move:attack ? view.target ? 'raise':'bet' : legal.check ? 'check':'call',
-    amount,cost,responses,totals,extra,levels,cap,ev:0,second:0,fold:0,contested:0,equity:0};
+    attack,amount,cost,responses,ev:0,second:0,fold:0,contested:0,equity:0,pressure:0,later:0,layered};
 }
 
-// Each live short stack can win only its layers. Folded chips remain,
-// unmatched excess comes back, and ties share only the relevant layer.
-function layeredReturn(view,line,live,scores,hero) {
-  let paid=0,previous=0;
-  for (const level of line.levels) {
-    let chips=level-previous, tied=1, beaten=false;
-    for (const n of view.deadChips ?? []) chips+=Math.max(0,Math.min(n,level)-previous);
-    for(let i=0;i<live.length;i++) {
-      const n=live[i] ? line.totals[i] : (view.ranges[i].contributed ?? view.ranges[i].wager ?? 0);
-      chips+=Math.max(0,Math.min(n,level)-previous);
-      if (!live[i] || n<level) continue;
-      if(scores[i]>hero) beaten=true;
-      if(scores[i]===hero) tied++;
-    }
-    if(!beaten) paid+=chips/tied;
-    previous=level;
-  }
-  return paid;
+// Near a short opener's all-in threshold, rare continuations can swing
+// the comparison. Use the same larger sample for every candidate size.
+function sampleCount(view) {
+  if(!view.board.length && view.fullRaises===1 && view.legal.raise &&
+      view.ranges.some(r=>r.aggressor && r.stack>0 && r.stack<=4*view.target)) return 32768;
+  return 3072;
 }
 
-export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples=3072) {
-  const {board,legal,pot}=view;
+export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples=sampleCount(view)) {
+  const {board,legal}=view;
   // Canonical suits keep the chart, tutor and bots identical before
   // any board cards have made suit identity relevant.
   const {high,low,suited}=handShape(view.cards);
@@ -161,7 +146,8 @@ export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples
     seed=Math.imul(seed^c,16777619);
   }
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  const hands=[],groups=[],rolls=[],scores=[],live=[],table=board.slice();
+  const rollout=createRollout(view,mode,cards);
+  const hands=[],groups=[],rolls=[],table=board.slice();
   let mass=0,squares=0;
   for(let trial=0;trial<samples;trial++) {
     let w=1;
@@ -180,43 +166,27 @@ export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples
       table[i]=c;
       used[c]=1;
     }
-    const hero=sevenScore(cards,table);
+    groups[hands.length]=board.length ? strength(cards,board,info) : preflopGroup(cards);
+    rollout.prepare(hands,groups,table,Math.imul(trial+1,0x85ebca6b));
     for(let i=0;i<hands.length;i++) {
-      scores[i]=sevenScore(hands[i],table);
       used[hands[i][0]]=used[hands[i][1]]=0;
     }
     for(let i=board.length;i<5;i++) used[table[i]]=0;
     mass+=w;
     squares+=w*w;
     for(const row of lines) {
-      let opponents=0,ties=1,beaten=false,finalPot=pot+row.cost;
-      for(let i=0;i<hands.length;i++) {
-        const response=row.responses[i];
-        live[i]=!response || rolls[i]<response.chances[groups[i]];
-        if(!live[i]) continue;
-        opponents++;
-        finalPot+=row.extra[i];
-        if(scores[i]>hero) beaten=true;
-        if(scores[i]===hero) ties++;
-      }
-      const share=beaten ? 0 : 1/ties;
-      if(!opponents) row.fold+=w;
-      else {
-        row.contested+=w;
-        row.equity+=w*share;
-      }
-      const value=(row.levels ? layeredReturn(view,row,live,scores,hero) : share*finalPot)-row.cost;
+      const value=rollout.play(row,rolls,w);
       row.ev+=w*value;
       row.second+=w*value*value;
     }
   }
   const effective=mass*mass/squares;
   const rows=lines.map(r=>{
-    const ev=Math.max(-r.cost,r.ev/mass);
+    const ev=r.ev/mass;
     const error=Math.sqrt(Math.max(0,r.second/mass-ev*ev)/effective);
     return {move:r.move,cost:r.cost,amount:r.amount,ev,error,
       fold:r.fold/mass,equity:r.contested ? r.equity/r.contested : null,
-      layered:!!r.levels};
+      layered:r.layered,pressure:r.pressure/mass,later:r.later/mass};
   });
   if(legal.call) rows.unshift({move:'fold',cost:0,ev:0,error:0});
   const reads=lines[1]?.responses.flatMap((r,i)=>r?.n ? [{name:rivals[i].name,

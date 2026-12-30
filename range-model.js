@@ -1,4 +1,4 @@
-import { openingHand, handShape } from './opening-ranges.js?v=0.68.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.69.0';
 import { sevenScore, scoreCategory } from './seven-score.js?v=0.62.0';
 
 export function rangeWeight(hand, range) {
@@ -73,7 +73,7 @@ function prior(r) {
 const bit = card => 1 << (card%13);
 const suit = card => Math.floor(card/13);
 const paths = [0x100f,...Array.from({length:9},(_,i)=>31<<i)];
-function publicBoard(board) {
+export function publicBoard(board) {
   let mask=0, pair=0;
   const counts=[0,0,0,0];
   for (const card of board) {

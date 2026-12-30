@@ -1,12 +1,12 @@
-import { handShape } from './opening-ranges.js?v=0.68.0';
+import { handShape } from './opening-ranges.js?v=0.69.0';
 export { handShape };
 import { blindDefence } from './blind-defence.js?v=0.55.0';
-import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.68.0';
-import { tableBlind } from './engine.js?v=0.68.0';
+import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.69.0';
+import { tableBlind } from './engine.js?v=0.69.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.57.0';
 
-import { suggestedTotal, shortReply, actionValues } from './action-values.js?v=0.68.0';
+import { suggestedTotal, shortReply, actionValues } from './action-values.js?v=0.69.0';
 export { suggestedTotal };
 
 // Players who can still fold are a reason to be selective, not opponents
@@ -346,6 +346,7 @@ export function evaluateRaise(view, strategy, simulate) {
     return estimate;
   };
   let choice = plan(view, spot, hand, strategy, equity);
+  let comparison;
   // A short opener leaves little room for postflop play. With position
   // and a strong hand, compare calling to isolating before the blinds act.
   const strong = hand.high===hand.low ? hand.low>=10 : hand.high===14 && hand.low>=(hand.suited ? 11 : 12);
@@ -354,17 +355,27 @@ export function evaluateRaise(view, strategy, simulate) {
       view.inPosition && view.legal.raise && view.target<=4*spot.blind) {
     const amount=suggestedTotal(view,3*view.target);
     if (shortReply(view,amount)) {
-      const [,call,raise]=actionValues(view,strategy,amount).rows;
+      comparison=actionValues(view,strategy,amount);
+      const [,call,raise]=comparison.rows;
       if (raise.ev>Math.max(0,call.ev)+2*(call.error+raise.error))
         choice={move:'raise',amount,multiple:3};
     }
   }
-  return { choice, spot, hand, estimate, equity };
+  // Screen chart calls cheaply, then confirm any clear loss on the full
+  // sample before changing a recommendation (also used by the chart).
+  if(choice.move==='call' && view.heroTotal!=null && view.legal.call && !allIn && !short &&
+      (pending || view.canBetLater)) {
+    const losing=({rows:[,call]})=>call.ev+3*call.error<-.10*view.pot;
+    if(!comparison && losing(actionValues(view,strategy,undefined,256)))
+      comparison=actionValues(view,strategy);
+    if(comparison && losing(comparison)) choice={move:'fold',futureLoss:true};
+  }
+  return { choice, spot, hand, estimate, equity, comparison };
 }
 
 export function againstRaise(view, strategy, l, t, simulate, language) {
   const { legal, pot, target, playersBehind, opponents } = view;
-  const { choice, spot, hand, estimate, equity } = evaluateRaise(view, strategy, simulate);
+  const { choice, spot, hand, estimate, equity, comparison } = evaluateRaise(view, strategy, simulate);
   const { opener, short, level, behind, read, modeled, pending, blind, invested, callers, allIn } = spot;
   let why = explainResponse(view, spot, hand, choice, estimate, l);
   const { move, amount, multiple, cheaper, bluff, kind, shallow, pressure, defence } = choice;
@@ -538,7 +549,8 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
   }
   const closing = level === 1 && !short && !allIn && opponents === 1 && !pending;
   const lesson = { context: context.join(' '), position: position.join(' ') };
-  return { why, compared, threeBetLesson, bluff, ...(defence ? { defence } : {}), ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
+  if(choice.futureLoss) why=l('avLoss',legal.call);
+  return { why, compared, ...(comparison && {comparison}), threeBetLesson, bluff, ...(defence ? { defence } : {}), ...(kind ? {speculative:true} : {}), evidence:notes.join(' '), move: !raising && legal.check ? 'check' : move, action, amount, reason: reasons.join(' '), metrics: details.join(' '),
     metricsTitle: l(raising ? 'isoMath' : 'callPrice'),
     ...(closing ? { facingOpen: lesson } : { raised: lesson }) };
 }

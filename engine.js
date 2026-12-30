@@ -1,7 +1,7 @@
 import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } from './betting-state.js?v=0.57.0';
 import { bestHand, compare } from './hand-rank.js?v=0.65.0';
 export { bestHand, compare, actions, canRaise, preflopContext, preflopPosition };
-import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.68.0';
+import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.69.0';
 import { beginResults, finishResults, recordMove } from './results.js?v=0.66.0';
 import { recordHand } from './preflop-reads.js?v=0.60.0';
 import { recordDecision } from './tendencies.js?v=0.19.0';

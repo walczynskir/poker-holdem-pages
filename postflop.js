@@ -1,7 +1,7 @@
-import { actionValues, suggestedTotal, losesToPassive } from './action-values.js?v=0.68.0';
-import { bestHand, compare } from './engine.js?v=0.68.0';
+import { actionValues, suggestedTotal, losesToPassive } from './action-values.js?v=0.69.0';
+import { bestHand, compare } from './engine.js?v=0.69.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { estimate } from './range-model.js?v=0.68.0';
+import { estimate } from './range-model.js?v=0.69.0';
 
 const rank = card => card % 13 + 2;
 const suit = card => Math.floor(card / 13);
@@ -121,6 +121,8 @@ export function postflopPlan(a, mode='gto', bot) {
     if(call && call.ev+2*call.error<0) return {move:'fold',reason:'price'};
     return {move:call ? 'call':'check',reason:'control'};
   }
+  if(plan.move==='call' && call && call.ev+2*call.error<-.05*view.pot && !a.hand.shared)
+    return {move:'fold',reason:'futureLoss',comparison};
   if(!amount && call && !view.playersBehind && (a.closing || view.board.length===5)
      && Math.abs(call.ev)>2*call.error && !a.hand.shared) {
     if(plan.move==='fold' && call.ev>0) return {move:'call',reason:'closed',comparison};

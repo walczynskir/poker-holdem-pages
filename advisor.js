@@ -1,16 +1,16 @@
-import { analysePostflop } from './postflop.js?v=0.68.0';
-import { explainPostflop } from './postflop-lesson.js?v=0.68.0';
-import { openingHand, handShape } from './opening-ranges.js?v=0.68.0';
+import { analysePostflop } from './postflop.js?v=0.69.0';
+import { explainPostflop } from './postflop-lesson.js?v=0.69.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.69.0';
 export { openingHand };
-import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.68.0';
-import { explainPlan } from './preflop-plan.js?v=0.68.0';
-import { showdownEquity } from './equity.js?v=0.68.0';
+import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.69.0';
+import { explainPlan } from './preflop-plan.js?v=0.69.0';
+import { showdownEquity } from './equity.js?v=0.69.0';
 export { showdownEquity };
-import { suggestedTotal, againstRaise } from './preflop.js?v=0.68.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.69.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.68.0';
+import { lesson } from './lessons.js?v=0.69.0';
 import { copy } from './strings.js?v=0.66.0';
-import { ranks, stakes, tableBlind } from './engine.js?v=0.68.0';
+import { ranks, stakes, tableBlind } from './engine.js?v=0.69.0';
 
 // A full buy-in is 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
@@ -139,7 +139,8 @@ function closingBlind(view) {
   if (!waiting.some(r => r.wager === blind) || !waiting.some(r => r.wager === blind / 2)) return;
   const active = view.ranges.filter(r => r.preflop !== 'wide');
   if (!active.length || active.some(r => r.limpers || r.wager !== view.target || !r.stack)) return;
-  return { ...view, heroBlind:blind, heroBet:blind, dealer:false, cutoff:false, inPosition:false,
+  return { ...view, heroBlind:blind, heroBet:blind, heroTotal:blind, heroOrder:1,
+    deadChips:[...(view.deadChips ?? []),blind/2], dealer:false, cutoff:false, inPosition:false,
     legal:{ ...view.legal, call:view.target - blind }, pendingRaise:false, playersBehind:0,
     bothBlindsBehind:false, opponents:active.length,
     effectiveStack:Math.min(view.legal.max - blind, Math.max(...active.map(r => r.stack))),
@@ -163,7 +164,7 @@ function resizedThree(view, move) {
   if (ranges.some(r => r !== bettor && (r.wager+r.stack <= size || pending(r) !== r.canReraise))) return;
   return {...view, target:size, pot:pot+change, fullRaiseMin:min,
     legal:{...legal,call:size-heroBet,min:Math.min(min,legal.max)},
-    ranges:ranges.map(r=>r===bettor ? {...r,wager:size,stack:r.stack-change} : r)};
+    ranges:ranges.map(r=>r===bettor ? {...r,wager:size,contributed:size,actedAt:size,stack:r.stack-change} : r)};
 }
 
 export function advise(view, strategy, language = 'pl') {

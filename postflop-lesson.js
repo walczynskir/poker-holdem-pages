@@ -1,9 +1,9 @@
-import { postflopPlan } from './postflop.js?v=0.68.0';
-import { suggestedTotal } from './preflop.js?v=0.68.0';
-import { ranks, suits } from './engine.js?v=0.68.0';
+import { postflopPlan } from './postflop.js?v=0.69.0';
+import { suggestedTotal } from './preflop.js?v=0.69.0';
+import { ranks, suits } from './engine.js?v=0.69.0';
 import { sevenScore } from './seven-score.js?v=0.62.0';
 import { copy } from './strings.js?v=0.66.0';
-import { lesson } from './lessons.js?v=0.68.0';
+import { lesson } from './lessons.js?v=0.69.0';
 
 const pct = n=>Math.round(100*n)+'%';
 const rank = n=>ranks[n-2].replace('T','10');
@@ -53,7 +53,7 @@ export function explainPostflop(a,mode,language) {
   const draw=outs>0 && !hand.strong && (!hand.top || purpose==='semi');
   if (exposed) why.push(l('pfPair',rank(score[1]),rank(score[2]),rank(paired)));
   if (purpose==='board') why.push(l('pfBoard'));
-  else if (move==='fold') why.push(l('pfTooMuch',legal.call));
+  else if (move==='fold') why.push(l(purpose==='futureLoss' ? 'avLoss' : 'pfTooMuch',legal.call));
   else if (purpose==='bluff') why.push(l('pfBluff'));
   else if (purpose==='semi') why.push(l('pfSemi'));
   else if (amount) {
@@ -76,12 +76,12 @@ export function explainPostflop(a,mode,language) {
   }
   const context=facing ? l('pfCost',legal.call,pot+legal.call,pct(price))
     : t.pot+' '+pot+' · '+l('active')+' '+count;
-  const shared=shares=>shares && !shares.layered ? shares.equity : undefined;
+  // These are current range estimates, before later folds select the showdown hands.
   const passive=comparison?.rows.find(r=>r.move==='call' || r.move==='check');
   const stay=comparison?.rows.at(-1);
-  const reason=passive?.layered ? [l('avSide')] : [l('equity')+' · '+pct(shared(passive) ?? equity)+'.'];
-  if(legal.raise && !a.committed && !hand.shared && !stay?.layered && stay?.equity!==null)
-    reason.push(l('pfStay',pct(shared(stay) ?? called)));
+  const reason=passive?.layered ? [l('avSide')] : [l('equity')+' · '+pct(equity)+'.'];
+  if(legal.raise && !a.committed && !hand.shared && !stay?.layered)
+    reason.push(l('pfStay',pct(called)));
   const observed=a.profiles.filter(p=>p?.decisions>=8);
   let evidence;
   if(mode==='exploit') {

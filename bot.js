@@ -1,13 +1,13 @@
-import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.68.0';
-import { evaluateRaise } from './preflop.js?v=0.68.0';
-import { showdownEquity } from './equity.js?v=0.68.0';
-import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.68.0';
+import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.69.0';
+import { evaluateRaise } from './preflop.js?v=0.69.0';
+import { showdownEquity } from './equity.js?v=0.69.0';
+import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.69.0';
 import { blindPlan } from './blind-defence.js?v=0.55.0';
 import { readOpener } from './preflop-reads.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { tableBlind } from './engine.js?v=0.68.0';
+import { tableBlind } from './engine.js?v=0.69.0';
 
-import { analysePostflop, postflopPlan } from './postflop.js?v=0.68.0';
+import { analysePostflop, postflopPlan } from './postflop.js?v=0.69.0';
 
 // Round the street total only after the bot has decided to bet or raise.
 // Keep deliberate minimums, all-ins and already clean blind multiples exact.
@@ -86,7 +86,7 @@ function openPot(view, aggression, premium, random) {
 }
 
 export function chooseMove(view, random = Math.random) {
-  const { cards, board, legal, pot, preflopStage, committed = false, botStyle = 'neutral' } = view;
+  const { cards, board, legal, pot, botStyle = 'neutral' } = view;
   const aggressive = botStyle === 'aggressive';
   const aggression = aggressive ? 1 : botStyle === 'defensive' ? -1 : 0;
   if (board.length) return postflop(view, aggression, random);
@@ -96,7 +96,7 @@ export function chooseMove(view, random = Math.random) {
   const state={...view.response,cards};
   if (move[0]==='raise' && losesToPassive(state,actionValues(state,'exploit',move[1],128)))
     return [legal.check ? 'call':'fold'];
-  if (move[0]==='call' && legal.call && (committed || preflopStage==='limp')) {
+  if (move[0]==='call' && legal.call && (view.committed || view.preflopStage==='limp')) {
     const call=actionValues(state,'exploit',undefined,256).rows[1];
     if(call.ev+3*call.error<-.10*pot) return ['fold'];
   }

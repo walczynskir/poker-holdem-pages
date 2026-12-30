@@ -146,16 +146,16 @@ export const messages = {
     "投入不等时分别计算每个底池，不显示统一份额。"
   ],
   avLimit: [
-    "W symulacji rywale mogą spasować lub sprawdzić. Pomijamy przebicia i dalsze zakłady.",
-    "Estimates assume opponents fold or call. They exclude re-raises and later bets.",
-    "Das Modell berücksichtigt Passen und Mitgehen. Weitere Erhöhungen und spätere Einsätze bleiben außen vor.",
-    "La simulación contempla retirarse o igualar. Excluye resubidas y apuestas posteriores.",
-    "La simulation suppose que les adversaires passent ou suivent. Elle exclut les relances et les mises suivantes.",
-    "Il modello ammette fold o call. Esclude controrilanci e puntate successive.",
-    "Модель враховує пас або кол. Повторні підвищення та подальші ставки не враховано.",
-    "يفترض النموذج الانسحاب أو المجاراة ويستبعد إعادة الرفع والرهانات اللاحقة.",
-    "सिमुलेशन में विरोधी फ़ोल्ड या कॉल करते हैं। दोबारा बढ़ाना और आगे के दाँव शामिल नहीं हैं।",
-    "模拟只考虑弃牌或跟注，不计对手再加注和后续下注。"
+    "Symulacja obejmuje grę do końca rozdania, najwyżej jedno dodatkowe podbicie w każdej rundzie. Wyniki są przybliżone.",
+    "Estimates include betting through the river, with at most one further raise per round.",
+    "Die Schätzung berücksichtigt Einsätze bis zum River mit höchstens einer weiteren Erhöhung pro Runde.",
+    "Las estimaciones incluyen apuestas hasta el river y como máximo una subida más por ronda.",
+    "Les estimations incluent les mises jusqu’à la rivière et au plus une relance supplémentaire par tour.",
+    "Le stime includono le puntate fino al river, con al massimo un ulteriore rilancio per turno.",
+    "Оцінки враховують ставки до ріверу й не більше одного додаткового підвищення за раунд.",
+    "تشمل التقديرات الرهانات حتى الريفر مع زيادة إضافية واحدة على الأكثر في كل جولة.",
+    "अनुमान में रिवर तक के दाँव शामिल हैं। हर राउंड में ज़्यादा से ज़्यादा एक और रेज़ गिनी जाती है।",
+    "估算考虑直至河牌圈的下注，每轮最多再加注一次。"
   ],
   avHow: [
     "Jak czytać wyniki · symulacje {0}",
@@ -169,17 +169,41 @@ export const messages = {
     "{0} सिमुलेशन कैसे समझें",
     "如何解读 {0} 次模拟"
   ],
-  avCalled: [
-    "„{0}” daje Ci {1}, jeśli wszyscy spasują. Gdy ktoś sprawdzi, średni wynik netto to {2}.",
-    "“{0}” wins {1} if everyone folds. When called, it averages {2} chips net.",
-    "„{0}“ bringt {1}, wenn alle passen. Geht jemand mit, beträgt das Netto im Schnitt {2} Chips.",
-    "Con «{0}» ganas {1} si todos se retiran. Si alguien iguala, el resultado neto medio es {2} fichas.",
-    "« {0} » rapporte {1} si tous passent. Si quelqu’un suit, le résultat net moyen est de {2} jetons.",
-    "Con «{0}» vinci {1} se tutti passano. Se qualcuno chiama, il risultato netto medio è di {2} gettoni.",
-    "«{0}» дає {1}, якщо всі пасують. Якщо хтось зрівняє, середній чистий результат становить {2} фішок.",
-    "تكسب {1} مع «{0}» إذا انسحب الجميع. عند المجاراة يكون متوسط الصافي {2} من الرقائق.",
-    "“{0}” पर अगर सब फ़ोल्ड करें तो आपको {1} मिलते हैं। कोई कॉल करे तो औसत शुद्ध परिणाम {2} चिप है।",
-    "选择“{0}”时，若所有对手弃牌则赢得 {1}，有人跟注时平均净收益为 {2} 枚筹码。"
+  avLoss: [
+    "Sprawdzenie kosztuje teraz {0}. Gdy uwzględnimy dalszą licytację, po sprawdzeniu tracisz średnio więcej żetonów niż po pasie.",
+    "Calling costs {0} now. Once we include further betting, calling loses more chips on average than folding.",
+    "Mitgehen kostet jetzt {0}. Mit den weiteren Einsätzen verlierst du beim Mitgehen im Schnitt mehr Chips als beim Passen.",
+    "Igualar cuesta {0} ahora. Con las apuestas posteriores, al igualar pierdes más fichas de media que al retirarte.",
+    "Suivre coûte {0} maintenant. Compte tenu des mises suivantes, suivre perd en moyenne plus de jetons que se coucher.",
+    "Chiamare ora costa {0}. Considerando le puntate successive, chiamando perdi in media più gettoni che passando.",
+    "Зрівняти зараз коштує {0}. З урахуванням подальших ставок у середньому ви втратите більше фішок, ніж якби скинули карти.",
+    "تكلفة المجاراة الآن {0}. مع احتساب الرهانات اللاحقة تخسر بالمجاراة في المتوسط رقائق أكثر من الانسحاب.",
+    "अभी कॉल की कीमत {0} है। आगे के दाँव जोड़ने पर कॉल करने से फ़ोल्ड के मुकाबले औसतन ज़्यादा चिप्स जाती हैं।",
+    "现在跟注需投入 {0}。考虑后续下注后，跟注平均比弃牌损失更多筹码。"
+  ],
+  avPressure: [
+    "{0} · W {1} rozdań w tej rundzie znów decydujesz, czy dopłacić.",
+    "{0} · You face another bet or raise this round in {1} of deals.",
+    "{0} · In {1} der Hände musst du in dieser Runde erneut über einen Einsatz entscheiden.",
+    "{0} · En el {1} de las manos afrontas otra apuesta o subida en esta ronda.",
+    "{0} · Vous faites face à une mise ou une relance ce tour dans {1} des mains.",
+    "{0} · In questo giro affronti una puntata o un rilancio nel {1} delle mani.",
+    "{0} · У {1} роздач у цьому раунді вам знову доведеться вирішувати, чи доплатити.",
+    "{0} · تواجه رهانًا أو زيادة أخرى في هذه الجولة في {1} من الأيدي.",
+    "{0} · इस राउंड में {1} हाथों में आपके सामने फिर दाँव या रेज़ आता है।",
+    "{0} · 本轮仍需应对下注或加注的概率为 {1}。"
+  ],
+  avLater: [
+    "W późniejszych rundach ktoś stawia w {0} rozdań.",
+    "Later rounds see a bet in {0} of deals.",
+    "In {0} der Hände wird in späteren Runden gesetzt.",
+    "Hay apuestas en rondas posteriores en el {0} de las manos.",
+    "Dans {0} des mains, il y a une mise lors des tours suivants.",
+    "Nei giri successivi c’è una puntata nel {0} delle mani.",
+    "У {0} роздач у наступних раундах хтось робить ставку.",
+    "توجد رهانات في الجولات التالية في {0} من الأيدي.",
+    "बाद के राउंड में {0} हाथों में दाँव लगता है।",
+    "后续轮次出现下注的概率为 {0}。"
   ],
   avMeaning: [
     "Średni wynik to zmiana liczby żetonów od teraz. Pas daje zero. Udział w puli dotyczy rozdań, w których ktoś zostaje w grze. Wynik uwzględnia też wygrane po pasach. Losujemy możliwe karty rywali według ich zagrań.",

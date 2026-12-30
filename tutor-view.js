@@ -93,7 +93,7 @@ export function decisionView(game, heroSeat, name, observer, compare) {
     return {
       preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
       current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
-      raiseLevel, stack: player.stack, contributed:player.total,
+      raiseLevel, order:position(seat), actedAt:player.actedAt, stack: player.stack, contributed:player.total,
       ...(game.board.length ? {
         checked:player.action?.type==='check',
         raised:!!player.action?.increase,
@@ -130,7 +130,7 @@ export function decisionView(game, heroSeat, name, observer, compare) {
     fullRaiseMin: game.target + game.minRaise,
     ...(hero.entryBlind ? {entryBlind:hero.entryBlind} : {}),
     heroBlind: game.big === heroSeat ? game.bigBlind : game.small === heroSeat ? game.bigBlind / 2 : 0,
-    heroRaised: !!hero.raisedPreflop, heroBet: hero.bet, heroTotal:hero.total,
+    heroRaised: !!hero.raisedPreflop, heroBet: hero.bet, heroTotal:hero.total, heroOrder:position(heroSeat),
     deadChips:game.players.filter(p=>p.folded && p.total).map(p=>p.total), dealer: game.dealer === heroSeat,
     cutoff: game.dealer === (heroSeat + 1) % game.players.length && game.players.length >= 4,
     effectiveStack: Math.min(hero.stack, Math.max(...rivals.map(player => player.stack))),

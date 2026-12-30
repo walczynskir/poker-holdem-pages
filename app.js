@@ -1,7 +1,7 @@
-import { renderValues } from './action-view.js?v=0.68.0';
+import { renderValues } from './action-view.js?v=0.69.0';
 import { handHistory, recentHands, retainedHands, settlement } from './move-history.js?v=0.65.1';
 import { mountMoveHistory } from './history-view.js?v=0.65.1';
-import { mountResults, playerWallet } from './results-view.js?v=0.68.0';
+import { mountResults, playerWallet } from './results-view.js?v=0.69.0';
 import { mergeResults, restoreRecords, validResults } from './results.js?v=0.66.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.38.0-8b713c00dcc4';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.38.0-8b713c00dcc4';
@@ -10,15 +10,15 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.38.
 import { copy, languageNames, rules } from './strings.js?v=0.66.0';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.38.0-8b713c00dcc4';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.38.0-8b713c00dcc4';
-import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.68.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.68.0';
-import { chooseMove } from './bot.js?v=0.68.0';
-import { lesson as message } from './lessons.js?v=0.68.0';
-import { tutorView, positionCode } from './tutor-view.js?v=0.68.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.68.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.68.0';
+import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.69.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.69.0';
+import { chooseMove } from './bot.js?v=0.69.0';
+import { lesson as message } from './lessons.js?v=0.69.0';
+import { tutorView, positionCode } from './tutor-view.js?v=0.69.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.69.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.69.0';
 
-import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.68.0';
+import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.69.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
