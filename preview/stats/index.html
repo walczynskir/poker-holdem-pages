@@ -14,11 +14,18 @@ main{width:min(calc(100vw - 2 * var(--edge)),1150px);height:min(calc(100vh - 2 *
 header{background:var(--green);display:flex;flex-shrink:0;align-items:center;color:#fff;height:clamp(48px,13.4vh,74px);padding:0 calc(var(--g)*.65) 0 var(--g);gap:.5em}
 h1,h2,p{margin:0}h1{font-size:1.29em;letter-spacing:-.02em;flex:1}
 h2{font-size:1.09em;letter-spacing:-.016em}
-#player{padding:0 .6em 0 .24em;border-radius:4px;background:#ffffff16;border:1px solid #ffffff47;font-weight:650;min-width:8.1em;justify-content:flex-start;min-height:40px;height:78%}
+#players{display:grid;grid-template-columns:44px 8.1em 44px;align-items:stretch;flex:none;height:clamp(44px,80%,56px);position:relative;isolation:isolate}
+#players::before{content:"";position:absolute;inset:2px 0;border-radius:5px;border:1px solid #ffffff50;background:#ffffff12;z-index:-1}
+#players button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-width:0;position:relative;border-radius:4px}
+#players button:active{background:#ffffff38}
+#players button:focus-visible{outline-color:#ffdf89}
+#players button:not(#player) svg{width:23px;height:23px;stroke-width:2}
+#player{padding:0 .55em 0 .4em;font-weight:650;justify-content:flex-start}
+#player::before{position:absolute;content:"";inset:3px 0;border-inline:1px solid #ffffff40;background:#ffffff08;pointer-events:none}
 #player svg{margin-left:auto;width:1.16em}
-#player img{height:calc(100% - 6px);aspect-ratio:1;object-fit:cover;border-radius:3px}
+#player img{height:calc(100% - 12px);aspect-ratio:1;object-fit:cover;border-radius:3px}
 #details{padding:0 .72em;font-weight:600;gap:.44em}
-header button:hover,#player:hover{background:#ffffff28}
+@media(hover:hover){header button:hover{background:#ffffff28}}
 .close{width:44px;height:44px;position:relative;color:var(--ink)}
 .close:before{position:absolute;content:"";width:88%;height:88%;border-radius:100%;background:var(--paper)}
 .close svg{position:relative;width:24px;height:24px}
@@ -54,7 +61,7 @@ header button:hover,#player:hover{background:#ffffff28}
 .group{display:grid;grid-template-rows:auto repeat(var(--n),1fr);row-gap:.1em}
 .group+.group{border-top:1px solid var(--line);padding-top:clamp(6px,2.2vh,16px)}
 .group .heading{padding-bottom:.25em}
-.item{display:grid;grid-template-columns:3.9em 1fr 4.1em 3.55em;align-items:center;gap:.59em;font-size:.93em}
+.item{display:grid;grid-template-columns:3.9em 1fr 4.7em 3.65em;align-items:center;gap:.59em;font-size:.93em}
 .track{height:.54em;border-radius:5px;background:#e2e7dd;overflow:hidden}
 .track i{display:block;height:100%;background:#337253;border-radius:5px}
 #folds .track i{background:#287b77}
@@ -76,10 +83,10 @@ dialog small{display:block;margin-top:.7em;color:var(--mid);font-size:.9em}
 @media(max-height:360px) and (orientation:landscape),(max-width:670px) and (orientation:landscape){
 :root{--g:1.8vw;--edge:5px;--unit:13px}
 #metrics{padding:5px 0}.metric{gap:.65em}.metric span{font-size:.95em}.metric b{font-size:1.34em}.metric>svg{width:1.55em;height:1.55em}
-header{height:46px}.close:before{width:82%;height:82%}#player{min-height:38px;min-width:7.6em}
+header{height:46px}.close:before{width:82%;height:82%}#players{grid-template-columns:44px 7.8em 44px}
 .columns{padding:7px 0;grid-template-columns:51% 49%}
 .group{row-gap:0}.group+.group{padding-top:5px}.right{gap:5px}.group .heading{padding-bottom:2px}
-.item{font-size:.97em;grid-template-columns:3.5em 1fr 3.6em 3.34em;gap:.45em}
+.item{font-size:.97em;grid-template-columns:3.5em 1fr 4.65em 3.65em;gap:.45em}
 #cards{gap:.18em}#cards img{width:clamp(25px,min(5.15vw,9.3vh),32px)}.record{padding-top:6px;gap:2px}.record p{font-size:.92em}.plot{margin:.48em .28em .48em 0;gap:.2em .45em}
 }
 @media(max-width:600px){.metric{gap:.46em}.metric>svg{width:1.38em;height:1.38em}.group .heading span{font-size:.91em}}
@@ -90,19 +97,31 @@ header{height:46px}.close:before{width:82%;height:82%}#player{min-height:38px;mi
 }
 @media(orientation:portrait),(max-width:515px){
 :root{--unit:15px;--g:14px}#dashboard{display:block}header{gap:3px;padding:0 5px 0 var(--g);height:54px}
-h1{font-size:1.1em}#details span{display:none}#details{padding:0;width:38px}#player{min-width:0}#player img{height:30px}
+h1{font-size:1.1em}#details span{display:none}#details{padding:0;width:38px}#players{grid-template-columns:44px 7em 44px}#player img{height:30px}
 #metrics{grid-template-columns:1fr 1fr;row-gap:12px;padding:12px 0}.metric:nth-child(3){border:0}
 .columns{display:block}.left{border-right:0;border-bottom:1px solid var(--line);padding-bottom:14px!important}.plot{flex:none;height:145px}.right{height:310px;margin-top:12px}
 #cards{gap:.2em}#cards img{width:min(9vw,44px)}
 }
-@media(max-width:365px){#player img{display:none}#player{padding:0 6px}.record p{font-size:.85em}}
+@media(max-width:365px){.record p{font-size:.85em}}
 @media(max-height:284px) and (min-width:516px){.columns{min-height:198px}}
 h1 small{font-weight:500;display:inline-block;font-size:.67em;padding:.2em .45em;margin-left:.45em;border-radius:4px;color:#fff;background:#ffffff20;vertical-align:middle;letter-spacing:0}@media(max-width:540px){h1 small{display:none}}
+@media(max-width:455px){
+ #panel>header{display:grid;height:auto;grid-template-columns:1fr 44px 44px;grid-template-rows:48px 44px;gap:0;padding:0 10px 8px}
+ #details{width:44px}
+ #players{grid-column:1/-1;grid-row:2;grid-template-columns:52px 1fr 52px}
+ #player{justify-content:center}#player svg{margin-left:0}
+}
 </style>
 <body>
 <button hidden id="open">Player statistics</button>
 <main id="panel" aria-labelledby="title">
-<header><h1 id="title">Player statistics <small>Preview</small></h1><button id="player" aria-haspopup="dialog"></button><button id="details" aria-label="Details" aria-haspopup="dialog"><span>Details</span></button><button class="close" id="dismiss" aria-label="Close"></button></header>
+<header><h1 id="title">Player statistics <small>Preview</small></h1>
+<div id="players" role="group" aria-label="Player selection">
+  <button id="previous" aria-label="Previous player" aria-controls="dashboard"></button>
+  <button id="player" aria-haspopup="dialog" aria-live="polite" aria-atomic="true"></button>
+  <button id="next" aria-label="Next player" aria-controls="dashboard"></button>
+</div>
+<button id="details" aria-label="Details" aria-haspopup="dialog"><span>Details</span></button><button class="close" id="dismiss" aria-label="Close"></button></header>
 <div id="dashboard"><div id="metrics"></div>
 <div class="columns">
 <section class="left"><div class="heading"><h2>Profit history</h2><span id="reading"></span></div>
@@ -117,6 +136,8 @@ const assets={"bg":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX
 const $=id=>document.getElementById(id);
 document.body.style.setProperty('--bg','url("'+assets.bg+'")');
 const icons={
+left:'<path d="m15 5-7 7 7 7"/>',
+right:'<path d="m9 5 7 7-7 7"/>',
 down:'<path d="m6 9 6 6 6-6"/>',
 close:'<path d="M6 6l12 12M18 6 6 18"/>',
 info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>',
@@ -197,6 +218,19 @@ plot.onkeydown=e=>{const i={ArrowLeft:now-1,ArrowRight:now+1,Home:0,End:p.hands}
 inspect(p.hands);
 }
 function pop(title,body){$('caption').textContent=title;$('content').innerHTML=body;$('pop').showModal();$('pop').scrollTop=0}
+function stepPlayer(delta){
+ const i=people.indexOf(current);
+ show(people[(i+delta+people.length)%people.length]);
+}
+$('previous').innerHTML=icon('left');
+$('next').innerHTML=icon('right');
+$('previous').onclick=()=>stepPlayer(-1);
+$('next').onclick=()=>stepPlayer(1);
+$('players').onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();
+ stepPlayer(e.key==='ArrowRight'?1:-1);
+};
 $('player').onclick=()=>{
 pop('Choose player',people.map((p,i)=>'<button data-index="'+i+'" '+(current===p?'data-current':'')+'>'+photo(p)+'<b>'+p.name+'</b><span>'+fmt(p.hands)+' hands</span><strong class="'+(p.net<0?'loss':'gain')+'">'+signed(p.net)+'</strong></button>').join('')+'<small>Preview only. All player statistics are examples.</small>');
 $('content').querySelectorAll('button').forEach(b=>b.onclick=()=>{show(people[b.dataset.index]);$('pop').close()})};
