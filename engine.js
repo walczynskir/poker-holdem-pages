@@ -159,6 +159,8 @@ export function botView(game) {
   const defence = !committed && botBlindSpot(game, preflop, legal, opponents, observer);
   return {
     ...(deepHeadsUp(game) && game.turn===game.dealer ? {headsUpButton:true} : {}),
+    ...(observer?.personality ? {personality:observer.personality, preference:observer.preference,
+      swing:observer.session?.swing ?? 0} : {}),
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
     cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
     bigBlind: tableBlind(game), target: game.target, legal, pot: pot(game),

@@ -1,10 +1,10 @@
 // Compare all legal choices on the same deals and future decision draws.
-import { createRollout } from './betting-rollout.js?v=0.69.0';
-import { responseModel, strength } from './range-model.js?v=0.69.0';
-import { handShape } from './opening-ranges.js?v=0.69.0';
+import { createRollout } from './betting-rollout.js?v=0.71.0';
+import { responseModel, strength } from './range-model.js?v=0.71.0';
+import { handShape } from './opening-ranges.js?v=0.71.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.60.0';
 
-import { tableBlind } from './engine.js?v=0.69.0';
+import { tableBlind } from './engine.js?v=0.71.0';
 
 // Round the entire street total once, before writing the hint or its math.
 // Keep exact legal limits and never turn a smaller suggestion into an all-in.

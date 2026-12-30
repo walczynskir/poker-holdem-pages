@@ -1,7 +1,7 @@
-import { actionValues, suggestedTotal, losesToPassive } from './action-values.js?v=0.69.0';
-import { bestHand, compare } from './engine.js?v=0.69.0';
+import { actionValues, suggestedTotal, losesToPassive } from './action-values.js?v=0.71.0';
+import { bestHand, compare } from './engine.js?v=0.71.0';
 import { responseRead } from './tendencies.js?v=0.19.0';
-import { estimate } from './range-model.js?v=0.69.0';
+import { estimate } from './range-model.js?v=0.71.0';
 
 const rank = card => card % 13 + 2;
 const suit = card => Math.floor(card / 13);
@@ -177,7 +177,9 @@ function streetPlan(a,mode,bot) {
     const adjustment=!exploit || rate===null ? 0 : rate>.30 ? .025 : rate<.10 ? -.025 : 0;
     const odds=outs/(52-2-board.length);
     const liveDraw=draw && !river && price<=odds+(flop ? .045 : 0)-(nutDraw ? 0 : danger*.18);
-    const affordable=shortfall+drawRisk<=adjustment+aggression*.015;
+    // Loose callers chase more close draws, even without betting the lead.
+    const tolerance = bot?.range == null ? aggression*.015 : bot.range*.035;
+    const affordable=shortfall+drawRisk<=adjustment+tolerance;
     const defend=affordable || liveDraw && !closing && count<=2 && danger<.25 && equity>=price;
     if(!defend) return {move:'fold',reason:draw ? 'miss' : 'price'};
     return passive(closing || !legal.raise ? 'closed' : hand.strong ? 'control' :

@@ -1,5 +1,6 @@
+import { assignPersonality, reactToResult } from './personality.js?v=0.71.0';
 import { beginResults, finishResults } from './results.js?v=0.66.0';
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.69.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.71.0';
 
 export const initialBank = 10000;
 export const minBuyIn = blind => 20 * blind;
@@ -24,7 +25,6 @@ const names = ('Marco Lina Erik Anna Leon Rina Hugo Mei Nico Rose Jun Eva Oscar 
   'Ken Leila Leo Ines Wei Hana Max Zola Raul Ada Jin Asha Jack Liv Luis Yuki ' +
   'Paul Aya Sam Nora Min Ida Enzo Iris Ravi Sara Alex Miki Ivan Grace Tom Rita ' +
   'Kai Mila Omar Ella Bo Amira Hans Jia Finn Nia Tao Lucy Paco Zoey Jan Rosa').split(' ');
-const styles = ['aggressive','defensive','neutral'];
 const temperaments = ['patient','cautious','impulsive','competitive'];
 const budgets = [[3000,8000],[8000,20000],[20000,50000],[50000,100000]];
 const pick = (items,rng) => items[Math.floor(rng()*items.length)];
@@ -33,7 +33,7 @@ const homeFor = i => i < 12 ? 0 : i < 28 ? 1 : i < 40 ? 2 : 3;
 
 function member(id, face, home, rng) {
   const [min,max] = budgets[home];
-  return { id, face, name:names[face], home, style:pick(styles,rng), temper:pick(temperaments,rng),
+  return { id, face, name:names[face], home, temper:pick(temperaments,rng),
     reserve:min + Math.floor(rng() * ((max-min)/50+1))*50, hands:0, visits:0, memory:{} };
 }
 
@@ -43,7 +43,7 @@ function pool(rng) {
     const face = faces.splice(Math.floor(rng()*faces.length),1)[0];
     const player = member(9+i, face, homeFor(i),rng);
     // Keep a mix of playing styles at each limit, independent of portraits.
-    player.style = styles[i%3];
+    assignPersonality(player,i);
     return player;
   });
   return {members,serial:56,retired:[],reserve:initialBank};
@@ -93,7 +93,6 @@ function migrate(game,room) {
   game.players.slice(1).forEach((p,i)=>{
     const m = room.members[i];
     m.id = p.id = i+1;
-    m.style = game.botStyles[i];
     m.visits = 1;
     m.reserve = Math.max(0,m.reserve-p.stack-(game.street==='done'?0:p.total));
     m.session = {start:Math.max(p.stack+p.total,100*game.bigBlind), age:0, limit:45};
@@ -112,7 +111,10 @@ function retire(room, player, rng) {
   const free = indices.filter(i=>!room.members.some(m=>m.face===i) &&
     !room.retired.slice(-8).some(m=>m.name===names[i]));
   room.retired.push({id:player.id,name:player.name,hands:player.hands,visits:player.visits});
-  room.members[room.members.indexOf(player)] = member(++room.serial, pick(free,rng), player.home,rng);
+  const index = room.members.indexOf(player);
+  const replacement = member(++room.serial, pick(free,rng), player.home,rng);
+  assignPersonality(replacement,index);
+  room.members[index] = replacement;
   for (const m of room.members) delete m.memory[player.id];
 }
 
@@ -236,6 +238,8 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode
   const old = previous && structuredClone(previous);
   const room = old?.room ?? pool(rng);
   if (old && !old.room) migrate(old,room);
+  // Finish a saved hand under its original rules, migrate on the next deal.
+  room.members.forEach((m,i)=>{ if (!m.personality) assignPersonality(m,i); });
   room.rotation = rotation;
   room.speed = speed;
   room.autoTopUp = autoTopUp;
@@ -288,6 +292,7 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode
         m.session.age++;
       }
       const payout = old.payouts.filter(a=>a.seat===i).reduce((sum,a)=>sum+a.amount,0);
+      if (continuing && old.street==='done') reactToResult(m,payout-p.total,blind);
       const slot = place(old,i)-1;
       const why = continuing ? departure(m,stack,p.total-payout,rate,rng) ||
         (breaks.has(i) ? 'break' : null) : 'table';

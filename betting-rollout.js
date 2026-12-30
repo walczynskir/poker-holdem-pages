@@ -1,7 +1,7 @@
 // Sample complete betting lines without calling the real bot recursively.
 // Only the player's own hand and the board so far inform a simulated choice.
 import { canRaise } from './betting-state.js?v=0.57.0';
-import { publicBoard, strength } from './range-model.js?v=0.69.0';
+import { publicBoard, strength } from './range-model.js?v=0.71.0';
 import { sevenScore } from './seven-score.js?v=0.62.0';
 
 // Frequencies conditional on continuing. Preflop groups progress from
