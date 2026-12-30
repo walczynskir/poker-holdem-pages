@@ -91,6 +91,11 @@ a[data-gc-back-link]:dir(rtl)::before {
   gap: .4rem;
 }
 
+.gc-game-header :is(#brand, .gc-game-header__brand) img[data-gc-game-icon] {
+  border-radius: 19%;
+  aspect-ratio: 1;
+}
+
 .gc-game-header__brand img {
   flex: none;
   inline-size: 40px;

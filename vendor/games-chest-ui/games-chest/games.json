@@ -4,7 +4,7 @@
     "url": "https://rsudoku.pl/",
     "pl": "Sudoku (krok po kroku)",
     "en": "Sudoku (step by step)",
-    "icon": "sudoku-logo.svg",
+    "icon": "sudoku-v3.png",
     "es": "Sudoku (paso a paso)",
     "de": "Sudoku (Schritt für Schritt)",
     "zh-Hans": "Sudoku（循序渐进）",
@@ -23,7 +23,7 @@
     "url": "https://domino.games-chest.com/",
     "pl": "Domino",
     "en": "Domino",
-    "icon": "domino-icon.png",
+    "icon": "domino-v3.png",
     "es": "Dominó",
     "de": "Domino",
     "zh-Hans": "多米诺",
@@ -42,7 +42,7 @@
     "url": "https://eightaces.games-chest.com/",
     "pl": "Osiem Asów",
     "en": "Eight Aces",
-    "icon": "eightaces-icon.png",
+    "icon": "eight-aces-v3.png",
     "es": "Ocho ases",
     "de": "Acht Asse",
     "zh-Hans": "八张王牌",
@@ -62,7 +62,7 @@
     "url": "https://garibaldka.games-chest.com/",
     "pl": "Garibaldka",
     "en": "Russian Bank",
-    "icon": "garibaldka-icon.png",
+    "icon": "garibaldka-v3.png",
     "es": "Crapé",
     "de": "Streitpatience",
     "zh-Hans": "双人接龙",
@@ -89,7 +89,7 @@
     "ar": "خمسة على التوالي",
     "it": "Cinque in fila",
     "uk": "П’ять у ряд",
-    "icon": "gomoku-icon.png",
+    "icon": "piec-w-rzedzie-v3.png",
     "categories": [
       "board"
     ],
@@ -108,7 +108,7 @@
     "ar": "باربو كينغ",
     "it": "Barbu",
     "uk": "Кєркі",
-    "icon": "kierki-icon.png",
+    "icon": "kierki-v3.png",
     "categories": [
       "cards"
     ],
@@ -127,7 +127,7 @@
     "ar": "بان — لعبة ورق بولندية",
     "hi": "पान — पोलिश ताश का खेल",
     "zh-Hans": "潘 — 波兰纸牌游戏",
-    "icon": "pan-icon.png",
+    "icon": "pan-v3.png",
     "categories": [
       "cards"
     ],
@@ -146,7 +146,7 @@
     "ar": "الألف",
     "hi": "हज़ार",
     "zh-Hans": "一千分",
-    "icon": "tysiac-icon.svg",
+    "icon": "tysiac-v3.png",
     "categories": [
       "cards"
     ],
@@ -165,7 +165,7 @@
     "ar": "بوكر النرد",
     "hi": "पासा पोकर",
     "zh-Hans": "骰子扑克",
-    "icon": "dice-poker-icon.svg",
+    "icon": "dice-poker-v3.png",
     "categories": [
       "dice"
     ],
@@ -176,7 +176,7 @@
     "url": "https://358.games-chest.com/",
     "pl": "3–5–8",
     "en": "3–5–8",
-    "icon": "358-icon.png",
+    "icon": "358-v3.png",
     "categories": [
       "cards"
     ],
@@ -195,7 +195,7 @@
     "url": "https://walczynskir.github.io/farkle-pages/",
     "pl": "Farkle",
     "en": "Farkle",
-    "icon": "farkle-icon-192.png",
+    "icon": "farkle-v3.png",
     "categories": [
       "dice"
     ],
@@ -222,7 +222,7 @@
     "ar": "سوليتير الأوتاد",
     "it": "Solitario a pioli",
     "uk": "Солітер",
-    "icon": "peg-solitaire-icon.png",
+    "icon": "peg-solitaire-v3.png",
     "categories": [
       "board"
     ],
@@ -233,7 +233,7 @@
     "url": "https://bisley.games-chest.com/",
     "pl": "Bisley",
     "en": "Bisley",
-    "icon": "bisley-icon.png",
+    "icon": "bisley-v3.png",
     "categories": [
       "cards",
       "solitaire"
@@ -258,7 +258,7 @@
     "url": "https://demon.games-chest.com/",
     "pl": "Demon",
     "en": "Demon",
-    "icon": "demon-icon.png",
+    "icon": "demon-v3.png",
     "de": "Demon",
     "es": "Demon",
     "fr": "Demon",
@@ -281,7 +281,7 @@
     "ar": "السوليتير الكبير",
     "hi": "ग्रैंड सॉलिटेयर",
     "zh-Hans": "大接龙",
-    "icon": "grand-solitaire-icon.png",
+    "icon": "grand-solitaire-v3.png",
     "categories": [
       "cards",
       "solitaire"
@@ -301,7 +301,7 @@
     "ar": "لغز 15",
     "hi": "पहेली 15",
     "zh-Hans": "十五拼图",
-    "icon": "fifteen-puzzle-koral.png",
+    "icon": "fifteen-puzzle-v3.png",
     "categories": [
       "board"
     ],
@@ -320,7 +320,7 @@
     "ar": "مونت كارلو",
     "hi": "मोंटे कार्लो",
     "zh-Hans": "蒙特卡洛",
-    "icon": "monte-carlo-icon.png",
+    "icon": "monte-carlo-v3.png",
     "categories": [
       "cards",
       "solitaire"
@@ -340,7 +340,7 @@
     "ar": "حديقة الزهور",
     "hi": "फूलों का बगीचा",
     "zh-Hans": "花园接龙",
-    "icon": "flower-garden-icon.png",
+    "icon": "flower-garden-v3.png",
     "categories": [
       "cards",
       "solitaire"
@@ -360,7 +360,7 @@
     "ar": "كلوندايك",
     "hi": "क्लोंडाइक",
     "zh-Hans": "经典接龙",
-    "icon": "klondike-icon.png",
+    "icon": "klondike-v3.png",
     "categories": [
       "cards",
       "solitaire"
@@ -380,7 +380,47 @@
     "ar": "السير تومي",
     "hi": "सर टॉमी",
     "zh-Hans": "汤米爵士",
-    "icon": "sir-tommy-icon.png",
+    "icon": "sir-tommy-v3.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "ninety-one",
+    "url": "https://games-chest.com/ninety-one/",
+    "pl": "Dziewięćdziesiąt jeden",
+    "en": "Ninety-One",
+    "de": "Einundneunzig",
+    "es": "Noventa y uno",
+    "fr": "Quatre-vingt-onze",
+    "it": "Novantuno",
+    "uk": "Дев’яносто один",
+    "ar": "واحد وتسعون",
+    "hi": "इक्यानवे",
+    "zh-Hans": "九十一",
+    "icon": "ninety-one-v3.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "trojaczki",
+    "url": "https://games-chest.com/trojaczki/",
+    "pl": "Trojaczki",
+    "en": "Triplets",
+    "de": "Drillinge",
+    "es": "Tríos",
+    "fr": "Trios",
+    "it": "Terzetti",
+    "uk": "Трійки",
+    "ar": "الثلاثيات",
+    "hi": "तिकड़ियाँ",
+    "zh-Hans": "三连牌",
+    "icon": "trojaczki-v3.png",
     "categories": [
       "cards",
       "solitaire"

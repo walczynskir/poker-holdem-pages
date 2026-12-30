@@ -103,6 +103,7 @@
   bundledUrl.search = scriptUrl.search;
   const catalogUrl = new URL('https://games-chest.com/games.json');
   const snapshotStore = 'catalog';
+  const snapshotKey = 'icons-v3';
   const shortTitles = new Map([['sudoku', 'Sudoku'], ['piec-w-rzedzie', 'Gomoku']]);
   const incoming = (new URLSearchParams(location.search).get('gc-recent') ?? '').split(',');
   const returning = performance.getEntriesByType('navigation')[0]?.type;
@@ -241,7 +242,7 @@
   async function restoreSnapshot() {
     try {
       const storage = await catalogStorage;
-      const request = storage.transaction(snapshotStore).objectStore(snapshotStore).get('current');
+      const request = storage.transaction(snapshotStore).objectStore(snapshotStore).get(snapshotKey);
       const text = await new Promise((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -260,7 +261,7 @@
     await new Promise((resolve, reject) => {
       transaction.oncomplete = resolve;
       transaction.onabort = () => reject(transaction.error);
-      transaction.objectStore(snapshotStore).put(text, 'current');
+      transaction.objectStore(snapshotStore).put(text, snapshotKey);
     });
   }
 
@@ -304,9 +305,7 @@
   const catalogStorage = openCatalogStorage();
   const ready = (async () => {
     const stored = await restoreSnapshot();
-    // Older snapshots predate categories. Keep their links and icons if the bundle is unavailable.
-    catalog = stored?.some(game => Array.isArray(game.categories)) ? stored :
-      await fetchCatalog(bundledUrl).catch(() => stored ?? []);
+    catalog = stored ?? await fetchCatalog(bundledUrl).catch(() => []);
     render();
   })();
   ready.then(() => refresh());
