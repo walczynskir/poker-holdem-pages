@@ -33,3 +33,29 @@ export function responseRead(profiles, context) {
   }
   return { style, total, folds, raises, enough };
 }
+
+// One observation per completed hand and phase. A player who first
+// checks and later shoves contributes one shove, never two observations.
+export function recordShoves(game) {
+  const seated=game.room?.members.filter(m=>game.players.some(p=>p.id===m.id)) ?? [];
+  for (const [moves,key] of [[game.preflopActions,'preShoves'],[game.postflopActions,'postShoves']]) {
+    const seen=new Map();
+    for (const a of moves ?? []) {
+      if (!a.shoveSpot) continue;
+      seen.set(a.seat,a.type==='raise' && a.allIn ? 'r' : 'f');
+    }
+    for (const [seat,result] of seen) {
+      const p=game.players[seat];
+      const append=profile=>({...profile,[key]:(recent(profile,key)+result).slice(-16)});
+      p.profile=append(p.profile);
+      for (const m of seated) if (m.id!==p.id) m.memory[p.id]=append(m.memory[p.id]);
+    }
+  }
+}
+
+export function shoveRead(r,post) {
+  if (!r.shoveSpot || r.stack!==0) return;
+  const sample=recent(r.profile,post ? 'postShoves':'preShoves');
+  const shoves=sample.split('r').length-1;
+  if (sample.length>=8 && shoves>=3) return {shoves,total:sample.length,name:r.name};
+}

@@ -1,4 +1,4 @@
-import { responseRead } from './tendencies.js?v=0.19.0';
+import { responseRead } from './tendencies.js?v=0.73.0';
 
 // Original, deterministic teaching ranges. Each band adds combinations to
 // the previous one. Numbers are approximate cumulative percentages, not EV.

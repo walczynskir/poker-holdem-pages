@@ -1,15 +1,16 @@
-import { preflopSize, callsOff } from './commitment.js?v=0.72.0';
-import { approach, attraction } from './personality.js?v=0.72.0';
-import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.71.0';
-import { evaluateRaise } from './preflop.js?v=0.72.0';
-import { showdownEquity } from './equity.js?v=0.71.0';
-import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.71.0';
-import { blindPlan } from './blind-defence.js?v=0.55.0';
+import { recreationalMove } from './recreational.js?v=0.73.0';
+import { preflopSize, callsOff } from './commitment.js?v=0.73.0';
+import { approach, attraction } from './personality.js?v=0.73.0';
+import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.73.0';
+import { evaluateRaise } from './preflop.js?v=0.73.0';
+import { showdownEquity } from './equity.js?v=0.73.0';
+import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.73.0';
+import { blindPlan } from './blind-defence.js?v=0.73.0';
 import { readOpener } from './preflop-reads.js?v=0.57.0';
-import { responseRead } from './tendencies.js?v=0.19.0';
-import { tableBlind } from './engine.js?v=0.71.0';
+import { responseRead } from './tendencies.js?v=0.73.0';
+import { tableBlind } from './engine.js?v=0.73.0';
 
-import { analysePostflop, postflopPlan } from './postflop.js?v=0.72.0';
+import { analysePostflop, postflopPlan } from './postflop.js?v=0.73.0';
 
 // Round the street total only after the bot has decided to bet or raise.
 // Keep deliberate minimums, all-ins and already clean blind multiples exact.
@@ -30,8 +31,10 @@ function raiseTo(view, amount, random) {
 
 function postflop(view, aggression, random, profile) {
   const state = view.response ? {...view.response,cards:view.cards} : view;
-  const analysis = analysePostflop(state,128);
+  const analysis = analysePostflop(state,profile?.skill==='expert' ? 512 : profile?.skill==='advanced' ? 256 : 128,'exploit');
   const plan = postflopPlan(analysis,'exploit',{...profile,aggression,random});
+  const exception=recreationalMove(state,profile,random,[plan.move],analysis);
+  if (exception) return exception;
   if (plan.move==='fold' && callsOff(state,profile,random,analysis)) return ['call'];
   if (plan.commitment) return ['raise',plan.amount];
   return plan.amount ? raiseTo(view,plan.amount,random) : [plan.move==='fold' ? 'fold' : 'call'];
@@ -111,6 +114,8 @@ export function chooseMove(view, random = Math.random) {
   const move=preflopMove(view,random,aggressive,aggression,profile);
   if (!view.response) return move;
   const state={...view.response,cards};
+  const exception=recreationalMove(state,profile,random,move);
+  if (exception) return exception;
   if (move[0]==='fold') return callsOff(state,profile,random) ? ['call'] : move;
   if (move[0]==='raise' || view.preflopStage==='open' && legal.raise) {
     const total = preflopSize(state,'exploit',move[1],profile && {...profile,random});

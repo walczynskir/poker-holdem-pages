@@ -1,6 +1,6 @@
-import { assignPersonality, reactToResult } from './personality.js?v=0.72.0';
+import { assignPersonality, assignSkill, learner, reactToResult } from './personality.js?v=0.73.0';
 import { beginResults, finishResults } from './results.js?v=0.66.0';
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.71.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.73.0';
 
 export const initialBank = 10000;
 export const minBuyIn = blind => 20 * blind;
@@ -146,25 +146,30 @@ function sit(m, stack, blind, rng) {
   return {m,stack};
 }
 
-// Choose a group first so a crowded lower limit doesn't dominate a VIP game.
+// Reassess after cashing out. Moving up requires both a profit and
+// enough buy-ins. Falling below the comfort level moves a regular down.
+export function preferredLevel(m) {
+  const factor = m.temper==='cautious' ? 5 : m.temper==='impulsive' ? 2 : 3;
+  const affordable = stakes.findLastIndex(bb=>m.reserve>=fullBuyIn(bb)*factor);
+  let level=m.home;
+  while (level<stakes.length-1 && m.reserve>budgets[level][1]*1.3) level++;
+  return Math.max(0,Math.min(level,affordable));
+}
+
 function arrival(room, excluded, blind, needRisk, rng) {
   let guests = room.members.filter(m=>m.reserve>=minBuyIn(blind) && !excluded.has(m.id));
   if (!guests.length) return null;
   const bold = guests.filter(m=>m.style==='aggressive');
   if (needRisk && bold.length) guests = bold;
   const level = stakes.indexOf(blind);
-  const groups = [[],[],[]];
-  for (const m of guests) {
-    // Regulars can move up after big wins or down as their reserves dwindle.
-    const factor = m.temper==='cautious' ? 5 : m.temper==='impulsive' ? 2 : 3;
-    const comfortable = stakes.findLastIndex(bb=>m.reserve >= bb*100*factor);
-    const home = Math.max(0, Math.min(m.home + Number(m.reserve>budgets[m.home][1]*1.3), comfortable));
-    groups[Math.min(2,Math.abs(home-level))].push(m);
-  }
-  const weights = groups.map((g,i)=>g.length ? [6,3,1][i] : 0);
-  let roll = rng()*weights.reduce((a,b)=>a+b);
-  const index = weights.findIndex(w=>(roll-=w)<0);
-  const m = pick(groups[index],rng);
+  // Weight arrivals, never replace a seated regular to hit a quota.
+  // Allow visitors at every limit, favour players near their current level.
+  const novice = rng() < [.66,.45,.26,.11][level];
+  const preferred = guests.filter(m=>learner(m.skill)===novice);
+  if (preferred.length) guests=preferred;
+  const weights=guests.map(m=>[12,4,1,.5][Math.abs(preferredLevel(m)-level)]);
+  let roll=rng()*weights.reduce((a,b)=>a+b);
+  const m=guests[weights.findIndex(w=>(roll-=w)<0)] ?? guests.at(-1);
   return {m,stack:buyInFor(m,blind,rng)};
 }
 
@@ -239,7 +244,10 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode
   const room = old?.room ?? pool(rng);
   if (old && !old.room) migrate(old,room);
   // Finish a saved hand under its original rules, migrate on the next deal.
-  room.members.forEach((m,i)=>{ if (!m.personality) assignPersonality(m,i); });
+  room.members.forEach((m,i)=>{
+    if (!m.personality) assignPersonality(m,i);
+    else assignSkill(m,i);
+  });
   room.rotation = rotation;
   room.speed = speed;
   room.autoTopUp = autoTopUp;

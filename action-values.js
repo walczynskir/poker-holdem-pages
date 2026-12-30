@@ -1,10 +1,11 @@
+import { shoveRead } from './tendencies.js?v=0.73.0';
 // Compare all legal choices on the same deals and future decision draws.
-import { createRollout } from './betting-rollout.js?v=0.71.0';
-import { responseModel, strength } from './range-model.js?v=0.71.0';
-import { handShape } from './opening-ranges.js?v=0.71.0';
+import { createRollout } from './betting-rollout.js?v=0.73.0';
+import { responseModel, strength } from './range-model.js?v=0.73.0';
+import { handShape } from './opening-ranges.js?v=0.73.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.60.0';
 
-import { tableBlind } from './engine.js?v=0.71.0';
+import { tableBlind } from './engine.js?v=0.73.0';
 
 // Round the entire street total once, before writing the hint or its math.
 // Keep exact legal limits and never turn a smaller suggestion into an all-in.
@@ -99,7 +100,10 @@ function opponents(view,mode) {
     const read=mode==='exploit' && r===opened && !r.limpers?.length ? readOpener(r.reads,r.behindAtOpen) : null;
     const threeRead=mode==='exploit' && firstBehind!=null && firstOpen<=5*view.bigBlind && r.raiseLevel===2
       ? readThreeBet(r.reads,firstBehind) : null;
-    return {...r,modelBehind:read?.wide ? Math.min(2,r.behindAtOpen) : read?.tight ? 5 : r.behindAtOpen,
+    const post=!!view.board.length;
+    const frequentShove=mode==='exploit' && !!shoveRead(r,post);
+    const jamRange=!post && r.shoveSpot ? (frequentShove ? 'wide':'base') : undefined;
+    return {...r,jamRange,frequentShove,modelBehind:read?.wide ? Math.min(2,r.behindAtOpen) : read?.tight ? 5 : r.behindAtOpen,
       wider:!!read?.wide, threeRead,
       smallThree:!view.board.length && target<=2*firstOpen && target<=6*view.bigBlind,
       largeThree:!view.board.length && (target>12*view.bigBlind || target>=4*firstOpen),

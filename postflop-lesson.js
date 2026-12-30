@@ -1,9 +1,9 @@
-import { postflopPlan } from './postflop.js?v=0.72.0';
-import { suggestedTotal } from './preflop.js?v=0.72.0';
-import { ranks, suits } from './engine.js?v=0.71.0';
+import { postflopPlan } from './postflop.js?v=0.73.0';
+import { suggestedTotal } from './preflop.js?v=0.73.0';
+import { ranks, suits } from './engine.js?v=0.73.0';
 import { sevenScore } from './seven-score.js?v=0.62.0';
 import { copy } from './strings.js?v=0.70.1';
-import { lesson } from './lessons.js?v=0.72.0';
+import { lesson } from './lessons.js?v=0.73.0';
 
 const pct = n=>Math.round(100*n)+'%';
 const rank = n=>ranks[n-2].replace('T','10');
@@ -91,11 +91,14 @@ export function explainPostflop(a,mode,language) {
   const observed=a.profiles.filter(p=>p?.decisions>=8);
   let evidence;
   if(mode==='exploit') {
-    if(read.enough && !facing) {
+    if(a.jam) {
+      evidence=l('shoveHistory',a.jam.name,a.jam.shoves,a.jam.total);
+      why.unshift(evidence);
+    } else if(read.enough && !facing) {
       evidence=l('pfReads',read.folds,read.total);
       reason.push(evidence);
     }
-    if(facing && a.aggressionRate!==null && (a.aggressionRate>.30 || a.aggressionRate<.10)) {
+    if(!a.jam && facing && a.aggressionRate!==null && (a.aggressionRate>.30 || a.aggressionRate<.10)) {
       evidence=l('pfAggression',pct(a.aggressionRate));
       reason.push(evidence);
     } else if(observed.length) reason.push(l('observed',pct(observed.reduce((s,p)=>s+p.raises/p.decisions,0)/observed.length)));

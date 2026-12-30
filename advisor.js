@@ -1,17 +1,17 @@
-import { commitment, preflopSize } from './commitment.js?v=0.72.0';
-import { analysePostflop } from './postflop.js?v=0.72.0';
-import { explainPostflop } from './postflop-lesson.js?v=0.72.0';
-import { openingHand, handShape } from './opening-ranges.js?v=0.71.0';
+import { commitment, preflopSize } from './commitment.js?v=0.73.0';
+import { analysePostflop } from './postflop.js?v=0.73.0';
+import { explainPostflop } from './postflop-lesson.js?v=0.73.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.73.0';
 export { openingHand };
-import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.71.0';
-import { explainPlan } from './preflop-plan.js?v=0.71.0';
-import { showdownEquity } from './equity.js?v=0.71.0';
+import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.73.0';
+import { explainPlan } from './preflop-plan.js?v=0.73.0';
+import { showdownEquity } from './equity.js?v=0.73.0';
 export { showdownEquity };
-import { suggestedTotal, againstRaise } from './preflop.js?v=0.72.0';
-import { responseRead } from './tendencies.js?v=0.19.0';
-import { lesson } from './lessons.js?v=0.72.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.73.0';
+import { responseRead } from './tendencies.js?v=0.73.0';
+import { lesson } from './lessons.js?v=0.73.0';
 import { copy } from './strings.js?v=0.70.1';
-import { ranks, stakes, tableBlind } from './engine.js?v=0.71.0';
+import { ranks, stakes, tableBlind } from './engine.js?v=0.73.0';
 
 // A full buy-in is 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
@@ -103,11 +103,14 @@ function afterLimp(view, strategy, l, t, language) {
 }
 
 // Each choice uses exactly the recommendation that would appear on the bulb.
-// Only the postflop simulation has identical inputs across all three modes.
+// Reuse the postflop sample unless observed shoves change the range.
 export function compareAdvice(view, language = 'pl') {
   const analysis = view.board.length ? analysePostflop(view) : null;
-  const evaluate = mode => analysis
-    ? explainPostflop(analysis, mode, language) : advise(view, mode, language);
+  const evaluate = mode => {
+    if (!analysis) return advise(view,mode,language);
+    const adjust=mode==='exploit' && view.ranges?.some(r=>r.shoveSpot);
+    return explainPostflop(adjust ? analysePostflop(view,1024,mode) : analysis,mode,language);
+  };
   const gto = evaluate('gto');
   const exploit = evaluate('exploit');
   const small = evaluate('small');
@@ -243,7 +246,7 @@ export function decision(view, strategy, language = 'pl', simulate = showdownEqu
     unopened, dealer, inPosition = dealer || playersBehind === 0, effectiveStack = Infinity, canBetLater = true,
     pendingRaise = playersBehind > 0, preflopStage
   } = view;
-  if (board.length) return explainPostflop(analysePostflop(view),strategy,language);
+  if (board.length) return explainPostflop(analysePostflop(view,1024,strategy),strategy,language);
   const l = (key, ...args) => lesson(language, key, ...args);
   const t = copy[language];
   // The hero has already covered the blind on entry. A check here

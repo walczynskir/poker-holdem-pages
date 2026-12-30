@@ -89,8 +89,10 @@ export function decisionView(game, heroSeat, name, observer, compare) {
     const raiseLevel = lastRaise ? history.slice(0, history.indexOf(lastRaise) + 1)
       .filter(action => action.fullRaise).length : 0;
     const aggression = player.lastRaiseStreet ?? (player.action?.type === 'raise' ? game.street : null);
+    const lastBet = game.board.length ? post.findLast(a=>a.street===game.street && a.seat===seat) : lastRaise;
     const called = player.action?.type === 'call';
     return {
+      ...(lastBet?.type==='raise' && lastBet.shoveSpot && lastBet.allIn && player.bet===game.target && {shoveSpot:true}),
       preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
       current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
       raiseLevel, order:position(seat), actedAt:player.actedAt, stack: player.stack, contributed:player.total,

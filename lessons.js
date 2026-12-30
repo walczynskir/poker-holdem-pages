@@ -685,6 +685,18 @@ export const messages = {
     "कॉल के बाद कुछ और नहीं देना होगा। {0} की कॉल की तुलना कॉल के बाद के {1} के पॉट से करें। औसतन लगभग {2} हिस्सा चाहिए।",
     "跟注后无需再投入。用跟注额 {0} 除以跟注后的底池 {1}，你平均需要拿到约 {2}。",
   ],
+  shoveHistory: [
+    "{0} gra all-in często. W podobnych sytuacjach ten gracz postawił wszystkie żetony w {1} z {2} ostatnich rozdań. Dlatego biorę pod uwagę także słabsze ręce. To nie dowód blefu.",
+    "{0} shoved in {1} of the last {2} hands with a similar opportunity. I give weaker hands more weight, but this could still be a strong hand.",
+    "{0} ging in {1} der letzten {2} Hände mit ähnlicher Gelegenheit All-in. Ich rechne auch mit schwächeren Händen. Ein Bluff ist damit nicht bewiesen.",
+    "{0} fue con todo en {1} de las últimas {2} manos con una oportunidad similar. Incluyo más manos débiles en la estimación. Eso no demuestra que sea un farol.",
+    "{0} a fait tapis dans {1} des {2} dernières mains avec une occasion similaire. Je tiens aussi compte de mains plus faibles. Cela ne prouve pas un bluff.",
+    "{0} ha fatto all-in in {1} delle ultime {2} mani con opportunità simili. Considero anche mani più deboli. Questo non prova che sia un bluff.",
+    "{0} йде ва-банк часто. За схожих умов це сталося у {1} з останніх {2} роздач. Враховую і слабші руки. Це не доказ блефу.",
+    "راهن {0} بكل الرقائق في {1} من آخر {2} أيدٍ أتيحت فيها فرصة مشابهة. أضع في الحسبان أيدي أضعف أيضًا. هذا لا يثبت الخداع.",
+    "{0} ने ऐसे मौके वाले पिछले {2} हाथों में से {1} में ऑल-इन किया। इसलिए मैं कमज़ोर हाथों को भी गिनता हूँ। इससे ब्लफ़ साबित नहीं होता।",
+    "在最近 {2} 手有类似机会的牌中，{0} 有 {1} 次全下。因此我也考虑了更多较弱的牌。这并不代表对方一定在诈唬。",
+  ],
   sprBet: [
     "W puli jest {0}. Największy zakład, który rywal może pokryć, to {1} (SPR ≈ {2}).",
     "The pot is {0}. The most an opponent can match is {1}, about {2} times the pot (SPR).",

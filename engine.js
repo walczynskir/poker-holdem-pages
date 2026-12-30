@@ -1,10 +1,10 @@
 import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } from './betting-state.js?v=0.57.0';
 import { bestHand, compare } from './hand-rank.js?v=0.65.0';
 export { bestHand, compare, actions, canRaise, preflopContext, preflopPosition };
-import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.69.0';
+import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.73.0';
 import { beginResults, finishResults, recordMove } from './results.js?v=0.66.0';
 import { recordHand } from './preflop-reads.js?v=0.60.0';
-import { recordDecision } from './tendencies.js?v=0.19.0';
+import { recordDecision, recordShoves } from './tendencies.js?v=0.73.0';
 
 export const ranks = '23456789TJQKA';
 export const suits = ['♣', '♦', '♥', '♠'];
@@ -160,7 +160,9 @@ export function botView(game) {
   return {
     ...(deepHeadsUp(game) && game.turn===game.dealer ? {headsUpButton:true} : {}),
     ...(observer?.personality ? {personality:observer.personality, preference:observer.preference,
-      swing:observer.session?.swing ?? 0} : {}),
+      swing:observer.session?.swing ?? 0,
+      ...(observer.skill && {skill:observer.skill,temper:observer.temper,
+        bankroll:observer.reserve+game.players[game.turn].stack+game.players[game.turn].total})} : {}),
     botStyle: game.botStyles?.[game.turn - 1] ?? 'neutral',
     cards: game.players[game.turn].cards.slice(), board: game.board.slice(),
     bigBlind: tableBlind(game), target: game.target, legal, pot: pot(game),
@@ -191,6 +193,9 @@ export function act(game, type, amount, beforeAdvance) {
     }
   }
   const shortOnly = legal.max < game.target + game.minRaise;
+  // Exclude forced or tiny raises. Capture the opportunity before posting.
+  const shoveSpot = legal.raise && !shortOnly && (game.street==='preflop'
+    ? legal.max>=15*tableBlind(game) : legal.max-game.target>=(pot(game)+legal.call)/2);
   const raisedBet = type === 'raise' && game.target > 0;
   const fullRaise = type === 'raise' && amount - game.target >= game.minRaise;
   const player = game.players[seat];
@@ -225,7 +230,7 @@ export function act(game, type, amount, beforeAdvance) {
   if (raisedBet && game.street !== 'preflop') player.action.increase = true;
   recordMove(game,seat);
   if (game.street === 'preflop' && game.preflopActions) {
-    game.preflopActions.push({ seat, ...player.action, fullRaise,
+    game.preflopActions.push({ seat, ...player.action, fullRaise, ...(shoveSpot && {shoveSpot}),
       ...(!legal.raise ? { raiseBlocked:true } : {}),
       ...(shortOnly ? { shortOnly:true } : {}),
       ...(!player.stack ? { allIn:true } : {}) });
@@ -234,7 +239,7 @@ export function act(game, type, amount, beforeAdvance) {
     // advancing clears the action and settlement changes the player's stack.
     if (!game.postflopActions) game.partialHistory = true;
     (game.postflopActions ??= []).push({ street: game.street, seat, ...player.action,
-      pot: pot(game), allIn: !player.stack });
+      pot: pot(game), allIn: !player.stack, ...(shoveSpot && {shoveSpot}) });
   }
   // The next street clears actions and settlement credits the winners immediately.
   // Capture the just-completed move for display without delaying either operation.
@@ -275,6 +280,7 @@ function continueFrom(game, seat) {
 function settle(game, showdown) {
   game.showdown = showdown;
   recordHand(game, preflopPosition);
+  recordShoves(game);
   const active = game.players.flatMap((player, seat) => inHand(player) ? [seat] : []);
   const score = game.players.map(player => showdown && inHand(player) ? bestHand([...player.cards, ...game.board]) : null);
   const levels = [...new Set(game.players.map(player => player.total))].filter(Boolean).sort((a, b) => a - b);

@@ -1,4 +1,4 @@
-import { actionValues, shortReply } from './action-values.js?v=0.71.0';
+import { actionValues, shortReply } from './action-values.js?v=0.73.0';
 
 export function renderValues(host,view,mode,hint,{make,l,t,language}) {
   const {rows,reads,samples}=hint.comparison ?? actionValues(view,mode,hint.amount);

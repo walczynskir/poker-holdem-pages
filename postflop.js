@@ -1,8 +1,8 @@
-import { postflopCommit } from './commitment.js?v=0.72.0';
-import { actionValues, suggestedTotal, losesToPassive } from './action-values.js?v=0.71.0';
-import { bestHand, compare } from './engine.js?v=0.71.0';
-import { responseRead } from './tendencies.js?v=0.19.0';
-import { estimate } from './range-model.js?v=0.71.0';
+import { postflopCommit } from './commitment.js?v=0.73.0';
+import { actionValues, suggestedTotal, losesToPassive } from './action-values.js?v=0.73.0';
+import { bestHand, compare } from './engine.js?v=0.73.0';
+import { responseRead, shoveRead } from './tendencies.js?v=0.73.0';
+import { estimate } from './range-model.js?v=0.73.0';
 
 const rank = card => card % 13 + 2;
 const suit = card => Math.floor(card / 13);
@@ -76,7 +76,7 @@ function madeHand(cards, board, score) {
   return above === 1 ? { bet:.23 } : { bet:.10 };
 }
 
-export function analysePostflop(view, samples=1024) {
+export function analysePostflop(view, samples=1024, mode='gto') {
   const {cards,board,legal,pot}=view;
   const profiles=Array.isArray(view.opponents) ? view.opponents : view.profiles ?? [];
   const count=view.ranges?.length || (typeof view.opponents==='number' ? view.opponents : profiles.length) || 1;
@@ -101,8 +101,10 @@ export function analysePostflop(view, samples=1024) {
   const read=responseRead(ranges.map(r=>r.profile),'vsBet');
   const bettor=ranges.find(r=>r.current==='raise' && r.wager===view.target)?.profile;
   const aggressionRate=bettor?.decisions>=8 ? bettor.raises/bettor.decisions : null;
-  const probabilities=estimate({...view,ranges},samples);
-  return {view,score,hand,paired,exposed,...textureInfo,outs:drawOuts,checked,committed,closing,room,
+  const jam=mode==='exploit' && ranges.map(r=>shoveRead(r,true)).find(Boolean);
+  const modeled=jam ? ranges.map(r=>({...r,frequentShove:!!shoveRead(r,true)})) : ranges;
+  const probabilities=estimate({...view,ranges:modeled},samples);
+  return {view,jam,score,hand,paired,exposed,...textureInfo,outs:drawOuts,checked,committed,closing,room,
     count,price,read,aggressionRate,profiles:ranges.map(r=>r.profile),...probabilities};
 }
 

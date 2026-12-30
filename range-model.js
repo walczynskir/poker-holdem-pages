@@ -1,4 +1,4 @@
-import { openingHand, handShape } from './opening-ranges.js?v=0.71.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.73.0';
 import { sevenScore, scoreCategory } from './seven-score.js?v=0.62.0';
 
 export function rangeWeight(hand, range) {
@@ -16,7 +16,16 @@ export function rangeWeight(hand, range) {
     // Use public position, never a bot's private style or a sizing tell.
     // Even a small weight on every off-chart combination adds up quickly.
     const behind = range.modelBehind ?? range.behindAtOpen ?? (range.early ? 5 : 3);
-    if (range.raiseLevel >= 3) {
+    if (range.jamRange) {
+      // A sizeable all-in is a narrower signal than an ordinary opening.
+      // A repeated pattern allows medium pairs and weaker high cards.
+      const value=high===low ? high>=11 : high===14 && low===13;
+      const loose=range.jamRange==='wide';
+      if (value) return 1;
+      if (premium) return loose ? .98 : .33;
+      if (high===low || low>=10 || high===14 && suited) return loose ? .60 : .025;
+      return loose && playable ? .10 : .002;
+    } else if (range.raiseLevel >= 3) {
       const top = high === low ? high >= 12 : high === 14 && low === 13;
       preflop = top ? 1 : premium ? .09 : .001;
     } else if (range.raiseLevel === 2 && range.threeRead?.wide) {
@@ -44,7 +53,7 @@ export function rangeWeight(hand, range) {
 // willingness to continue are different for every decision.
 const priors = new Map();
 function prior(r) {
-  const key = [r.preflop,r.headsUpButton,r.behindAtOpen,r.early,r.raiseLevel,r.calledOpen,r.earlyOpen,r.modelBehind,r.wider,
+  const key = [r.jamRange,r.preflop,r.headsUpButton,r.behindAtOpen,r.early,r.raiseLevel,r.calledOpen,r.earlyOpen,r.modelBehind,r.wider,
     r.threeRead?.wide,r.threeRead?.tight,r.largeThree,r.lateThree,r.smallThree].join('/');
   if (priors.has(key)) return priors.get(key);
   const pairs = [], cumulative = [];
@@ -127,6 +136,7 @@ export function responseModel({board,legal,pot,ranges}) {
         w /= 1+.38*(r.barrels||0);
         w *= 1-pressure*(k===2 ? .28 : .62);
       }
+      if (r.frequentShove && action && k<3) w*=k===2 ? 1.65 : 3;
       return w;
     });
     return {draw:prior(r),weight,match:versusBet,stay:r.stack===0 ? [1,1,1,1,1] : legal.check ? versusBet : versusRaise};
