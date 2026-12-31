@@ -233,3 +233,29 @@ html:is(.large, .larger, [data-text-size="large"], [data-large-text]) .game-foot
   padding-block-start: 8px;
 }
 .install-finish img { border-radius: 7px; }
+
+.game-install .install-guide {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.game-install .install-copy {
+  font-weight: 600;
+  max-inline-size: 100%;
+  cursor: pointer;
+}
+.install-copy + [role="status"]:not(:empty) { margin-block-start: 8px; }
+.game-install .install-address:not([hidden]) {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin-block-start: 6px;
+  padding-inline: 8px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid currentColor;
+  background: transparent;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.game-install .install-address + .install-finish { margin-block-start: 12px; }

@@ -6,7 +6,8 @@
   const isMacSafari = safariVersion >= 17 && /Macintosh/.test(navigator.userAgent)
     && /Safari\//.test(navigator.userAgent)
     && !/Chrome|Chromium|Edg|OPR|Firefox/.test(navigator.userAgent);
-  const hasInstructions = isAppleMobile || isMacSafari;
+  const android = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent);
+  const hasInstructions = android || isAppleMobile || isMacSafari;
   let device = isAppleMobile ? 'iphone' : 'mac';
   // Help title, File, Add to Dock, Share, Add to Home Screen, Open as Web App, Add, fallback, final step.
   const copy = {
@@ -20,6 +21,20 @@
     ar: ['كيفية التثبيت', 'ملف', 'إضافة إلى Dock', 'مشاركة', 'إضافة إلى الشاشة الرئيسية', 'فتح كتطبيق ويب', 'إضافة', 'إذا لم يظهر الخيار، مرّر إلى أسفل قائمة المشاركة واختر «تحرير الإجراءات». إذا كان زر المشاركة مخفيًا، افتح قائمة الصفحة في سفاري.', 'افتح اللعبة من أيقونتها.', 'تثبيت اللعبة'],
     hi: ['इंस्टॉल कैसे करें', 'फ़ाइल', 'Dock में जोड़ें', 'शेयर करें', 'होम स्क्रीन पर जोड़ें', 'वेब ऐप के रूप में खोलें', 'जोड़ें', 'विकल्प न दिखे तो शेयर मेनू में नीचे जाकर कार्रवाइयाँ संपादित करें चुनें। शेयर बटन छिपा हो तो Safari का पेज मेनू खोलें।', 'गेम के आइकन से उसे खोलें।', 'गेम इंस्टॉल करें'],
     zh: ['如何安装', '文件', '添加到程序坞', '共享', '添加到主屏幕', '作为网页 App 打开', '添加', '如果没有添加选项，请滚动到共享菜单底部，选择“编辑操作”。如果共享按钮被隐藏，请打开 Safari 的页面菜单。', '点击游戏图标即可打开。', '安装游戏']
+  };
+  // Open the game in a full browser, then install it. Never assume that the
+  // browser hosting an Android custom tab offers the same menu as Chrome.
+  const androidCopy = {
+    pl: ['W menu ⋮ wybierz „Otwórz w przeglądarce” lub skopiuj link i wklej go w Chrome.', 'W menu Chrome wybierz opcję instalacji lub dodania do ekranu głównego, a następnie „Zainstaluj”.', 'Kopiuj link', 'Link skopiowany.', 'Zaznacz i skopiuj adres gry.'],
+    en: ['Choose “Open in browser” from the ⋮ menu, or copy the link and paste it into Chrome.', 'In Chrome’s menu, choose the installation or home screen option, then tap “Install”.', 'Copy link', 'Link copied.', 'Select and copy the game address.'],
+    de: ['Wähle im Menü ⋮ „Im Browser öffnen“ oder kopiere den Link und füge ihn in Chrome ein.', 'Wähle im Chrome-Menü die Option zum Installieren oder zum Hinzufügen zum Startbildschirm und tippe auf „Installieren“.', 'Link kopieren', 'Link kopiert.', 'Markiere und kopiere die Spieladresse.'],
+    es: ['Elige «Abrir en el navegador» en el menú ⋮ o copia el enlace y pégalo en Chrome.', 'En el menú de Chrome, elige la opción de instalar o añadir a la pantalla de inicio y pulsa «Instalar».', 'Copiar enlace', 'Enlace copiado.', 'Selecciona y copia la dirección del juego.'],
+    fr: ['Dans le menu ⋮, choisissez « Ouvrir dans le navigateur » ou copiez le lien et collez-le dans Chrome.', 'Dans le menu de Chrome, choisissez l’option d’installation ou d’ajout à l’écran d’accueil, puis appuyez sur « Installer ».', 'Copier le lien', 'Lien copié.', 'Sélectionnez et copiez l’adresse du jeu.'],
+    it: ['Nel menu ⋮ scegli «Apri nel browser» oppure copia il link e incollalo in Chrome.', 'Nel menu di Chrome scegli l’opzione per installare o aggiungere alla schermata Home, poi tocca «Installa».', 'Copia link', 'Link copiato.', 'Seleziona e copia l’indirizzo del gioco.'],
+    uk: ['У меню ⋮ виберіть «Відкрити в браузері» або скопіюйте посилання та вставте його в Chrome.', 'У меню Chrome виберіть встановлення або додавання на головний екран, а потім натисніть «Установити».', 'Копіювати посилання', 'Посилання скопійовано.', 'Виділіть і скопіюйте адресу гри.'],
+    ar: ['اختر «فتح في المتصفح» من القائمة ⋮ أو انسخ الرابط والصقه في Chrome.', 'في قائمة Chrome، اختر التثبيت أو الإضافة إلى الشاشة الرئيسية، ثم اضغط على «تثبيت».', 'نسخ الرابط', 'تم نسخ الرابط.', 'حدّد عنوان اللعبة وانسخه.'],
+    hi: ['⋮ मेन्यू में “ब्राउज़र में खोलें” चुनें या लिंक कॉपी करके Chrome में पेस्ट करें।', 'Chrome के मेन्यू में इंस्टॉल करने या होम स्क्रीन पर जोड़ने का विकल्प चुनें, फिर “इंस्टॉल करें” पर टैप करें।', 'लिंक कॉपी करें', 'लिंक कॉपी हो गया।', 'गेम का पता चुनें और कॉपी करें।'],
+    zh: ['在 ⋮ 菜单中选择“在浏览器中打开”，或复制链接并粘贴到 Chrome 中。', '在 Chrome 菜单中选择安装或添加到主屏幕的选项，然后点按“安装”。', '复制链接', '链接已复制。', '请选择并复制游戏网址。']
   };
   let promptEvent;
   let installed = false;
@@ -56,7 +71,47 @@
   icon.width = icon.height = 32;
   const finishText = document.createElement('span');
   finish.append(icon, finishText);
-  instructions.append(devices, steps, fallback, finish);
+  const copyLink = document.createElement('button');
+  copyLink.type = 'button';
+  copyLink.className = 'install-copy';
+  const status = document.createElement('div');
+  status.setAttribute('role', 'status');
+  const address = document.createElement('input');
+  address.type = 'text';
+  address.readOnly = true;
+  address.dir = 'ltr';
+  address.hidden = true;
+  address.className = 'install-address';
+  // Keep the domain and any project path. Omit history, launch and save data.
+  address.value = location.origin + location.pathname.replace(/\/index\.html$/, '/');
+  address.addEventListener('click', () => address.select());
+  let copyState;
+  function showCopyState() {
+    const lang = document.documentElement.lang.split('-')[0];
+    const [, , action, success, manual] = androidCopy[lang] ?? androidCopy.en;
+    copyLink.textContent = action;
+    address.setAttribute('aria-label', manual);
+    address.hidden = copyState !== 'manual';
+    status.textContent = copyState === 'manual' ? manual : copyState === 'copied' ? success : '';
+  }
+  copyLink.addEventListener('click', async () => {
+    copyState = undefined;
+    showCopyState();
+    try {
+      await navigator.clipboard.writeText(address.value);
+      copyState = 'copied';
+    } catch {
+      copyState = 'manual';
+    }
+    if (instructions.hidden || panel.hidden) return;
+    showCopyState();
+    if (!address.hidden) {
+      address.focus();
+      address.select();
+    }
+  });
+  if (android) instructions.append(steps, copyLink, status, address, finish);
+  else instructions.append(devices, steps, fallback, finish);
   panel.append(button, instructions);
   document.querySelector('main').before(panel);
 
@@ -83,9 +138,22 @@
       button.setAttribute('aria-controls', instructions.id);
       button.setAttribute('aria-expanded', String(!instructions.hidden));
     } else {
+      if (instructions.contains(document.activeElement) && !panel.hidden) button.focus();
       instructions.hidden = true;
       button.removeAttribute('aria-controls');
       button.removeAttribute('aria-expanded');
+    }
+    finishText.textContent = launch;
+    if (android) {
+      if (panel.hidden || instructions.hidden) copyState = undefined;
+      const [open, confirm] = androidCopy[lang] ?? androidCopy.en;
+      steps.replaceChildren(...[open, confirm].map(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }));
+      showCopyState();
+      return;
     }
     for (const control of devices.children) control.setAttribute('aria-pressed', String(control.dataset.device === device));
     const phone = device === 'iphone';
@@ -96,7 +164,6 @@
       : [step('▤', file), step('⊞', dock), step('✓', add)]));
     fallback.hidden = !phone;
     fallback.textContent = missing;
-    finishText.textContent = launch;
   }
 
   window.addEventListener('beforeinstallprompt', event => {
