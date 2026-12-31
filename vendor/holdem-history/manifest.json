@@ -1,6 +1,6 @@
 {
-  "version": "1.50.0",
-  "revision": "cd758626218a6c3d8e8ca41bc42a7f9d063a5b5f",
+  "version": "1.51.0",
+  "revision": "305997c5930b4dda305c490096c608cc377280fc",
   "files": {
     "history-panel.css": "b24502b62f2e45dedfb9dfa6124cdfa97976e37a9d41472001bf3e5f79aa1b56",
     "history-panel.js": "b1442055e7394b64fec2ca5cf53974fb4102c2912f41d985d73e6f220057fd67"

@@ -1,8 +1,8 @@
 {
   "format": 1,
   "package": "@games-chest/ui",
-  "version": "1.50.0",
-  "revision": "cd758626218a6c3d8e8ca41bc42a7f9d063a5b5f",
+  "version": "1.51.0",
+  "revision": "305997c5930b4dda305c490096c608cc377280fc",
   "game": "poker",
   "modules": [
     "backup",
@@ -73,9 +73,9 @@
     "game-install.js": "2476d44c99ce69ff8ae9458802a624608c82965c78e0ec05f356901a6592897a",
     "game-update.js": "09a13714609891a258a752e1da323ad42470478cac528da5452496efe2852767",
     "game-update.css": "e6afea6fc13ccb7bcf73e9ceafe296433c0f2d30530a55284b52ee2a54fd7a45",
-    "games-chest-menu.css": "24f8d5cfc67cf7a8193c19a4a067270bc7e29757852481dc168ff50789346d78",
+    "games-chest-menu.css": "65e5ac4bd7589f4fd9ec94d609606a4bb9fbb190e416da5cb53398b3db5e8116",
     "save-transfer.html": "46e3d86056f4583536a2f00c7369198f03418f0f07bb9fad9c737ce45719d28b",
-    "games-chest-menu.js": "302431c7dad3055eca93adec473d978a9b7ba9d9a2750eb454af7aab490f076e",
+    "games-chest-menu.js": "54ea21ecf2a8a2b3f003ce3db9c71a3dbaff1a953536ce39bcb910283c1a006b",
     "games-chest/domino-icon.png": "1e0e0fb912639480bc5430fc0b57bfb9d832f9c05e03a67267ff55cd92f02c59",
     "games-chest/domino-logo.svg": "cddb50bc33ae2f968dc3f01c2a791910b0fd25310cf99cd37c0c27012ad5642d",
     "games-chest/eightaces-icon.png": "e6184499b0e3fe30c349d5d7abcbd904c2a1b345e673fed54d0a8f6ca171854c",

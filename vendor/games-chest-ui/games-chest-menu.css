@@ -15,11 +15,9 @@
   background: #fffaf0;
   color: #244938;
 }
-.games-chest-menu .all-games { color: inherit; }
 
 .gc-game-picker {
   --gc-dialog-window-width: 38rem;
-  --gc-dialog-window-footer-padding: 0;
 }
 #game-picker ul {
   display: grid;
@@ -68,18 +66,6 @@
   box-shadow: 0 2px 6px #17291d26;
   object-fit: contain;
 }
-#game-picker .all-games {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 100%;
-  min-block-size: 44px;
-  color: inherit;
-  font-size: .88em;
-  font-weight: 650;
-  text-underline-offset: .2em;
-}
-#game-picker .all-games::after { content: "↗" / ""; margin-inline-start: .4em; }
 #game-picker a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;

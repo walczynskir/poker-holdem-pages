@@ -4,17 +4,12 @@
   const button = document.querySelector('#game-picker-button');
   const headingId = picker.getAttribute('aria-labelledby') || 'game-picker-title';
   const list = picker.querySelector('#game-picker-list') ?? document.createElement('ul');
-  const allGamesLink = picker.querySelector('.all-games') ?? document.createElement('a');
-  const footer = document.createElement('div');
-  footer.setAttribute('data-gc-dialog-footer', '');
   list.id = 'game-picker-list';
   list.setAttribute('aria-labelledby', headingId);
-  allGamesLink.classList.add('all-games', 'game-picker-link');
-  allGamesLink.href = 'https://games-chest.com/';
-  footer.append(allGamesLink);
+  // Earlier integrations may supply the homepage link in their own markup.
+  picker.querySelector('.all-games')?.remove();
   picker.querySelector(':scope > .game-picker-header')?.remove();
   if (!list.parentElement) picker.append(list);
-  picker.append(footer);
   picker.classList.add('gc-game-picker');
   const { body, close, open, render: renderDialog } = GamesChestDialogWindow.mount(picker, {
     accentHeader: true,
@@ -28,16 +23,16 @@
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-controls', picker.id);
   const labels = {
-    pl: ['Inne gry', 'Zamknij', 'Wszystkie gry', 'Osiem Asów', 'Garibaldka'],
-    en: ['Other games', 'Close', 'All games', 'Eight Aces', 'Russian Bank'],
-    de: ['Andere Spiele', 'Schließen', 'Alle Spiele', 'Acht Asse', 'Streitpatience'],
-    es: ['Otros juegos', 'Cerrar', 'Todos los juegos', 'Ocho ases', 'Crapé'],
-    fr: ['Autres jeux', 'Fermer', 'Tous les jeux', 'Huit as', 'Crapette'],
-    it: ['Altri giochi', 'Chiudi', 'Tutti i giochi', 'Otto assi', 'Crapette'],
-    ar: ['ألعاب أخرى', 'إغلاق', 'كل الألعاب', 'ثمانية آسات', 'طنج'],
-    hi: ['अन्य खेल', 'बंद करें', 'सभी खेल', 'आठ इक्के', 'दो खिलाड़ियों का सॉलिटेयर'],
-    uk: ['Інші ігри', 'Закрити', 'Усі ігри', 'Вісім тузів', 'Гарібальдка'],
-    zh: ['其他游戏', '关闭', '所有游戏', '八张王牌', '双人接龙']
+    pl: ['Inne gry', 'Zamknij', 'Osiem Asów', 'Garibaldka'],
+    en: ['Other games', 'Close', 'Eight Aces', 'Russian Bank'],
+    de: ['Andere Spiele', 'Schließen', 'Acht Asse', 'Streitpatience'],
+    es: ['Otros juegos', 'Cerrar', 'Ocho ases', 'Crapé'],
+    fr: ['Autres jeux', 'Fermer', 'Huit as', 'Crapette'],
+    it: ['Altri giochi', 'Chiudi', 'Otto assi', 'Crapette'],
+    ar: ['ألعاب أخرى', 'إغلاق', 'ثمانية آسات', 'طنج'],
+    hi: ['अन्य खेल', 'बंद करें', 'आठ इक्के', 'दो खिलाड़ियों का सॉलिटेयर'],
+    uk: ['Інші ігри', 'Закрити', 'Вісім тузів', 'Гарібальдка'],
+    zh: ['其他游戏', '关闭', '八张王牌', '双人接龙']
   };
   const filterLanguages = ['pl', 'en', 'es', 'de', 'zh', 'hi', 'fr', 'ar', 'it', 'uk'];
   const filterLabels = {
@@ -157,7 +152,7 @@
   function render() {
     const locale = document.documentElement.lang;
     const language = locale.split('-')[0];
-    const [title, dismiss, allGames, aces, bank] = labels[language] ?? labels.en;
+    const [title, dismiss, aces, bank] = labels[language] ?? labels.en;
     button.setAttribute('aria-label', title);
     button.title = title;
     const buttonLabel = button.querySelector('[data-gc-toolbar-label], .toolbar-label');
@@ -166,7 +161,6 @@
       button.dispatchEvent(new Event('game-picker-label-change'));
     }
     renderDialog({ heading: title, closeLabel: dismiss });
-    allGamesLink.textContent = allGames;
 
     const otherGames = catalog.filter(game => game.id !== current);
     renderFilters(otherGames, language);
