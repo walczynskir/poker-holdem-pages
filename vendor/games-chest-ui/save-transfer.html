@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Games Chest</title>
+<style>
+  body {color-scheme:light dark; font: 1.1rem/1.5 system-ui; margin: 2rem auto; max-width:32rem; padding: 1rem}
+  button {min-height:44px; padding:.5rem; font:inherit}
+  #actions {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.5rem}
+  #actions[hidden] {display:none}
+</style>
+<main hidden><h1>Games Chest</h1><p role="status"></p><div id="actions" hidden><button id="copy"></button><button id="skip"></button></div><p><a></a></p></main>
+<script>
+(async () => {
+  // A fixed origin pair and per-game allowlist. No origin, return URL or storage
+  // key is accepted from a postMessage or from a query parameter.
+  const id = new URLSearchParams(location.search).get('game');
+  const games = 'sudoku farkle monte-carlo flower-garden klondike sir-tommy ninety-one trojaczki king-albert wieczny-tulacz trojlistki metternich joker-solitaire fundament'.split(' ');
+  if (!games.includes(id)) return;
+  const from = new URL(id === 'sudoku' ? 'https://rsudoku.pl/' :
+    id === 'farkle' ? 'https://walczynskir.github.io/farkle-pages/' : 'https://games-chest.com/' + id + '/');
+  const to = 'https://' + id + '.games-chest.com';
+  const page = 'vendor/games-chest-ui/save-transfer.html';
+  const marker = 'games-chest.migrated.' + id;
+  const settings = id === 'sudoku' ? 'sudoku-notatnik' : id;
+  const common = ['games-chest-recent', 'games-chest-landscape-controls',
+    'games-chest-toolbar:' + settings, 'games-chest-screen-awake:' + settings,
+    'games-chest-' + id + '-hide-welcome','games-chest-' + settings + '-hide-welcome'];
+  const keys = new Set([id, id + '.progress', ...common]);
+  if (id === 'farkle') {
+    keys.add('games-chest.farkle.v1');
+    keys.add('games-chest.farkle.avatars.v1');
+  }
+  const studio = 'games-chest-theme-studio:' + from.pathname;
+  keys.add(studio);
+  const allowed = key => keys.has(key) || key.startsWith('games-chest.pending.' + id + '.') ||
+    (id === 'sudoku' && key.startsWith('sudoku-') && !key.startsWith('sudoku-exchange-'));
+  const existing = () => Object.keys(localStorage).some(k => allowed(k) && !common.includes(k));
+  function wallet() {
+    return new Promise((resolve,reject) => {
+      const req = indexedDB.open('games-chest.coins.' + id, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('wallet');
+      req.onerror = req.onblocked = () => reject(Error('Wallet unavailable'));
+      req.onsuccess = () => resolve(req.result);
+    });
+  }
+  async function snapshot() {
+    const db = await wallet();
+    try {
+      return await new Promise((resolve,reject) => {
+        const tx = db.transaction('wallet');
+        const rows = [], request = tx.objectStore('wallet').openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return;
+          rows.push([cursor.key,cursor.value]);
+          cursor.continue();
+        };
+        tx.onabort = () => reject(tx.error);
+        tx.oncomplete = () => {
+          try {
+            const values = Object.keys(localStorage).filter(allowed).map(k => [k,localStorage.getItem(k)]);
+            resolve({values,rows});
+          } catch (e) { reject(e); }
+        };
+      });
+    } finally { db.close(); }
+  }
+  if (location.origin === from.origin && location.pathname === from.pathname + page) {
+    const target = parent !== window ? parent : opener;
+    if (!target) return;
+    try {
+      target.postMessage({id, data:await snapshot()},to);
+    } catch { target.postMessage({id, error:true},to); }
+    return;
+  }
+  if (location.origin !== to || top !== self || location.pathname !== '/' + page) return;
+  async function restore({values,rows}) {
+    // Restore the ledger, including receipts and purchases, as one snapshot.
+    // Never replay earnings or merge balances, even when two tabs race.
+    for (const [k,v] of values) {
+      if (!allowed(k) || typeof v !== 'string') throw Error('Invalid entry');
+      if ([id,id+'.progress','games-chest.farkle.v1','sudoku-notatnik-v1','games-chest-recent'].includes(k))
+        JSON.parse(v);
+    }
+    const db = await wallet();
+    try {
+      await new Promise((resolve,reject) => {
+        const tx = db.transaction('wallet','readwrite');
+        const store = tx.objectStore('wallet'), count = store.count(), added = [];
+        tx.onabort = () => {
+          for (const [k,v] of added) if (localStorage.getItem(k) === v) localStorage.removeItem(k);
+          reject(Error('Transfer aborted'));
+        };
+        tx.oncomplete = resolve;
+        count.onsuccess = () => {
+          try {
+            if (count.result || existing() || localStorage.getItem(marker)) return;
+            for (const [key,value] of rows) store.add(value,key);
+            for (let [k,v] of values) {
+              if (k === studio) k = 'games-chest-theme-studio:/';
+              if (localStorage.getItem(k) !== null) continue;
+              localStorage.setItem(k,v);
+              added.push([k,v]);
+            }
+          } catch { tx.abort(); }
+        };
+      });
+    } finally { db.close(); }
+  }
+  const pl = navigator.language.startsWith('pl');
+  document.documentElement.lang = pl ? 'pl' : 'en';
+  const main = document.querySelector('main'), status = document.querySelector('[role=status]');
+  const actions = document.querySelector('#actions'), copy = document.querySelector('#copy');
+  const link = document.querySelector('a');
+  main.hidden = false;
+  link.href = from.href;
+  link.textContent = pl ? 'Graj pod poprzednim adresem' : 'Play at the previous address';
+  const question = pl ? 'Grasz już na ' + from.host + '? Możesz skopiować zapis, postępy i saldo GC na tym urządzeniu. Późniejsze zmiany będą zapisywane osobno.' :
+    'Already playing at ' + from.host + '? Copy your saved game, progress and GC balance on this device. Future changes will be saved separately.';
+  copy.textContent = pl ? 'Kopiuj zapis' : 'Copy saved game';
+  const skip = document.querySelector('#skip');
+  skip.textContent = pl ? 'Zacznij tutaj bez kopii' : 'Start here without copying';
+  function finish() {
+    localStorage.setItem(marker,'1');
+    const dest = new URL(to);
+    const args = sessionStorage.getItem(marker);
+    if (args) {
+      const saved = JSON.parse(args);
+      dest.search = saved.search;
+      dest.hash = saved.hash;
+      sessionStorage.removeItem(marker);
+    }
+    location.replace(dest);
+  }
+  skip.onclick = finish;
+  function failed() {
+    status.textContent = pl ? 'Nie udało się odczytać zapisu. Spróbuj ponownie lub wróć do poprzedniego adresu.' :
+      'Could not copy the save. Try again or return to the previous address.';
+    actions.hidden = false;
+  }
+  function read(popup) {
+    actions.hidden = true;
+    status.textContent = pl ? 'Sprawdzam poprzedni zapis…' : 'Checking for a previous save…';
+    const url = new URL(page,from);
+    url.searchParams.set('game',id);
+    let frame, source;
+    const timeout = setTimeout(() => { clear(); failed(); },8000);
+    function clear() {
+      removeEventListener('message',receive);
+      clearTimeout(timeout);
+      frame?.remove();
+      if (popup) source?.close();
+    }
+    async function receive(e) {
+      if (e.origin !== from.origin || e.source !== source || e.data?.id !== id) return;
+      clear();
+      try {
+        if (!e.data.data) return failed();
+        // WebKit can expose a first-party localStorage save but an empty,
+        // partitioned IndexedDB. Confirm from a top-level window before import.
+        if (!popup && !e.data.data.rows.length) {
+          status.textContent = question;
+          actions.hidden = false;
+          return;
+        }
+        await restore(e.data.data);
+        finish();
+      } catch { failed(); }
+    }
+    addEventListener('message',receive);
+    if (popup) {
+      source = open(url.href,'_blank','popup,width=460,height=360');
+      if (!source) { clear(); failed(); }
+    } else {
+      frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.src = url.href;
+      document.body.append(frame);
+      source = frame.contentWindow;
+    }
+  }
+  copy.onclick = () => read(true);
+  if (existing() || localStorage.getItem(marker)) return finish();
+  // Cross-site frames can see an empty, partitioned store. Open a first-party
+  // window from a user gesture instead. Same-site subdomains can use a frame.
+  if (from.host === 'games-chest.com') read(false);
+  else { status.textContent = question; actions.hidden = false; }
+})();
+</script>
+</html>

@@ -1,5 +1,5 @@
 import { settlement } from './move-history.js?v=0.65.1';
-import { mountHistoryOrder } from './vendor/holdem-history/history-panel.js?v=1.47.0-f63d7ffc3d5a';
+import { mountHistoryOrder } from './vendor/holdem-history/history-panel.js?v=1.49.0-504ced2603ab';
 
 export function mountMoveHistory(dialog, { make, t, l, number, signed, cardData, colorDescriptionSuits, restoreFocus }) {
   const view = GamesChestDialogWindow.mount(dialog, {accentHeader:true, restoreFocus});

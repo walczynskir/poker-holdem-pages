@@ -1,7 +1,7 @@
 [
   {
     "id": "sudoku",
-    "url": "https://rsudoku.pl/",
+    "url": "https://sudoku.games-chest.com/",
     "pl": "Sudoku (krok po kroku)",
     "en": "Sudoku (step by step)",
     "icon": "sudoku-v3.png",
@@ -192,7 +192,7 @@
   },
   {
     "id": "farkle",
-    "url": "https://walczynskir.github.io/farkle-pages/",
+    "url": "https://farkle.games-chest.com/",
     "pl": "Farkle",
     "en": "Farkle",
     "icon": "farkle-v3.png",
@@ -309,7 +309,7 @@
   },
   {
     "id": "monte-carlo",
-    "url": "https://games-chest.com/monte-carlo/",
+    "url": "https://monte-carlo.games-chest.com/",
     "pl": "Monte Carlo",
     "en": "Monte Carlo",
     "de": "Monte Carlo",
@@ -329,7 +329,7 @@
   },
   {
     "id": "flower-garden",
-    "url": "https://games-chest.com/flower-garden/",
+    "url": "https://flower-garden.games-chest.com/",
     "pl": "Ogródek",
     "en": "Flower Garden",
     "de": "Blumengarten",
@@ -349,7 +349,7 @@
   },
   {
     "id": "klondike",
-    "url": "https://games-chest.com/klondike/",
+    "url": "https://klondike.games-chest.com/",
     "pl": "Klondike",
     "en": "Klondike",
     "de": "Klondike",
@@ -369,7 +369,7 @@
   },
   {
     "id": "sir-tommy",
-    "url": "https://games-chest.com/sir-tommy/",
+    "url": "https://sir-tommy.games-chest.com/",
     "pl": "Sir Tommy",
     "en": "Sir Tommy",
     "de": "Sir Tommy",
@@ -389,7 +389,7 @@
   },
   {
     "id": "ninety-one",
-    "url": "https://games-chest.com/ninety-one/",
+    "url": "https://ninety-one.games-chest.com/",
     "pl": "Dziewięćdziesiąt jeden",
     "en": "Ninety-One",
     "de": "Einundneunzig",
@@ -409,7 +409,7 @@
   },
   {
     "id": "trojaczki",
-    "url": "https://games-chest.com/trojaczki/",
+    "url": "https://trojaczki.games-chest.com/",
     "pl": "Trojaczki",
     "en": "Triplets",
     "de": "Drillinge",
@@ -429,7 +429,7 @@
   },
   {
     "id": "king-albert",
-    "url": "https://games-chest.com/king-albert/",
+    "url": "https://king-albert.games-chest.com/",
     "pl": "Król Albert",
     "en": "King Albert",
     "de": "König Albert",
@@ -449,7 +449,7 @@
   },
   {
     "id": "wieczny-tulacz",
-    "url": "https://games-chest.com/wieczny-tulacz/",
+    "url": "https://wieczny-tulacz.games-chest.com/",
     "pl": "Wieczny Tułacz",
     "en": "Eternal Wanderer",
     "de": "Ewiger Wanderer",
@@ -469,7 +469,7 @@
   },
   {
     "id": "trojlistki",
-    "url": "https://games-chest.com/trojlistki/",
+    "url": "https://trojlistki.games-chest.com/",
     "pl": "Trójlistki",
     "en": "Trefoils",
     "de": "Kleeblätter",
@@ -489,7 +489,7 @@
   },
   {
     "id": "metternich",
-    "url": "https://games-chest.com/metternich/",
+    "url": "https://metternich.games-chest.com/",
     "pl": "Metternich",
     "en": "Metternich",
     "de": "Metternich",
@@ -509,7 +509,7 @@
   },
   {
     "id": "joker-solitaire",
-    "url": "https://games-chest.com/joker-solitaire/",
+    "url": "https://joker-solitaire.games-chest.com/",
     "pl": "Pasjans Dżokerowy",
     "en": "Joker Solitaire",
     "de": "Joker-Patience",
@@ -529,7 +529,7 @@
   },
   {
     "id": "fundament",
-    "url": "https://games-chest.com/fundament/",
+    "url": "https://fundament.games-chest.com/",
     "pl": "Fundament",
     "en": "Fundament",
     "de": "Fundament",

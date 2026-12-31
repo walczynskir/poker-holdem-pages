@@ -103,7 +103,7 @@
   bundledUrl.search = scriptUrl.search;
   const catalogUrl = new URL('https://games-chest.com/games.json');
   const snapshotStore = 'catalog';
-  const snapshotKey = 'icons-v3';
+  const snapshotKey = 'domains-v1';
   const shortTitles = new Map([['sudoku', 'Sudoku'], ['piec-w-rzedzie', 'Gomoku']]);
   const incoming = (new URLSearchParams(location.search).get('gc-recent') ?? '').split(',');
   const returning = performance.getEntriesByType('navigation')[0]?.type;
