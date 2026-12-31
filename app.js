@@ -3,13 +3,13 @@ import { handHistory, recentHands, retainedHands, settlement } from './move-hist
 import { mountMoveHistory } from './history-view.js?v=0.65.1';
 import { mountResults, playerWallet } from './results-view.js?v=0.76.0';
 import { mergeResults, restoreRecords, validResults } from './results.js?v=0.76.0';
-import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.38.0-8b713c00dcc4';
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.38.0-8b713c00dcc4';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.38.0-8b713c00dcc4';
-import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.38.0-8b713c00dcc4';
+import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.47.0-f63d7ffc3d5a';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.47.0-f63d7ffc3d5a';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.47.0-f63d7ffc3d5a';
+import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.47.0-f63d7ffc3d5a';
 import { copy, languageNames, quickGuide } from './strings.js?v=0.70.1';
-import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.38.0-8b713c00dcc4';
-import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.38.0-8b713c00dcc4';
+import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.47.0-f63d7ffc3d5a';
+import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.47.0-f63d7ffc3d5a';
 import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.76.0';
 import { betScale, betSizes } from './bet-sizes.js?v=0.76.0';
 import { chooseMove } from './bot.js?v=0.76.0';
@@ -146,6 +146,8 @@ const skins = Object.fromEntries([...(catalogue.selectableIds ?? catalogue.stand
   goal: rewards[id]
 }]));
 const appearanceKey = key + '.appearance';
+let coinSky = false;
+try { coinSky = localStorage.getItem(key+'.coin-sky')==='true'; } catch {}
 let appearance = { theme: 'classic', hands: 0 };
 try { appearance = { ...appearance, ...JSON.parse(localStorage.getItem(appearanceKey)) }; } catch {}
 if (Object.hasOwn(skins, storedProfile?.theme)) appearance.theme = storedProfile.theme;
@@ -161,7 +163,7 @@ textSizeControl.addEventListener('change', () => {
   $('save-note').textContent = saveProfile({ large: largeText }) ? '' : l('saveSize');
 });
 function availableTheme(id) {
-  return Object.hasOwn(skins, id) && (!skins[id].goal || appearance.hands >= skins[id].goal);
+  return Object.hasOwn(skins, id) && ((id==='starry-sky' && coinSky) || !skins[id].goal || appearance.hands >= skins[id].goal);
 }
 function applyAppearance() {
   const root = document.documentElement;
@@ -210,6 +212,10 @@ try {
     restoreRecords(saved);
   }
 } catch {}
+function handReceipt() {
+  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+}
+game.coinHand ??= handReceipt();
 if (Number.isSafeInteger(storedProfile?.hands)) appearance.hands = Math.max(appearance.hands, storedProfile.hands);
 applyAppearance();
 applyTextSize();
@@ -1117,6 +1123,10 @@ function submit(type, amount) {
   const coach=seat===0 && coachStrategy!=='off' && adviceCache?.strategy===coachStrategy &&
     adviceCache.key===JSON.stringify([language,tutorView(game,name)]) ? adviceCache : null;
   if (!act(game, type, amount, snapshot => { players = snapshot; },coach)) return;
+  if (seat===0) game.coinDecision=true;
+  if (previousStreet!=='done' && game.street==='done' && game.coinDecision) {
+    window.GamesChestCoins?.submit(game.coinHand,{settled:true,decided:true});
+  }
   latestSeat = seat;
   if (seat === 0) game.analyticsMarker = analytics.move(game.analyticsMarker, analyticsRound());
   if (previousStreet !== 'done' && game.street === 'done') appearance.hands++;
@@ -1814,6 +1824,9 @@ function notifyChanges() {
 }
 function commitDeal(next) {
   // Save the room, seats, balances and cards together before showing the deal.
+  next.coinHand = handReceipt();
+  next.coinDecision = false;
+  next.coinApplied = game.coinApplied ?? 0;
   next.recentHands = recentHands(game, name);
   if (!save(next)) { render(); return; }
   clearTimeout(timer);
@@ -2002,13 +2015,13 @@ followOrientation();
 
 function refreshProgressView() {
   const entries = Object.entries(rewards);
-  const next = entries.find(([, goal]) => appearance.hands < goal);
+  const next = entries.find(([id]) => !availableTheme(id));
   refreshProgress({
     language, primary: { kind: 'completed', count: appearance.hands },
     metrics: () => [[t('completed'), appearance.hands],
       [t('bankroll'),game.players[0].stack+bankroll(game).reserve],
       [t('net'),game.results?.players[0]?.profit ?? '—']],
-    rewards: { total: entries.length, unlocked: entries.filter(([, goal]) => appearance.hands >= goal).length,
+    rewards: { total: entries.length, unlocked: entries.filter(([id]) => availableTheme(id)).length,
       next: next && { name: GamesChestThemeGallery.catalogue.name(next[0], language), count: appearance.hands, goal: next[1] } },
   });
 }
@@ -2095,3 +2108,47 @@ for (const [kind, url] of Object.entries($('game-entry').dataset)) {
   script.src = url;
   document.head.append(script);
 }
+
+// Store the cumulative number of issued chips with the reserve. Resume a
+// conversion after a closed page without adding it to the table or net result.
+function reconcileChips(issued) {
+  if (!game.room || issued <= (game.coinApplied ?? 0)) return;
+  // Another tab can already have advanced the table. Do not write its
+  // predecessor back when a delayed wallet notification arrives.
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(key)); } catch { return; }
+  if (saved?.coinHand !== game.coinHand) return;
+  if (saved.coinApplied === issued) {
+    game.room.reserve = saved.room.reserve;
+    game.coinApplied = issued;
+    refreshProgressView();
+    return;
+  }
+  const delta = issued - (game.coinApplied ?? 0);
+  const next = { ...game, coinApplied:issued, room:{...game.room,reserve:game.room.reserve+delta} };
+  if (!save(next)) return;
+  game.room.reserve = next.room.reserve;
+  game.coinApplied = issued;
+  refreshProgressView();
+  render();
+}
+window.GamesChestCoins?.configure({
+  sky:()=>({available:availableTheme('starry-sky'),reward:{goal:rewards['starry-sky'],count:appearance.hands,description:t('completed')}}),
+  saved:()=>JSON.parse(localStorage.getItem(key))?.galleryHands>=rewards['starry-sky'],
+  grant() {
+    if (coinSky) return;
+    coinSky=true;
+    try { localStorage.setItem(key+'.coin-sky','true'); } catch {}
+    if (appearance.theme==='starry-sky') applyAppearance();
+    refreshProgressView();
+  },
+  use() { appearance.theme='starry-sky'; applyAppearance(); saveProfile({theme:appearance.theme}); },
+  chips() {
+    let current;
+    try { current=JSON.parse(localStorage.getItem(key)); } catch {}
+    return { label:t('reserve'), reserve:bankroll(game).reserve, enabled:Boolean(game.room &&
+      game.street==='done' && current?.street==='done' && current.coinHand===game.coinHand &&
+      current.room?.reserve===game.room.reserve && $('storage-warning').hidden) };
+  },
+  reconcile:reconcileChips
+});

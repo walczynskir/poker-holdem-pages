@@ -6,3 +6,7 @@
 - Miniatury flag w `language-flags.png` pochodzą z bitmap Flagpedii opartych na Wikimedia Commons i są w domenie publicznej. Zestaw zawiera flagi PL, GB, DE, ES, FR, IT, UA, SA, IN i CN. [Źródło i warunki użycia](https://flagpedia.net/download/images)
 - Ilustracje figur w `court/` pochodzą z talii English Pattern Dmitry’ego Fomina. Obowiązuje CC0 1.0. [Talia](https://commons.wikimedia.org/wiki/File:English_pattern_playing_cards_deck.svg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 - Ilustracje motywów, logotypy gier i ikony zestawu awaryjnego pochodzą z istniejących wydań Games Chest. Każda gra zachowuje swoją stronę „Autorzy i licencje” wraz z dotychczasowymi informacjami o obrazach, ikonach i ich pochodzeniu.
+
+### Chest Coins
+
+The two gold coin illustrations were generated with OpenAI ImageGen for Games Chest using the Games Chest catalog icon as reference. The small SVG is an original Games Chest interface icon.

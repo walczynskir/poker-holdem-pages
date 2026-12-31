@@ -426,5 +426,125 @@
       "solitaire"
     ],
     "playMode": "solo"
+  },
+  {
+    "id": "king-albert",
+    "url": "https://games-chest.com/king-albert/",
+    "pl": "Król Albert",
+    "en": "King Albert",
+    "de": "König Albert",
+    "es": "Rey Alberto",
+    "fr": "Roi Albert",
+    "it": "Re Alberto",
+    "uk": "Король Альберт",
+    "ar": "الملك ألبرت",
+    "hi": "राजा अल्बर्ट",
+    "zh-Hans": "阿尔伯特国王",
+    "icon": "king-albert-v3.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "wieczny-tulacz",
+    "url": "https://games-chest.com/wieczny-tulacz/",
+    "pl": "Wieczny Tułacz",
+    "en": "Eternal Wanderer",
+    "de": "Ewiger Wanderer",
+    "es": "El eterno viajero",
+    "fr": "L’Éternel Voyageur",
+    "it": "L’eterno viandante",
+    "uk": "Вічний мандрівник",
+    "ar": "الرحّالة الأبدي",
+    "hi": "अनंत यात्री",
+    "zh-Hans": "永恒的旅人",
+    "icon": "wieczny-tulacz-v3.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "trojlistki",
+    "url": "https://games-chest.com/trojlistki/",
+    "pl": "Trójlistki",
+    "en": "Trefoils",
+    "de": "Kleeblätter",
+    "es": "Tréboles",
+    "fr": "Trèfles",
+    "it": "Trifogli",
+    "uk": "Трилисники",
+    "ar": "أوراق البرسيم",
+    "hi": "तिपतिया घास",
+    "zh-Hans": "三叶草",
+    "icon": "trojlistki-v3.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "metternich",
+    "url": "https://games-chest.com/metternich/",
+    "pl": "Metternich",
+    "en": "Metternich",
+    "de": "Metternich",
+    "es": "Metternich",
+    "fr": "Metternich",
+    "it": "Metternich",
+    "uk": "Меттерніх",
+    "ar": "مترنيخ",
+    "hi": "मेटरनिख",
+    "zh-Hans": "梅特涅",
+    "icon": "metternich-v3.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "joker-solitaire",
+    "url": "https://games-chest.com/joker-solitaire/",
+    "pl": "Pasjans Dżokerowy",
+    "en": "Joker Solitaire",
+    "de": "Joker-Patience",
+    "es": "Solitario con comodines",
+    "fr": "Patience aux jokers",
+    "it": "Solitario con i jolly",
+    "uk": "Пасьянс із джокерами",
+    "ar": "سوليتير الجوكر",
+    "hi": "जोकर सॉलिटेयर",
+    "zh-Hans": "小丑接龙",
+    "icon": "joker-solitaire-v3.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
+  },
+  {
+    "id": "fundament",
+    "url": "https://games-chest.com/fundament/",
+    "pl": "Fundament",
+    "en": "Fundament",
+    "de": "Fundament",
+    "es": "Fundament",
+    "fr": "Fundament",
+    "it": "Fundament",
+    "uk": "Фундамент",
+    "ar": "الأساس",
+    "hi": "फ़ुंडामेंट",
+    "zh-Hans": "基石接龙",
+    "icon": "fundament-v3.png",
+    "categories": [
+      "cards",
+      "solitaire"
+    ],
+    "playMode": "solo"
   }
 ]

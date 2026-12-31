@@ -19,24 +19,66 @@ globalThis.GamesChestPlayingCard = (() => {
     8: [...six,[50,49],[50,99]], 9: [...eight,[50,74]], 10: [...eight,[50,41],[50,107]]
   };
 
-  function face({ rank, suit, index = rank, label, state }, format = 'full', { exposed = false, band, edge = 'center' } = {}) {
+  // Inline, with no external references or IDs. Drag and flight layers clone
+  // the SVG, including in an offline game. The cap replaces a suit at any size.
+  const cap = '<path fill="currentColor" d="M-31 31Q-30 4-42-10Q-19-16-11 0Q-16-23 4-36Q2-13 13 0Q20-17 42-10Q30 4 31 31Q0 21-31 31Z' +
+    ' M-31 36Q0 26 31 36L31 45Q0 36-31 45Z"/>' +
+    '<g fill="currentColor"><circle cx="-41" cy="-19" r="8"/><circle cx="5" cy="-41" r="8"/><circle cx="41" cy="-19" r="8"/></g>';
+  const jester = `
+    <g stroke="#281e38" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#f3bd51" d="M50 119 24 74 50 29 76 74Z"/>
+      <path fill="#34265c" d="M50 112 29 74 50 36 71 74Z"/>
+      <path fill="#fff5da" d="M50 87Q42 95 26 95L35 102 34 109 45 105 50 114 55 105 66 109 65 102 74 95Q58 95 50 87Z"/>
+      <path fill="#b91b44" d="m35 95 9 2-9 5Zm30 0-9 2 9 5Z"/>
+      <path fill="#fff4cf" d="M32 63Q32 92 50 98Q68 92 68 63Z"/>
+      <path fill="#dca35c" stroke="none" d="M50 68H34Q34 86 48 96L43 83 50 84Z"/>
+      <path fill="#302245" d="M31 68Q42 67 50 73 58 67 69 68 65 84 54 80L50 77 46 80Q35 84 31 68Z"/>
+      <path fill="white" stroke="none" d="M37 73Q43 73 46 77 39 78 37 73ZM63 73Q57 73 54 77 61 78 63 73Z"/>
+      <path fill="#b91b44" stroke-width=".8" d="M41 85Q50 91 59 85 51 98 41 85Z"/>
+      <path fill="#b91b44" d="M32 64Q31 54 18 54 26 38 41 49 37 32 56 24 52 38 60 49 75 37 82 54 70 54 68 64Z"/>
+      <path fill="#48377e" d="M53 27Q45 40 51 49L45 61 53 60 60 49Q52 39 56 24ZM32 64 41 54Q31 47 18 54 31 54 32 64Z"/>
+      <path fill="#ffce61" d="M31 62Q50 54 69 62L68 69Q50 62 32 69Z"/>
+      <path fill="#b91b44" d="m50 56 5 6-5 6-5-6Z"/>
+      <g fill="#ffd46a"><circle cx="18" cy="55" r="4"/><circle cx="82" cy="55" r="4"/>
+        <circle cx="56" cy="24" r="4"/><circle cx="50" cy="115" r="3.5"/></g>
+    </g>`;
+
+  function jokerFace(represents) {
+    if (represents === undefined) return { index: '★', color: 'neutral', label: 'Joker' };
+    const { rank, color } = represents ?? {};
+    if (!(Object.hasOwn(positions, rank) || Object.hasOwn(court, rank)) ||
+        !['red', 'black'].includes(color)) throw new TypeError('Invalid joker rank or color');
+    return { index: rank, color, label: 'Joker · ' + color + ' ' + rank };
+  }
+
+  function face({ rank, suit, index, label, state, represents }, format = 'full', { exposed = false, band, edge = 'center' } = {}) {
     if (Object.hasOwn(suitNames, suit)) suit = suitNames[suit];
-    if (format !== 'back' && !Object.hasOwn(shapes, suit)) throw new TypeError('Unknown card suit');
+    // Previously some games supplied a real suit and their own state-based
+    // art. Keep rendering those cards unchanged until they omit the suit.
+    const joker = format !== 'back' && rank === 'joker' && suit == null ? jokerFace(represents) : null;
+    index ??= joker ? joker.index : rank;
+    if (format !== 'back' && !joker && !Object.hasOwn(shapes, suit)) throw new TypeError('Unknown card suit');
     const node = document.createElement('span');
     node.className = 'gc-playing-card gc-pc-' + format;
     if (state) node.dataset.state = state;
     node.setAttribute('role','img');
-    node.setAttribute('aria-label', label || (format === 'back' ? 'Card back' : [index, suit].join(' ')));
+    node.setAttribute('aria-label', label || (format === 'back' ? 'Card back' : joker?.label ?? [index, suit].join(' ')));
     if (format === 'back') return node;
-    const pip = (x,y,w) => '<path transform="translate(' + x + ' ' + y + ') scale(' +
+    if (joker) node.dataset.gcJoker = joker.color;
+    const pip = (x,y,w) => joker
+      ? '<g transform="translate(' + x + ' ' + y + ') scale(' + w / 100 + ')">' + cap + '</g>'
+      : '<path transform="translate(' + x + ' ' + y + ') scale(' +
       (y > 74 ? -w : w) / 100 + ')" fill="currentColor" d="' + shapes[suit] + '"/>';
     const corner = '<text x="13" y="21" font-size="21" text-anchor="middle" fill="currentColor"></text>' + pip(13,33,18);
-    node.classList.toggle('gc-pc-red', suit === 'diamonds' || suit === 'hearts');
+    node.classList.toggle('gc-pc-red', joker?.color === 'red' || suit === 'diamonds' || suit === 'hearts');
     if (format === 'full' && ['top','center','bottom'].includes(band)) {
       node.dataset.gcBand = band;
       const strip = document.createElement('span');
       strip.className = 'gc-pc-band';
-      strip.textContent = index + Object.keys(suitNames).find(symbol => suitNames[symbol] === suit);
+      if (joker) {
+        strip.textContent = index;
+        strip.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" viewBox="-50 -50 100 100">' + cap + '</svg>');
+      } else strip.textContent = index + Object.keys(suitNames).find(symbol => suitNames[symbol] === suit);
       node.append(strip);
       return node;
     }
@@ -53,14 +95,16 @@ globalThis.GamesChestPlayingCard = (() => {
       // Only a fully exposed card may switch faces when resized. The tableau
       // can also cover it later by changing its physical edge.
       if (format === 'mini' || edge !== 'center' ||
-          !(Object.hasOwn(positions, rank) || Object.hasOwn(court, rank))) return node;
+          !joker && !(Object.hasOwn(positions, rank) || Object.hasOwn(court, rank))) return node;
     }
 
     const portrait = Object.hasOwn(court, rank) ? court[rank] : null;
     const hand = format === 'hand';
     const points = Object.hasOwn(positions, rank) ? positions[rank] : [[50,74]];
     let art;
-    if (portrait) {
+    if (joker) {
+      art = jester;
+    } else if (portrait) {
       art = hand ? '<image width="100" height="148"/>' : '<image x="23" y="29" width="54" height="90"/>';
     } else if (hand && !exposed) {
       art = pip(50,74,96);

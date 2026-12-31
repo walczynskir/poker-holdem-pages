@@ -145,7 +145,12 @@
       onOpen?.();
     });
 
-    return function render({ language, primary, rewards, metrics, solitaire, description = [] }) {
+    let latest;
+    window.GamesChestCoins?.attach(trigger, dialog, () => { if (latest) render(latest); });
+    return render;
+    function render(options) {
+      latest = options;
+      const { language, primary, rewards, metrics, solitaire, coins = window.GamesChestCoins?.render(), description = [] } = options;
       const [name, closeLabel, wins, completed, trophies, rewardLabel, nextLabel, allRewardsLabel] = copy[language] ?? copy.en;
       const number = new Intl.NumberFormat(language);
       const kindLabels = { wins, completed, dailyTrophies: trophies };
@@ -190,6 +195,10 @@
       if (hasRewards) {
         rewardCounter.value.textContent = rewardFraction;
         accessible.push(rewardLabel + ': ' + rewardFraction);
+      }
+      if (coins) {
+        if (coins.node.parentNode !== row) chevron.before(coins.node);
+        accessible.push(coins.label);
       }
       trigger.setAttribute('aria-label', [...accessible, ...description].join(' · '));
 

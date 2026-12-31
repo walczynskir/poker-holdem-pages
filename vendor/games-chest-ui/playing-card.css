@@ -200,3 +200,8 @@
     box-shadow: 0 0 0 1px currentColor;
   }
 }
+
+/* A joker keeps the exposed rank and cap together even in a thin band. */
+[data-gc-joker] .gc-pc-band { display: flex; justify-content: center; gap: .07em; }
+[data-gc-joker] .gc-pc-band svg { width: .84em; }
+[data-gc-joker="neutral"] { font-family: system-ui, sans-serif; }

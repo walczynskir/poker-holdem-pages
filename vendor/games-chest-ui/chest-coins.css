@@ -1,0 +1,23 @@
+.gc-coins-counter { display:inline-flex; gap:.3em; align-items:center; white-space:nowrap; font-variant-numeric:tabular-nums }
+.gc-coins-counter img { width:1.25em; height:1.25em }
+.gc-coins { display:grid; gap:.65em; color:inherit; margin-block:1em; overflow-wrap:anywhere; min-width:0 }
+.gc-coins [hidden], .gc-coins p:empty { display:none }
+.gc-coins-title, .gc-coins-line { display:flex; align-items:center; gap:.6em; flex-wrap:wrap }
+.gc-coins-line { justify-content:space-between; padding-block:.45em; border-block-start:1px solid var(--gc-dialog-button-line) }
+.gc-coins-title > div, .gc-coins-line > span { flex:1; min-inline-size:min(9ch,100%) }
+.gc-coins-title bdi { display:block; font-size:1.35em; font-weight:750 }
+.gc-coins small, .gc-coins-confirm small { display:block; font-size:.87em }
+.gc-coins bdi { font-variant-numeric:tabular-nums; font-weight:650 }
+.gc-coins summary { min-height:44px; padding-block:.6em; box-sizing:border-box; font-weight:650; cursor:pointer }
+.gc-coins summary:focus-visible { outline:2px solid currentColor }
+.gc-coins-store { display:grid; gap:.45em }
+.gc-coins-sky { display:grid; gap:.2em; padding:.75em; color:white; background:linear-gradient(90deg,#061132eb,#061132a8),url(starry-sky.webp) center 72%/cover; border-radius:var(--palette-control-radius) }
+:root[data-high-contrast] .gc-coins-sky { background:black; color:white }
+.gc-coins-confirm [data-gc-confirmation-description] { display:grid; gap:.8em; margin:0; text-align:center }
+.gc-coins .gc-coin-icon, .gc-coins-confirm .gc-coin-icon { width:60px; height:60px; margin:6px; border-radius:50%; justify-self:center }
+.gc-coins .gc-coins-line img { width:32px; height:32px }
+.gc-coin-icon[data-frame=emerald] { box-shadow:0 0 0 3px #1f7654,0 0 0 5px #dca539 }
+.gc-coin-icon[data-frame=midnight] { outline:3px dotted #f8c64b; box-shadow:0 0 0 5px #242348; background:#242348 }
+.gc-theme-gallery .gc-gallery-offer { width:100% }
+.gc-coins-earned { margin-inline:.5em; font-weight:700; white-space:nowrap }
+.gc-coins .gc-coins-store:empty { display:none }
