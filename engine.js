@@ -2,7 +2,8 @@ import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } fr
 import { bestHand, compare } from './hand-rank.js?v=0.65.0';
 export { bestHand, compare, actions, canRaise, preflopContext, preflopPosition };
 import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.73.0';
-import { beginResults, finishResults, recordMove } from './results.js?v=0.66.0';
+import { beginResults, finishResults, recordMove } from './results.js?v=0.75.0';
+import { decisionSample } from './playing-style.js?v=0.75.0';
 import { recordHand } from './preflop-reads.js?v=0.60.0';
 import { recordDecision, recordShoves } from './tendencies.js?v=0.73.0';
 
@@ -177,7 +178,7 @@ export function botView(game) {
   };
 }
 
-export function act(game, type, amount, beforeAdvance) {
+export function act(game, type, amount, beforeAdvance, coach) {
   const legal = actions(game);
   if (!legal) return false;
   const seat = game.turn;
@@ -200,6 +201,8 @@ export function act(game, type, amount, beforeAdvance) {
   const fullRaise = type === 'raise' && amount - game.target >= game.minRaise;
   const player = game.players[seat];
   const startTracking = game.room && !game.tracking && !handStarted(game);
+  const sample = seat===0 && (game.tracking?.[0]?.decisions || startTracking)
+    ? decisionSample(game,legal,type,amount,coach) : null;
   if (type === 'fold') player.folded = true;
   else if (type === 'call') post(player, legal.call);
   else if (type === 'raise' && legal.raise && Number.isInteger(amount) && amount >= legal.min && amount <= legal.max) {
@@ -210,6 +213,7 @@ export function act(game, type, amount, beforeAdvance) {
   } else return false;
   // An untouched deal restored from before statistics can be tracked in full.
   if (startTracking) beginResults(game);
+  if (sample) game.tracking[0].decisions.push(sample);
   if (legal.raise || legal.check) {
     player.profile = recordDecision(player.profile, type, context);
     // Each regular saw only the decisions made while present. Never give a

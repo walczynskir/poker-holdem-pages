@@ -1,8 +1,8 @@
-import { renderValues } from './action-view.js?v=0.74.0';
+import { renderValues } from './action-view.js?v=0.75.0';
 import { handHistory, recentHands, retainedHands, settlement } from './move-history.js?v=0.65.1';
 import { mountMoveHistory } from './history-view.js?v=0.65.1';
-import { mountResults, playerWallet } from './results-view.js?v=0.74.0';
-import { mergeResults, restoreRecords, validResults } from './results.js?v=0.66.0';
+import { mountResults, playerWallet } from './results-view.js?v=0.75.0';
+import { mergeResults, restoreRecords, validResults } from './results.js?v=0.75.0';
 import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.38.0-8b713c00dcc4';
 import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.38.0-8b713c00dcc4';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.38.0-8b713c00dcc4';
@@ -10,15 +10,15 @@ import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.38.
 import { copy, languageNames, quickGuide } from './strings.js?v=0.70.1';
 import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.38.0-8b713c00dcc4';
 import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.38.0-8b713c00dcc4';
-import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.74.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.74.0';
-import { chooseMove } from './bot.js?v=0.74.0';
-import { lesson as message } from './lessons.js?v=0.73.0';
+import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.75.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.75.0';
+import { chooseMove } from './bot.js?v=0.75.0';
+import { lesson as message } from './lessons.js?v=0.75.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.73.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.74.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.74.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.75.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.75.0';
 
-import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.74.0';
+import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.75.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -201,6 +201,8 @@ try {
     && Array.isArray(saved.payouts) && Array.isArray(saved.board)) {
     if (saved.recentHands !== undefined) saved.recentHands = retainedHands(saved.recentHands);
     saved.bigBlind = tableBlind(saved);
+    if (saved.tracking?.[0] && saved.street==='preflop' && !handStarted(saved))
+      saved.tracking[0].decisions ??= [];
     saved.botStyles = tableStyles(saved.players.length - 1, saved.botStyles);
     game = saved;
     pendingDeal = false;
@@ -1084,9 +1086,16 @@ function save(state = game) {
     } catch (error) {
       // If storage is full, prioritise the live hand. Only discard older
       // summaries in memory after the smaller transaction succeeds.
-      if (error.name !== 'QuotaExceededError' || !state.recentHands?.length) throw error;
-      write({...state, recentHands:[]});
-      state.recentHands = [];
+      if (error.name !== 'QuotaExceededError') throw error;
+      const hero=state.results?.players[0];
+      if (hero?.study?.recent.length) {
+        const study={...hero.study,recent:[]};
+        const results={...state.results,players:{...state.results.players,0:{...hero,study}}};
+        write({...state,results,recentHands:[]});
+        hero.study=study;
+      } else if (state.recentHands?.length) write({...state,recentHands:[]});
+      else throw error;
+      state.recentHands=[];
     }
     $('storage-warning').hidden = true;
     return true;
@@ -1102,7 +1111,9 @@ function submit(type, amount) {
   const previousStreet = game.street;
   const previousCount = game.board.length;
   let players;
-  if (!act(game, type, amount, snapshot => { players = snapshot; })) return;
+  const coach=seat===0 && coachStrategy!=='off' && adviceCache?.strategy===coachStrategy &&
+    adviceCache.key===JSON.stringify([language,tutorView(game,name)]) ? adviceCache : null;
+  if (!act(game, type, amount, snapshot => { players = snapshot; },coach)) return;
   latestSeat = seat;
   if (seat === 0) game.analyticsMarker = analytics.move(game.analyticsMarker, analyticsRound());
   if (previousStreet !== 'done' && game.street === 'done') appearance.hands++;

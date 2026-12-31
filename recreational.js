@@ -1,7 +1,7 @@
 // Some inexperienced players overvalue high cards and draws. These
 // biases belong to the opponent, never to the tutor or to the deal.
-import { handShape } from './opening-ranges.js?v=0.74.0';
-import { commitment } from './commitment.js?v=0.74.0';
+import { handShape } from './opening-ranges.js?v=0.75.0';
+import { commitment } from './commitment.js?v=0.75.0';
 
 export function recreationalMove(view,profile,random,move,post) {
   if (!profile?.mistakes || !view.ranges?.length) return;

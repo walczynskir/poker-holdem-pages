@@ -1,5 +1,5 @@
-import { bankroll } from './room.js?v=0.74.0';
-import { bettingRounds, moves, points, recordsFor } from './results.js?v=0.66.0';
+import { bankroll } from './room.js?v=0.75.0';
+import { bettingRounds, moves, points, recordsFor } from './results.js?v=0.75.0';
 import { bestHand } from './hand-rank.js?v=0.65.0';
 
 function svgNode(tag, attrs) {
@@ -186,11 +186,86 @@ function distribution(series,byRound,{make,t,number}) {
   return table;
 }
 
+function playingStyle(host,study,{make,l,t,number,signed}) {
+  const section=make('section','playing-style');
+  host.append(section);
+  section.append(make('h3','',l('styleTitle')));
+  if (!study) {
+    section.append(make('p','',l('styleNext')));
+    return;
+  }
+  const {total}=study;
+  const record=make('p','style-coverage',l('styleStart',number(study.first))+' · '+number(total.hands)+' · ');
+  record.append(make('bdi','',signed(total.net100/100)+' BB'));
+  section.append(record);
+  function group(label,open=false) {
+    const block=make('details','');
+    block.open=open;
+    block.append(make('summary','',label));
+    section.append(block);
+    return block;
+  }
+  function row(block,label,values) {
+    const item=make('div','style-rate');
+    item.append(make('span','',label));
+    const data=make('span','style-numbers');
+    for (const value of values) {
+      const field=make('bdi','',value);
+      field.dir='ltr';
+      data.append(field);
+    }
+    item.append(data);
+    block.append(item);
+  }
+  function rate(block,key,label) {
+    const [n,d]=total.rates[key]??[0,0];
+    row(block,label,[number(n)+' / '+number(d),d?number(Math.round(1000*n/d)/10)+'%':'—']);
+  }
+  section.append(make('p','text-small',l('styleRatio')));
+  const pre=group(t('preflop'),true);
+  rate(pre,'vpip','VPIP · '+l('styleVpip'));
+  rate(pre,'pfr','PFR · '+l('stylePfr'));
+  rate(pre,'threeBet','3-bet');
+  rate(pre,'vsThreeBet',t('fold')+' · 3-bet');
+  rate(pre,'steal',l('styleSteal'));
+  rate(pre,'defend',l('styleDefend'));
+  const flop=group(l('styleCbet'));
+  rate(flop,'cbet','C-bet');
+  rate(flop,'headsUp','C-bet · 1 vs 1');
+  rate(flop,'multi','C-bet · 1 vs 2+');
+  rate(flop,'vsCbet',t('fold')+' · C-bet');
+  rate(flop,'barrel',l('styleBarrel'));
+  const post=group([t('flop'),t('turn'),t('river')].join(' · '));
+  for (const [key,label] of [['Bet','styleFree'],['Fold','styleFaced']]) {
+    post.append(make('h4','',l(label)));
+    for (const street of bettingRounds.slice(1)) rate(post,street+key,t(street));
+  }
+  rate(post,'showdown',l('styleShow'));
+  rate(post,'won',l('styleWon'));
+  post.append(make('h4','',t('river')+' · '+l('styleRiver')));
+  row(post,t('call'),[number(total.riverCalls),number(total.riverCost100/100)+' BB']);
+  row(post,t('net'),[total.riverCalls?signed((total.riverReturn100-total.riverCost100)/100)+' BB':'—']);
+  const tutor=group(l('styleMatch'));
+  rate(tutor,'match',t('resultActions'));
+  rate(tutor,'sizing',l('styleSizing'));
+  for (const [label,groups] of [[l('position'),study.byPosition],[l('stakes'),study.byBlind],[t('players'),study.bySeats]]) {
+    const block=group(label+' · '+t('net'));
+    row(block,label,[t('rosterHands'),t('net')]);
+    for (const [key,g] of Object.entries(groups)) {
+      const title=groups===study.byBlind?number(key/2)+' / '+number(Number(key)):
+        groups===study.bySeats?number(Number(key)):key;
+      row(block,title,[number(g.hands),signed(g.net100/100)+' BB']);
+    }
+  }
+  section.append(make('p','',l('styleStorage')));
+}
+
 function details(host,entry,records,ui) {
   const {make,t,number,signed}=ui;
   const {wallet,member,seat,series}=entry;
   host.replaceChildren();
   if (wallet) host.append(make('p','wallet-breakdown',ui.walletText(wallet)));
+  if (entry.id===0) playingStyle(host,series?.study,ui);
   const observations=(member || seat>0) ? ui.statsText(seat,member) : '';
   if (observations) host.append(make('p','player-observations',observations));
   if (!series) {

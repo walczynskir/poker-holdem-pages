@@ -1,4 +1,5 @@
 import { bestFive, bestHand, compare } from './hand-rank.js?v=0.65.0';
+import { recordStyle, validStudy } from './playing-style.js?v=0.75.0';
 
 // One series per persistent player. Only the current hand needs seat numbers.
 // Keep totals exact and cap the number of evenly spaced graph samples.
@@ -14,6 +15,9 @@ export function beginResults(game, previous) {
     start:p.stack + p.total - game.payouts.reduce((sum,a)=>sum+(a.seat===seat?a.amount:0),0),
     counts:[0,0,0,0,0], allIn:0
   }));
+  // An older mid-hand save lacks this marker. Finish its original counters
+  // normally, then start observing complete hands on the next deal.
+  game.tracking[0].decisions=[];
   // Two very short stacks can run out the board during the deal.
   if (game.street==='done') finishResults(game);
 }
@@ -144,6 +148,7 @@ export function finishResults(game, stacks) {
     rememberVisible(game,seat,records);
     countRounds(series.rounds ??= emptyRounds(),seat,actions);
     series.hands++;
+    if (!seat && actions && !stacks) recordStyle(game,series,net);
     series.gains += Math.max(0,net);
     series.losses += Math.max(0,-net);
     series.profit += net;
@@ -169,8 +174,12 @@ export function points(series) {
 const natural = n=>Number.isSafeInteger(n) && n>=0;
 const exact = (obj,keys)=>obj && typeof obj==='object' && !Array.isArray(obj) &&
   Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k));
-function validSeries(s) {
+function validSeries(s,human) {
   const keys = Object.keys(emptySeries(''));
+  if (s && Object.hasOwn(s,'study')) {
+    if (!human || !validStudy(s.study,s.hands)) return false;
+    keys.push('study');
+  }
   if (s && Object.hasOwn(s,'rounds')) {
     keys.push('rounds');
     const r = s.rounds;
@@ -204,7 +213,7 @@ export function validResults(list) {
   return Array.isArray(list) && list.every(r=>exact(r,['id','players']) && typeof r.id==='string' &&
     /^[a-f0-9]{32}$/.test(r.id) && r.players && !Array.isArray(r.players) && r.players[0] &&
     Object.entries(r.players).every(([id,s])=>natural(Number(id)) && String(Number(id))===id &&
-      validSeries(s) && s.hands<=r.players[0].hands));
+      validSeries(s,id==='0') && s.hands<=r.players[0].hands));
 }
 export function mergeResults(...lists) {
   const latest = new Map();

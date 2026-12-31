@@ -1,9 +1,9 @@
-import { postflopPlan } from './postflop.js?v=0.74.0';
-import { suggestedTotal } from './preflop.js?v=0.74.0';
-import { ranks, suits } from './engine.js?v=0.74.0';
+import { postflopPlan } from './postflop.js?v=0.75.0';
+import { suggestedTotal } from './preflop.js?v=0.75.0';
+import { ranks, suits } from './engine.js?v=0.75.0';
 import { sevenScore } from './seven-score.js?v=0.62.0';
 import { copy } from './strings.js?v=0.70.1';
-import { lesson } from './lessons.js?v=0.73.0';
+import { lesson } from './lessons.js?v=0.75.0';
 
 const pct = n=>Math.round(100*n)+'%';
 const rank = n=>ranks[n-2].replace('T','10');

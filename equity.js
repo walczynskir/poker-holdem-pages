@@ -1,5 +1,5 @@
-import { estimate, rangeWeight } from './range-model.js?v=0.74.0';
-import { handShape } from './opening-ranges.js?v=0.74.0';
+import { estimate, rangeWeight } from './range-model.js?v=0.75.0';
+import { handShape } from './opening-ranges.js?v=0.75.0';
 import { sevenScore } from './seven-score.js?v=0.62.0';
 
 const deck = Array.from({length:52}, (_, index) => index);

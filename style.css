@@ -1005,6 +1005,15 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
 .result-roster { container-type:inline-size }
 .result-notes > :first-child { margin-block-start:0 }
 .result-notes :is(p,h3) { margin:.5em 0 }
+.playing-style { overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.playing-style details { border-block-start:1px solid color-mix(in srgb,currentColor 22%,transparent) }
+.playing-style summary { min-block-size:44px; padding-block:.7em; cursor:pointer; font-weight:650 }
+.playing-style h4 { margin:.65em 0 .25em }
+.style-rate,.style-numbers { display:flex; flex-wrap:wrap; gap:.3em .65em; align-items:baseline }
+.style-rate { padding-block:.38em; justify-content:space-between }
+.style-rate:nth-child(even) { background:color-mix(in srgb,currentColor 5%,transparent) }
+.style-numbers { margin-inline-start:auto; justify-content:flex-end; max-inline-size:100% }
+.style-numbers bdi:last-child { min-inline-size:4.5em; text-align:end; font-weight:650 }
 .result-people { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,7em),1fr)); gap:.4em; margin-block:.45em 1em }
 .result-people bdi { overflow-wrap:anywhere; min-width:0 }
 .wallet-actions { display:flex; flex-wrap:wrap; gap:.5em }
