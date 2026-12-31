@@ -1,13 +1,14 @@
-import { preflopSize } from './commitment.js?v=0.75.0';
-import { handShape } from './opening-ranges.js?v=0.75.0';
+import { shoveRange } from './shove-range.js?v=0.76.0';
+import { preflopSize } from './commitment.js?v=0.76.0';
+import { handShape } from './opening-ranges.js?v=0.76.0';
 export { handShape };
 import { blindDefence } from './blind-defence.js?v=0.73.0';
-import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.75.0';
-import { tableBlind } from './engine.js?v=0.75.0';
+import { chartCode, explainPrice, callStrength, handRisk, handStrength, behindText, handLesson, priceLesson, rank } from './preflop-lesson.js?v=0.76.0';
+import { tableBlind } from './engine.js?v=0.76.0';
 import { responseRead, shoveRead } from './tendencies.js?v=0.73.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.57.0';
 
-import { suggestedTotal, shortReply, actionValues } from './action-values.js?v=0.75.0';
+import { suggestedTotal, shortReply, actionValues } from './action-values.js?v=0.76.0';
 export { suggestedTotal };
 
 // Players who can still fold are a reason to be selective, not opponents
@@ -41,7 +42,7 @@ function situation(view, strategy) {
   const modelBehind = read?.wide ? Math.min(behind, 2) : read?.tight ? 5 : behind;
   // Put the opener first so rotating seats cannot change the simulated deal.
   const jam = strategy==='exploit' && shoveRead(opener,false);
-  const jamRange = opener.shoveSpot ? (jam ? 'wide':'base') : undefined;
+  const jamRange = shoveRange(view,opener,strategy);
   const modeled = [{ ...opener, jamRange, modelBehind, wider: !!read?.wide, threeRead:reRead, smallThree, lateThree, largeThree }];
   for (const r of active) if (r !== opener) {
     modeled.push(level === 1 && !short && r.preflop === 'call' && r.wager === target
@@ -348,6 +349,18 @@ export function evaluateRaise(view, strategy, simulate) {
     }
     return estimate;
   };
+  // Price the entire hand once. Pending players, future betting and
+  // side pots are in the rollout, so don't also add a fixed risk premium.
+  if (modeled[0].jamRange && view.legal.call && view.heroTotal!=null) {
+    const comparison=actionValues(view,strategy);
+    const [,call,raise]=comparison.rows;
+    const choice={move:call.ev>=0 ? 'call':'fold'};
+    // Isolating cannot win the main pot without a showdown. Require
+    // evidence of an advantage before putting more chips at risk.
+    if (raise && raise.ev>Math.max(0,call.ev)+2*(call.error+raise.error))
+      Object.assign(choice,{move:'raise',amount:raise.amount});
+    return {choice,spot,hand,equity,comparison};
+  }
   let choice = plan(view, spot, hand, strategy, equity);
   let comparison;
   // A short opener leaves little room for postflop play. With position
@@ -425,11 +438,11 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     if (!spot.jam && !spot.smallThree && three.without && three.behind >= 5 && !spot.reRead?.wide) context.push(l('earlyThree', three.second));
   } else if (!short && level >= 2) context.push(l(level === 2 ? 'threeBet' : level === 3 ? 'fourBet' : 'reraise'));
   else if (isolation && !allIn) context.push(l('isolationGoal'));
-  else if (!spot.jam && !short && opener.behindAtOpen && !read?.wide) {
+  else if (!comparison?.shove && !spot.jam && !short && opener.behindAtOpen && !read?.wide) {
     const openerText = behind >= 5 ? l('earlyOpen', behind) : behind <= 2 ? l('lateOpen') : l('middleOpen', behind);
     if (behind > 1 || !defence) context.push(openerText);
   }
-  if (read && !spot.jam) {
+  if (read && !spot.jam && !comparison?.shove) {
     if (read.total >= 8) {
       notes.push(l(isolation ? 'ownIso' : 'ownOpens', opener.name, read.raises, read.total));
       if (read.weak && !isolation) details.push(l('weakShown', read.weak));
@@ -469,6 +482,28 @@ export function againstRaise(view, strategy, l, t, simulate, language) {
     if (view.fullRaiseMin > target) {
       position.push(l('lockedRaise'), l('lockSize', target - invested, view.fullRaiseMin - target));
     } else position.push(l('locked'));
+  }
+  if (comparison?.shove) {
+    const {name,depth,tight,loose,shoves,total}=comparison.shove;
+    const chips=n=>n.toLocaleString(language,{maximumFractionDigits:1,signDisplay:'exceptZero'});
+    const bb=depth.toLocaleString(language,{maximumFractionDigits:1});
+    const [,call,raise]=comparison.rows;
+    const evidence=spot.jam ? l('shoveHistory',name,shoves,total) :
+      total ? l('jamSample',name,shoves,total) : '';
+    const price=legal.call/(pot+legal.call);
+    const odds=price.toLocaleString(language,{style:'percent',maximumFractionDigits:1});
+    const assumption=l(level>1 ? 'jamAgain' : depth<=24 ? 'jamShort' : 'jamDeep',name,bb);
+    const final=!playersBehind && !view.canBetLater && !call.layered;
+    const cost=call.layered ? l('avSide') : final ?
+      l('pfCost',legal.call,pot+legal.call,percent(price))+' '+l(move==='call' ? 'callEdge':'foldEdge') :
+      l('avPrice',legal.call,pot+legal.call,odds);
+    const verdict=raising ? l('sideValue',amount) : l('jamReturn',legal.call,chips(call.ev));
+    return {move,action,amount,comparison,evidence,
+      plan:final ? l('finalCall',legal.call,pot+legal.call,percent(price)) :
+        move==='call' && raise ? l('jamRaise',raise.amount) : undefined,
+      why:[assumption,evidence,verdict,l('jamCompare',chips(tight),chips(loose)),pending && l('risk')].filter(Boolean).join(' '),
+      raised:{context:context.join(' '),position:position.join(' ')},
+      reason:cost,metricsTitle:l('callPrice'),metrics:call.layered ? '' : l('formula',legal.call,pot+legal.call,odds)};
   }
   const cold = three?.without && !allIn;
   const suitedAQ = hand.high === 14 && hand.low === 12 && hand.suited;

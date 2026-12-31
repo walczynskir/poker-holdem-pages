@@ -316,7 +316,8 @@ html[data-large-text] :is(.seat,.hero) {font-size:clamp(14px,1.9vw,18px)}
   #coach-strategy strong { text-align:end; }
 }
 #coach-pick {display:none}
-#coach-dialog #coach-pick {display:block}
+#coach-dialog #coach-pick {display:flex;align-items:center;flex-wrap:wrap;gap:.3em .65em;min-width:0}
+.coach-confidence {font-weight:600;font-size:.9em;padding:.1em .55em;border:1px solid currentColor;border-radius:1em}
 #coach-difference {border-inline-start:3px solid var(--accent);padding-inline-start:.6em}
 .coach-answer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35em .8em}
 .coach-answer:has(#opening-chart-entry:not([hidden])),#coach-dialog .coach-answer {

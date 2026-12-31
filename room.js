@@ -1,6 +1,6 @@
 import { assignPersonality, assignSkill, learner, reactToResult, updateSkill } from './personality.js?v=0.75.0';
-import { beginResults, finishResults } from './results.js?v=0.75.0';
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.75.0';
+import { beginResults, finishResults } from './results.js?v=0.76.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.76.0';
 
 export const initialBank = 10000;
 export const minBuyIn = blind => 20 * blind;

@@ -1,17 +1,17 @@
-import { commitment, preflopSize } from './commitment.js?v=0.75.0';
-import { analysePostflop } from './postflop.js?v=0.75.0';
-import { explainPostflop } from './postflop-lesson.js?v=0.75.0';
-import { openingHand, handShape } from './opening-ranges.js?v=0.75.0';
+import { commitment, preflopSize } from './commitment.js?v=0.76.0';
+import { analysePostflop } from './postflop.js?v=0.76.0';
+import { explainPostflop } from './postflop-lesson.js?v=0.76.0';
+import { openingHand, handShape } from './opening-ranges.js?v=0.76.0';
 export { openingHand };
-import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.75.0';
-import { explainPlan } from './preflop-plan.js?v=0.75.0';
-import { showdownEquity } from './equity.js?v=0.75.0';
+import { rank, chartCode, cardsOf, borderlineTraits, offsuitExample, broadwayOpening, speculativeOpening, compareOpening, explainPrice, callStrength, handStrength, handRisk, behindText, contrast, handLesson, priceLesson } from './preflop-lesson.js?v=0.76.0';
+import { explainPlan } from './preflop-plan.js?v=0.76.0';
+import { showdownEquity } from './equity.js?v=0.76.0';
 export { showdownEquity };
-import { suggestedTotal, againstRaise } from './preflop.js?v=0.75.0';
+import { suggestedTotal, againstRaise } from './preflop.js?v=0.76.0';
 import { responseRead } from './tendencies.js?v=0.73.0';
-import { lesson } from './lessons.js?v=0.75.0';
+import { lesson } from './lessons.js?v=0.76.0';
 import { copy } from './strings.js?v=0.70.1';
-import { ranks, stakes, tableBlind } from './engine.js?v=0.75.0';
+import { ranks, stakes, tableBlind } from './engine.js?v=0.76.0';
 
 // A full buy-in is 100 BB. Keep the lower stakes on a tie.
 export function recommendBlind(chips) {
@@ -178,6 +178,7 @@ export function advise(view, strategy, language = 'pl') {
   const result = decide(view);
   if (view.board.length) return result;
   const l = (key, ...args) => lesson(language, key, ...args);
+  if (result.comparison?.shove) return result;
   explainPlan(view, result, l);
   if (result.move==='raise' && result.amount===view.legal.max && view.fullRaises) {
     const c=commitment(view);

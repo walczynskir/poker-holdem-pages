@@ -1,16 +1,17 @@
-import { recreationalMove } from './recreational.js?v=0.75.0';
-import { preflopSize, callsOff } from './commitment.js?v=0.75.0';
+import { isShove } from './shove-range.js?v=0.76.0';
+import { recreationalMove } from './recreational.js?v=0.76.0';
+import { preflopSize, callsOff } from './commitment.js?v=0.76.0';
 import { approach, attraction } from './personality.js?v=0.75.0';
-import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.75.0';
-import { evaluateRaise } from './preflop.js?v=0.75.0';
-import { showdownEquity } from './equity.js?v=0.75.0';
-import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.75.0';
+import { actionValues, losesToPassive, comparisonSize } from './action-values.js?v=0.76.0';
+import { evaluateRaise } from './preflop.js?v=0.76.0';
+import { showdownEquity } from './equity.js?v=0.76.0';
+import { openingHand, chartCode, handShape, speculativeSuited } from './opening-ranges.js?v=0.76.0';
 import { blindPlan } from './blind-defence.js?v=0.73.0';
 import { readOpener } from './preflop-reads.js?v=0.57.0';
 import { responseRead } from './tendencies.js?v=0.73.0';
-import { tableBlind } from './engine.js?v=0.75.0';
+import { tableBlind } from './engine.js?v=0.76.0';
 
-import { analysePostflop, postflopPlan } from './postflop.js?v=0.75.0';
+import { analysePostflop, postflopPlan } from './postflop.js?v=0.76.0';
 
 // Round the street total only after the bot has decided to bet or raise.
 // Keep deliberate minimums, all-ins and already clean blind multiples exact.
@@ -111,6 +112,15 @@ export function chooseMove(view, random = Math.random) {
   const aggressive = aggression > 0;
   if (board.length) return postflop(view, aggression, random, profile);
 
+  // Resolve a shove before the ordinary blind defence and 3-bet mixes.
+  // Keep the seat's own memory and recreational exceptions.
+  if (legal.call && view.response?.ranges.some(r=>isShove(r) && r.wager===view.target)) {
+    const state={...view.response,cards};
+    const {choice}=evaluateRaise(state,'exploit',showdownEquity);
+    const move=choice.move==='raise' ? ['raise',choice.amount] : [choice.move];
+    return recreationalMove(state,profile,random,move) ??
+      (move[0]==='fold' && callsOff(state,profile,random) ? ['call'] : move);
+  }
   const move=preflopMove(view,random,aggressive,aggression,profile);
   if (!view.response) return move;
   const state={...view.response,cards};

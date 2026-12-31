@@ -1,7 +1,22 @@
-import { actionValues, shortReply } from './action-values.js?v=0.75.0';
+import { actionValues, shortReply } from './action-values.js?v=0.76.0';
+
+// Confidence describes the stability of a decision, not showdown equity.
+// The three strategies share priors, so agreement is not extra evidence.
+export function confidence({rows,shove},move,pot) {
+  const [best,second]=rows.slice().sort((a,b)=>b.ev-a.ev);
+  if (!second) return {};
+  const gap=best.ev-second.ev;
+  const noise=best.error+second.error;
+  const close=gap<=2*noise+.02*pot;
+  const sensitive=!!shove && shove.tight*shove.loose<=0;
+  const low=close || sensitive || best.move!==move;
+  const high=gap>4*noise+.08*pot;
+  return {best,second,close,sensitive,key:low ? 'confidenceLow' : high ? 'confidenceHigh' : 'confidenceMedium'};
+}
 
 export function renderValues(host,view,mode,hint,{make,l,t,language}) {
-  const {rows,reads,samples}=hint.comparison ?? actionValues(view,mode,hint.amount);
+  const comparison=hint.comparison ?? actionValues(view,mode,hint.amount);
+  const {rows,reads,samples}=comparison;
   const number=n=>n.toLocaleString(language);
   const decimal=n=>n.toLocaleString(language,{maximumFractionDigits:1});
   const percent=n=>n.toLocaleString(language,{style:'percent',maximumFractionDigits:1});
@@ -9,9 +24,7 @@ export function renderValues(host,view,mode,hint,{make,l,t,language}) {
   const label=r=>r.move==='raise' ? l('raiseTo',number(r.amount)) :
     t(r.move)+(r.cost ? ' '+number(r.cost) : '');
   const table=make('table','action-values');
-  const ranked=rows.slice().sort((a,b)=>b.ev-a.ev);
-  const [best,second]=ranked;
-  const close=best.ev-second.ev<=2*(best.error+second.error)+.02*view.pot;
+  const {best,second,close,sensitive,key}=confidence(comparison,hint.move,view.pot);
   const caption=make('caption','',l('avCompare'));
   table.append(caption);
   const head=table.createTHead().insertRow();
@@ -38,8 +51,9 @@ export function renderValues(host,view,mode,hint,{make,l,t,language}) {
   const note=text=>host.append(make('p','',text));
   const passive=rows.find(r=>r.move==='call'||r.move==='check');
   const attack=rows.find(r=>r.move==='bet'||r.move==='raise');
+  if(sensitive) note(l('jamUncertain'));
   if(close) note(l('avClose'));
-  else {
+  else if(second) {
     note(l('avLead',label(best),decimal(best.ev-second.ev),label(second)));
     if(best.move!==hint.move) note(l('avCaution'));
   }
@@ -60,10 +74,12 @@ export function renderValues(host,view,mode,hint,{make,l,t,language}) {
   if(rows.some(r=>r.layered)) note(l('avSide'));
   const detail=make('details','');
   detail.append(make('summary','',l('avHow',number(samples))),make('p','',l('avMeaning')));
+  if(key) detail.append(make('p','',l('confidenceHelp')));
   if(mode==='exploit') {
     const used=reads.filter(r=>r.used);
     const history=used.map(r=>r.name+' '+number(r.folds)+'/'+number(r.total)).join(' · ');
     detail.append(make('p','',used.length ? l('avReads',history) : l('avBase')));
   }
   host.append(make('small','',l('avLimit')),detail);
+  return key;
 }

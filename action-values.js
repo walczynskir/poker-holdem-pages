@@ -1,11 +1,12 @@
+import { isShove, shoveRange, shoveWeight } from './shove-range.js?v=0.76.0';
 import { shoveRead } from './tendencies.js?v=0.73.0';
 // Compare all legal choices on the same deals and future decision draws.
-import { createRollout } from './betting-rollout.js?v=0.75.0';
-import { responseModel, strength } from './range-model.js?v=0.75.0';
-import { handShape } from './opening-ranges.js?v=0.75.0';
+import { createRollout } from './betting-rollout.js?v=0.76.0';
+import { responseModel, strength } from './range-model.js?v=0.76.0';
+import { handShape } from './opening-ranges.js?v=0.76.0';
 import { readOpener, readThreeBet } from './preflop-reads.js?v=0.60.0';
 
-import { tableBlind } from './engine.js?v=0.75.0';
+import { tableBlind } from './engine.js?v=0.76.0';
 
 // Round the entire street total once, before writing the hint or its math.
 // Keep exact legal limits and never turn a smaller suggestion into an all-in.
@@ -60,6 +61,8 @@ function preflopGroup(cards) {
 // Conditional response priors by strength, adjusted for the actual price.
 // The raiser's hand distribution has already been conditioned on opening.
 const limp=[.10,.35,.64,.84,.96,1], open=[.016,.057,.18,.48,.85,1];
+// Facing a large shove after limping is costlier than defending a normal open.
+const facingJam=[.002,.008,.035,.15,.65,1];
 const cold=[.002,.007,.022,.09,.38,.97], defend=[.01,.04,.17,.48,.84,1];
 const four=[.001,.005,.015,.045,.22,.93];
 function response(view, mode, r, model, amount, added, attack) {
@@ -70,6 +73,7 @@ function response(view, mode, r, model, amount, added, attack) {
   const opened=r.preflop==='raise';
   const level=view.fullRaises ?? 0;
   const base=post ? (attack ? model.stay : model.match) : amount<=view.bigBlind ? limp :
+    r.limpedBeforeJam && amount>=8*view.bigBlind ? facingJam :
     !level || !attack && level===1 ? open : level+Number(attack)>=3 ? four : opened ? defend : cold;
   const price=due/(view.pot+added+due);
   const reference=post ? .25 : base===limp ? .30 : base===defend ? .32 : .39;
@@ -96,14 +100,16 @@ function opponents(view,mode) {
   const {ranges,firstBehind,firstOpen}=view;
   const target=view.target;
   const opened=ranges.find(r=>r.behindAtOpen!=null && r.preflop==='raise');
+  const facing=!view.board.length && ranges.some(r=>isShove(r) && r.wager===target);
   return ranges.map(r=>{
     const read=mode==='exploit' && r===opened && !r.limpers?.length ? readOpener(r.reads,r.behindAtOpen) : null;
     const threeRead=mode==='exploit' && firstBehind!=null && firstOpen<=5*view.bigBlind && r.raiseLevel===2
       ? readThreeBet(r.reads,firstBehind) : null;
     const post=!!view.board.length;
     const frequentShove=mode==='exploit' && !!shoveRead(r,post);
-    const jamRange=!post && r.shoveSpot ? (frequentShove ? 'wide':'base') : undefined;
-    return {...r,jamRange,frequentShove,modelBehind:read?.wide ? Math.min(2,r.behindAtOpen) : read?.tight ? 5 : r.behindAtOpen,
+    const jamRange=shoveRange(view,r,mode);
+    const limpedBeforeJam=facing && r.preflop==='call' && r.wager<=view.bigBlind && r.stack>0;
+    return {...r,jamRange,limpedBeforeJam,frequentShove,modelBehind:read?.wide ? Math.min(2,r.behindAtOpen) : read?.tight ? 5 : r.behindAtOpen,
       wider:!!read?.wide, threeRead,
       smallThree:!view.board.length && target<=2*firstOpen && target<=6*view.bigBlind,
       largeThree:!view.board.length && (target>12*view.bigBlind || target>=4*firstOpen),
@@ -139,10 +145,21 @@ export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples
   const {high,low,suited}=handShape(view.cards);
   const cards=board.length ? view.cards : [high-2,low-2+(suited ? 0 : 13)];
   const rivals=opponents(view,mode);
-  const {model,info}=responseModel({...view,ranges:rivals});
-  const passive=line(view,model,mode,view.target,false);
+
+  const jamIndex=rivals.findIndex(r=>r.jamRange && r.wager===view.target);
+  const jam=rivals[jamIndex]?.jamRange;
+  // Draw the shover first from a common proposal. Reweight the same
+  // deals for each range so a small read never reshuffles the runouts.
+  const proposal=.2;
+  const ranges=jam ? rivals.map((r,i)=>i===jamIndex ? {...r,jamRange:{width:proposal}} : r) : rivals;
+  const {model,info}=responseModel({...view,ranges});
+  const order=model.map((_,i)=>i);
+  if (jam) order.unshift(...order.splice(jamIndex,1));
+  const scenarios=jam ? [0,1].map(width=>({width,mass:0,sum:0})) : [];
+  const state={...view,ranges:rivals};
+  const passive=line(state,model,mode,view.target,false);
   const lines=[passive];
-  if(legal.raise) lines.push(line(view,model,mode,Math.min(legal.max,Math.max(legal.min,raiseTo)),true));
+  if(legal.raise) lines.push(line(state,model,mode,Math.min(legal.max,Math.max(legal.min,raiseTo)),true));
   const used=new Uint8Array(52);
   let seed=2166136261;
   for (const c of [...board,...cards].sort((a,b)=>a-b)) {
@@ -155,7 +172,7 @@ export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples
   let mass=0,squares=0;
   for(let trial=0;trial<samples;trial++) {
     let w=1;
-    for(let i=0;i<model.length;i++) {
+    for(const i of order) {
       let pair;
       do { pair=model[i].draw(random); } while(used[pair[0]] || used[pair[1]]);
       used[pair[0]]=used[pair[1]]=1;
@@ -163,6 +180,15 @@ export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples
       groups[i]=board.length ? strength(pair,board,info) : preflopGroup(pair);
       if(board.length) w*=model[i].weight[groups[i]];
       rolls[i]=random();
+    }
+    if (jam) {
+      const shape=handShape(hands[jamIndex]);
+      const density=shoveWeight(shape,proposal);
+      w=shoveWeight(shape,jam.width)/density;
+      for (const scenario of scenarios) {
+        scenario.weight=shoveWeight(shape,scenario.width)/density;
+        scenario.mass+=scenario.weight;
+      }
     }
     for(let i=board.length;i<5;i++) {
       let c;
@@ -180,6 +206,9 @@ export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples
     squares+=w*w;
     for(const row of lines) {
       const value=rollout.play(row,rolls,w);
+      if (jam && row===passive) {
+        for (const scenario of scenarios) scenario.sum+=value*scenario.weight;
+      }
       row.ev+=w*value;
       row.second+=w*value*value;
     }
@@ -195,7 +224,12 @@ export function actionValues(view,mode,raiseTo=comparisonSize(view,mode),samples
   if(legal.call) rows.unshift({move:'fold',cost:0,ev:0,error:0});
   const reads=lines[1]?.responses.flatMap((r,i)=>r?.n ? [{name:rivals[i].name,
     folds:r.folds,total:r.n,used:!!r.blend}] : []) ?? [];
-  return {rows,reads,samples,effective};
+  const result={rows,reads,samples,effective};
+  if (jam) {
+    const [tight,loose]=scenarios.map(s=>s.sum/s.mass);
+    result.shove={...jam,tight,loose,name:rivals[jamIndex].name};
+  }
+  return result;
 }
 
 // A chart or a plan can value future streets. Veto a costly attack only

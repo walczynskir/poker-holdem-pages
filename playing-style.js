@@ -1,4 +1,4 @@
-import { positionCode } from './tutor-view.js?v=0.73.0';
+import { positionCode } from './tutor-view.js?v=0.76.0';
 import { bestHand } from './hand-rank.js?v=0.65.0';
 
 const streets = ['preflop','flop','turn','river'];

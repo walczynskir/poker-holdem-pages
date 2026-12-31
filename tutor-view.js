@@ -92,6 +92,7 @@ export function decisionView(game, heroSeat, name, observer, compare) {
     const lastBet = game.board.length ? post.findLast(a=>a.street===game.street && a.seat===seat) : lastRaise;
     const called = player.action?.type === 'call';
     return {
+      ...(!game.board.length && lastRaise?.allIn && {shoved:true}),
       ...(lastBet?.type==='raise' && lastBet.shoveSpot && lastBet.allIn && player.bet===game.target && {shoveSpot:true}),
       preflop: player.raisedPreflop || aggression === 'preflop' ? 'raise' : player.enteredPot || (called && !game.board.length) ? 'call' : 'wide',
       current: game.board.length && aggression === game.street ? 'raise' : game.board.length && called ? 'call' : 'wide',
