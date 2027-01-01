@@ -67,11 +67,27 @@ dialog[aria-labelledby="reset-statistics-title"] button.primary {
 }
 
 :root dialog .gc-dialog-button:is(.setting-info, .gc-level-slider__info) {
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  border-color: transparent;
+  background: transparent;
   padding: 0;
   color: var(--gc-dialog-button-accent);
   font-size: 20px;
   font-weight: 400;
   line-height: 1;
+}
+
+:root dialog .gc-dialog-button:is(.setting-info, .gc-level-slider__info):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  :root dialog .gc-dialog-button:is(.setting-info, .gc-level-slider__info):hover {
+    background: var(--gc-dialog-button-wash);
+  }
 }
 
 :root dialog .gc-dialog-button:is(.setting-info, .gc-level-slider__info)[aria-expanded="true"] {

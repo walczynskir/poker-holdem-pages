@@ -116,9 +116,38 @@ dialog.shared-settings:not(.gc-dialog-window)[open] { display: flex; }
   outline-offset: 1px;
 }
 .shared-settings .gc-level-slider.setting-item { padding-block-start: 6px; }
-.shared-settings .setting-row { display: flex; align-items: center; gap: 8px; min-block-size: 60px; }
-.shared-settings .setting-row label { display: flex; align-items: center; flex: 1; gap: 12px; min-inline-size: 0; min-block-size: 44px; padding-block: 10px; cursor: pointer; }
-.shared-settings .setting-row input { flex: none; inline-size: 19px; block-size: 19px; margin: 0; accent-color: var(--accent); }
+/* The documented data-gc-info-for row also works without .setting-row.
+   Keep the checkbox label and help button as separate touch targets. */
+.shared-settings .setting-row,
+:is(.shared-settings, .gc-new-game-dialog) :is(.setting-row, [data-gc-info-for]):has(> label input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  min-block-size: 60px;
+  gap: 8px;
+}
+.shared-settings .setting-row label,
+:is(.shared-settings, .gc-new-game-dialog) label:has(> input[type="checkbox"]) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  box-sizing: border-box;
+  padding-block: 8px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+:is(.shared-settings, .gc-new-game-dialog) input[type="checkbox"] {
+  flex: none;
+  margin: 0;
+  /* Constrain older game styles that size checkboxes in em. */
+  min-inline-size: 19px;
+  max-inline-size: 19px;
+  min-block-size: 19px;
+  max-block-size: 19px;
+  accent-color: var(--gc-dialog-button-primary, var(--accent));
+}
 .shared-settings :is(
   select, textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"]
 ):enabled {
@@ -190,17 +219,8 @@ legend:has(> [data-gc-info-for]) { box-sizing: border-box; inline-size: 100%; }
 
   & > :first-child { flex: 0 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
   & > .setting-info { margin-inline-end: auto; }
-  & > .setting-info[aria-expanded="false"] {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-  & > .setting-info:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-  @media (hover: hover) {
-    & > .setting-info[aria-expanded="false"]:hover { background: var(--gc-dialog-button-wash, var(--wash)); }
-  }
 }
-:is(.shared-settings, .gc-new-game-dialog) .setting-info[aria-expanded="true"] { background: var(--wash); border-color: var(--accent); }
+
 :is(.shared-settings, .gc-new-game-dialog) :is(.setting-description, .gc-level-slider__note) {
   flex-basis: 100%;
   margin: 0 0 12px;
