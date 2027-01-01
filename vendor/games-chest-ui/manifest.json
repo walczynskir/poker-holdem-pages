@@ -1,8 +1,8 @@
 {
   "format": 1,
   "package": "@games-chest/ui",
-  "version": "1.51.1",
-  "revision": "7352a0d091846f98492619d8c0b56dca075f0444",
+  "version": "1.51.2",
+  "revision": "02b19e0e521338d6e9252d0e1deccb6e2ee48cf3",
   "game": "poker",
   "modules": [
     "backup",
@@ -157,7 +157,7 @@
     "game-analytics.js": "de85bf56efcf4fba292912103d22489e436d0669759c052ef40aab80b79e89d3",
     "game-prompt.css": "a0038a5bd57d2e2304ede39fbc339a51c2a2adc11f925a7bd71fb98361c38281",
     "game-panel.css": "80e2d056df299c714715dfd0a2315929347333ca2f3df4c80e0fdf7b225f70d0",
-    "game-header.css": "3f1fbe762dbf92ca7e5f498b93ad78a24e1d6692bfa7888d5cb551f43b39972b",
+    "game-header.css": "2c50685f175c68aa8ed8885633e029eda021804be85660cb191ed9df1493b697",
     "game-header.js": "7a257db7ee1af3ab211205bd3630443c3b38f961d583b450d0b7013d591e4dec",
     "language-menu.js": "c7b6ff524b5b36061356edc6bfad82bbfb7dcc850f90e0c73d7bdc23e3bbe962",
     "language-flags.png": "191ce25120ed6cd0a7d3763b59b66a5e13d89c09a1f01c6dc95e299ddad163b1",

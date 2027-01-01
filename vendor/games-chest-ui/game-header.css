@@ -40,7 +40,7 @@
   letter-spacing: normal;
   line-height: 1.15;
   text-decoration: none;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .gc-game-header .gc-game-header__brand {
@@ -339,7 +339,10 @@ a[data-gc-back-link]:dir(rtl)::before {
     min-inline-size: var(--gc-game-header-column);
   }
 
-  .gc-game-header[data-gc-header-inline] .gc-game-header__identity:has(> .gc-game-header__accessibility),
+  .gc-game-header[data-gc-header-inline] .gc-game-header__identity:has(> .gc-game-header__accessibility) {
+    column-gap: 8px;
+  }
+
   .gc-game-header[data-gc-header-inline] .gc-preference-fields:has(> .gc-game-header__language + .gc-theme-trigger) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -352,23 +355,23 @@ a[data-gc-back-link]:dir(rtl)::before {
     font-size: var(--gc-game-header-title-size);
   }
 
+  /* Equal columns until a word or the controls need more room. Intrinsic
+     minima let the controls wrap as a group when the two no longer fit. */
+  :root[data-theme] .gc-game-header[data-gc-header-inline] .gc-game-header__brand:not(:where([data-gc-back-link])),
+  [data-gc-header-inline] .gc-game-header__accessibility {
+    flex: 1 1 0px;
+    min-inline-size: auto;
+    max-inline-size: 100%;
+  }
+
+  /* Keep hyphenated names together too, except where breaks between
+     characters are natural. Explicit subtitles retain their own styling. */
+  [data-gc-header-inline] [data-gc-header-title]:not(:lang(zh), :lang(ja), :lang(ko)) {
+    word-break: keep-all;
+  }
+
   [data-gc-header-inline] [data-gc-header-title] {
-    display: -webkit-box;
     min-inline-size: 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  [data-gc-header-inline] [data-gc-header-title] > span {
-    display: block;
-    font-size: .68em;
-    font-weight: 500;
-  }
-
-  [data-gc-header-inline] [data-gc-header-title] > span::first-line {
-    font-size: var(--gc-game-header-title-size);
-    font-weight: 750;
   }
 
   [data-gc-header-inline] .gc-game-header__brand img {
@@ -382,11 +385,13 @@ a[data-gc-back-link]:dir(rtl)::before {
   }
 
   [data-gc-header-inline] .gc-game-header__accessibility > [data-gc-contrast] {
-    flex: 1 1 0;
+    flex: 1 1 auto;
+    overflow-wrap: normal;
+    min-inline-size: max-content;
   }
 
   [data-gc-header-inline] [data-gc-header-actions] {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
 
   .gc-game-header[data-gc-header-inline] .gc-preference-fields > .gc-theme-trigger {
