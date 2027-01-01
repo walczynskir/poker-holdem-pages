@@ -173,6 +173,33 @@ dialog.shared-settings:not(.gc-dialog-window)[open] { display: flex; }
 legend:has(> [data-gc-info-for]) { box-sizing: border-box; inline-size: 100%; }
 [data-gc-info-for] > :first-child { min-inline-size: 0; overflow-wrap: anywhere; }
 :is(.shared-settings, .gc-new-game-dialog) .setting-info { display: inline-grid; place-items: center; flex: 0 0 44px; inline-size: 44px; block-size: 44px; min-block-size: 44px; padding: 0; color: var(--accent); font-size: 20px; line-height: 1; }
+/* Keep contextual help with the group name, even if choices are built after binding.
+   A description can sit between the heading and the first radio tile. */
+:is(.shared-settings, .gc-new-game-dialog) :is(
+  legend > [data-gc-info-for],
+  :is(.setting-row, [data-gc-info-for]):has(
+    + * :is(input[type="radio"], [role="radio"]),
+    + .setting-description + * :is(input[type="radio"], [role="radio"]),
+    + :is([role="radio"], [role="radiogroup"], .gc-new-game-dialog__option)
+  )
+):has(> .setting-info):not(:has(input[type="checkbox"])) {
+  justify-content: flex-start;
+  column-gap: 2px;
+  min-block-size: 44px;
+  padding-block-end: 6px;
+
+  & > :first-child { flex: 0 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
+  & > .setting-info { margin-inline-end: auto; }
+  & > .setting-info[aria-expanded="false"] {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  & > .setting-info:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+  @media (hover: hover) {
+    & > .setting-info[aria-expanded="false"]:hover { background: var(--gc-dialog-button-wash, var(--wash)); }
+  }
+}
 :is(.shared-settings, .gc-new-game-dialog) .setting-info[aria-expanded="true"] { background: var(--wash); border-color: var(--accent); }
 :is(.shared-settings, .gc-new-game-dialog) :is(.setting-description, .gc-level-slider__note) {
   flex-basis: 100%;

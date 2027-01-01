@@ -1,8 +1,8 @@
 {
   "format": 1,
   "package": "@games-chest/ui",
-  "version": "1.51.2",
-  "revision": "02b19e0e521338d6e9252d0e1deccb6e2ee48cf3",
+  "version": "1.51.3",
+  "revision": "e3a428a6dd2780fc46a10ee5017c70aa26649fa0",
   "game": "poker",
   "modules": [
     "backup",
@@ -165,7 +165,7 @@
     "shared-player-editor.js": "43aad68d69ea898d0844c48b2dba02ff8b1181c4dedcb40977b0de7d515ad7fb",
     "shared-preferences.js": "b504d71c2071ccc005cf80adaabc0ab4ac3bc21f34b623a1aa6b3daf0a855550",
     "shared-progress-backup.js": "bdf791438679efd5cd305d74f8995401dcabc6db1f32fe66d0305774c1535402",
-    "shared-settings.css": "5ce599010cecca7393140584113331ca5f2334e6a2e964cf3d0df7cc0549c341",
+    "shared-settings.css": "c0c6366897d6d22dc21bf32d5cb58107c7330b1379169d9a1707b8a6f9d0ae44",
     "shared-settings.js": "f4aaedc7c0598d72529561cc95ed54a656acdd2e579a882ec2e47fe71608367d",
     "shared-theme-components.css": "62b4bfd8da00ea10edc7087454a7e45512be3b9190a80cdbc1bdaec1ba5b654f",
     "shared-theme-gallery.css": "aa5abae013eb1c9b9b0091e53553303d7868d55da4fda65dba83cd4e415aa052",
