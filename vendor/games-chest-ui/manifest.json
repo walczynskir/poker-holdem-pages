@@ -1,8 +1,8 @@
 {
   "format": 1,
   "package": "@games-chest/ui",
-  "version": "1.51.0",
-  "revision": "305997c5930b4dda305c490096c608cc377280fc",
+  "version": "1.51.1",
+  "revision": "7352a0d091846f98492619d8c0b56dca075f0444",
   "game": "poker",
   "modules": [
     "backup",
@@ -70,7 +70,7 @@
     "court/queen-spades.svg": "7bc1e263c626c750b0bc76d6c42c5ef35d554cd7953fa1fdd98d46f08c6da403",
     "pwa-manifest.js": "462e81b098e702c7f733a5e6542babe67d04efec4ea2baf9075ecb730e2d16dd",
     "pwa-identity.js": "cf60ba825979f6b93030f6fe6050b0cf78fb80e458d7e7bd9cf34f1059febc94",
-    "game-install.js": "2476d44c99ce69ff8ae9458802a624608c82965c78e0ec05f356901a6592897a",
+    "game-install.js": "c8ba0c5df902925a1528c4afd1cf88c456d628370ac7a15cec6946d0f4ab5cc0",
     "game-update.js": "09a13714609891a258a752e1da323ad42470478cac528da5452496efe2852767",
     "game-update.css": "e6afea6fc13ccb7bcf73e9ceafe296433c0f2d30530a55284b52ee2a54fd7a45",
     "games-chest-menu.css": "65e5ac4bd7589f4fd9ec94d609606a4bb9fbb190e416da5cb53398b3db5e8116",

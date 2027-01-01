@@ -7,6 +7,11 @@
     && /Safari\//.test(navigator.userAgent)
     && !/Chrome|Chromium|Edg|OPR|Firefox/.test(navigator.userAgent);
   const android = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent);
+  // The host app's window mode can follow an Android navigation to another game.
+  // The shared picker always puts the destination's catalog ID first.
+  const destination = new URLSearchParams(location.search).get('gc-recent')?.split(',')[0];
+  const fromGamePicker = android && destination &&
+    destination === document.querySelector('script[data-game]')?.dataset.game;
   const hasInstructions = android || isAppleMobile || isMacSafari;
   let device = isAppleMobile ? 'iphone' : 'mac';
   // Help title, File, Add to Dock, Share, Add to Home Screen, Open as Web App, Add, fallback, final step.
@@ -129,7 +134,7 @@
 
   function render() {
     const standalone = installedDisplay.matches || navigator.standalone === true;
-    panel.hidden = installed || standalone || (!promptEvent && !hasInstructions);
+    panel.hidden = installed || (standalone && !fromGamePicker) || (!promptEvent && !hasInstructions);
     const lang = document.documentElement.lang.split('-')[0];
     const [label, file, dock, share, home, webApp, add, missing, launch, install] = copy[lang] ?? copy.en;
     const manual = hasInstructions && !promptEvent;
