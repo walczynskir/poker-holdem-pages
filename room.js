@@ -1,6 +1,6 @@
 import { assignPersonality, assignSkill, learner, reactToResult, updateSkill } from './personality.js?v=0.75.0';
-import { beginResults, finishResults } from './results.js?v=0.76.0';
-import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.76.0';
+import { beginResults, finishResults } from './results.js?v=0.81.0';
+import { deal, handStarted, stakes, bigBlind, buyIn, abandonedStacks } from './engine.js?v=0.81.0';
 
 export const initialBank = 10000;
 export const minBuyIn = blind => 20 * blind;
@@ -26,7 +26,8 @@ const names = ('Marco Lina Erik Anna Leon Rina Hugo Mei Nico Rose Jun Eva Oscar 
   'Paul Aya Sam Nora Min Ida Enzo Iris Ravi Sara Alex Miki Ivan Grace Tom Rita ' +
   'Kai Mila Omar Ella Bo Amira Hans Jia Finn Nia Tao Lucy Paco Zoey Jan Rosa').split(' ');
 const temperaments = ['patient','cautious','impulsive','competitive'];
-const budgets = [[3000,8000],[8000,20000],[20000,50000],[50000,100000]];
+const budgets = [[3000,8000],[8000,20000],[20000,50000],[50000,100000],
+  [100000,200000],[250000,500000],[500000,1000000],[5000000,10000000]];
 const pick = (items,rng) => items[Math.floor(rng()*items.length)];
 const indices = Array.from({length:64},(_,i)=>i);
 const homeFor = i => i < 12 ? 0 : i < 28 ? 1 : i < 40 ? 2 : 3;
@@ -61,11 +62,11 @@ export function bankroll(game) {
 
 // A new table cashes out the previous one. Between deals at the same
 // table the player keeps the whole stack, even outside the buy-in limits.
-export function entry(game, blind, choice, autoTopUp = false) {
+export function entry(game, blind, choice, autoTopUp = false, practice=game?.practice) {
   const {stack,total} = bankroll(game);
   const minimum = minBuyIn(blind);
   const restart = !total || (game?.street==='done' && !stack && total<minBuyIn(stakes[0]));
-  const available = restart ? initialBank : total;
+  const available = practice ? fullBuyIn(blind)*10 : restart ? initialBank : total;
   const maximum = Math.min(available,fullBuyIn(blind));
   const requested = Number.isSafeInteger(choice) ? choice : choice==='fixed' ? buyIn
     : choice || !stack ? maximum : stack;
@@ -158,16 +159,28 @@ export function preferredLevel(m) {
 
 function arrival(room, excluded, blind, needRisk, rng) {
   let guests = room.members.filter(m=>m.reserve>=minBuyIn(blind) && !excluded.has(m.id));
-  if (!guests.length) return null;
+  if (!guests.length) {
+    // Never retire a short regular with chips left. Fund a returning
+    // opponent from outside the room only if the whole queue is short.
+    const available=room.members.filter(m=>!excluded.has(m.id));
+    if (!available.length) return null;
+    const visitor=pick(available,rng);
+    visitor.reserve+=fullBuyIn(blind);
+    guests=[visitor];
+  }
+  if (blind>100) {
+    const funded=guests.filter(m=>m.reserve>=fullBuyIn(blind));
+    if (funded.length) guests=funded;
+  }
   const bold = guests.filter(m=>m.style==='aggressive');
   if (needRisk && bold.length) guests = bold;
   const level = stakes.indexOf(blind);
   // Weight arrivals, never replace a seated regular to hit a quota.
   // Allow visitors at every limit, favour players near their current level.
-  const novice = rng() < [.66,.45,.26,.11][level];
+  const novice = rng() < [.66,.45,.26,.11,.08,.06,.04,.02][level];
   const preferred = guests.filter(m=>learner(m.skill)===novice);
   if (preferred.length) guests=preferred;
-  const weights=guests.map(m=>[12,4,1,.5][Math.abs(preferredLevel(m)-level)]);
+  const weights=guests.map(m=>[12,4,1,.5][Math.abs(preferredLevel(m)-level)] ?? .1);
   let roll=rng()*weights.reduce((a,b)=>a+b);
   const m=guests[weights.findIndex(w=>(roll-=w)<0)] ?? guests.at(-1);
   return {m,stack:buyInFor(m,blind,rng)};
@@ -239,7 +252,7 @@ function seatEntrants(old,line,queue,joining,blind,rng) {
 
 // A single transaction between hands. All chips on the felt belong to
 // game.players. Only uncommitted reserves are stored in the room.
-function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode}, standard, continuing, rng) {
+function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode}, standard, continuing, rng, practice=previous?.practice) {
   const old = previous && structuredClone(previous);
   const room = old?.room ?? pool(rng);
   if (old && !old.room) migrate(old,room);
@@ -254,7 +267,7 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode
   room.entryMode = entryMode;
   const dynamic = rotation==='dynamic' && continuing;
   const rate = rotation==='off' ? 'off' : speed;
-  const funding = continuing ? nextBuyIn(old) : entry(old,blind,standard,autoTopUp);
+  const funding = continuing ? nextBuyIn(old) : entry(old,blind,standard,autoTopUp,practice);
   if (!funding || funding.allowed===false) throw new RangeError('Choose a lower stake or a new table');
   const {chips,left} = funding;
   // Repeating a table with refills should respect a smaller initial
@@ -326,6 +339,16 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode
       excluded.add(m.id);
     }
   }
+  // The original 48 keep their identities, records and chips. On the first
+  // premium visit sponsor the upper half of the roster once, after cash-out.
+  if (!room.premium && blind>100) {
+    room.members.forEach((m,i)=>{
+      if (i<24) return;
+      m.home=i<28 ? 4 : i<32 ? 5 : i<36 ? 6 : 7;
+      m.reserve+=member(m.id,m.face,m.home,rng).reserve;
+    });
+    room.premium=true;
+  }
   const risk = line.some(slot=>slot?.m.style==='aggressive');
   const gaps = line.flatMap((s,i)=>s || queue.has(i) ? [] : [i]);
   const joining = dynamic ? arrivals(gaps,vacated,line.length,rng) : gaps;
@@ -356,6 +379,7 @@ function seatPlayers(previous, count, blind, {rotation,speed,autoTopUp,entryMode
   const game = deal(players.length,{players,bigBlind:blind,botStyles:occupied.map(({m})=>m.style),
     entrySeats:posts,
     hand:continuing?old.hand:0,dealer},rng);
+  if (practice) game.practice=true;
   game.room = room;
   game.capacity = count;
   game.players.forEach((p,i)=>{
@@ -390,4 +414,10 @@ export function openRoom(previous=null, count=6, blind=bigBlind,
 export function nextRoomHand(game,rng=Math.random) {
   if (game.street!=='done' || !nextBuyIn(game)) throw new Error('Choose a new table');
   return seatPlayers(game,capacity(game),game.bigBlind,tableOptions(game.room),false,true,rng);
+}
+
+// A training session never borrows a competitive room, roster or results.
+export function practiceTable(count,blind,options,choice,rng=Math.random) {
+  if (!stakes.includes(blind)) throw new RangeError('Table stakes');
+  return seatPlayers(null,count,blind,tableOptions(options),choice,false,rng,true);
 }

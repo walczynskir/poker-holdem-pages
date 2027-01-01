@@ -67,7 +67,7 @@
     if (!id) return;
     const key = prefix + JSON.stringify([id,facts.progress ?? facts.pegs ?? null,!!facts.won]);
     const record = {id,facts};
-    if (award && !award.events(game,id,facts).length) return;
+    if (!config?.poker && award && !award.events(game,id,facts).length) return;
     queued.set(key,record);
     try { localStorage.setItem(key, JSON.stringify(record)); } catch {}
     controller?.sync();
@@ -93,13 +93,19 @@
       const settings = document.querySelector('dialog.shared-settings');
       let batch;
       controller = view.connectCoins({
-        game, progress:dialog, trigger, read, repaint,
+        game, poker:config.poker, progress:dialog, trigger, read, repaint,
         settingsAnchor:settings?.querySelector('[data-gc-settings-undo],.setting-item,.settings-summary'),
         storageOK:()=>true,
         pending() {
           batch = [...queued];
+          if (config.poker) {
+            batch.sort((a,b)=>(a[1].facts.time ?? 0)-(b[1].facts.time ?? 0));
+            return batch.filter(([,item])=>!item.facts.time)
+              .flatMap(([,item])=>core.coinAwards(game,item.id,item.facts));
+          }
           return batch.flatMap(([,item])=>core.coinAwards(game,item.id,item.facts));
         },
+        hands:()=>batch.map(([,item])=>item).filter(item=>item.facts.time),
         acknowledge(_,credited) {
           for (const [key,item] of batch) {
             if (queued.get(key)!==item) continue;
@@ -118,7 +124,7 @@
   window.GamesChestCoins = {
     attach(trigger,dialog,repaint) { host={trigger,dialog,repaint}; start(); },
     configure(options) { config=options; start(); },
-    render:()=>controller?.render(), offer:()=>controller?.offer(), submit
+    sync:()=>controller?.sync(), render:()=>controller?.render(), offer:()=>controller?.offer(), submit
   };
   window.addEventListener('online',start);
 })();

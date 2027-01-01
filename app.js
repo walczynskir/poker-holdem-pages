@@ -1,24 +1,26 @@
-import { renderValues } from './action-view.js?v=0.76.0';
+import { poker, forfeit, settlement as pokerSettlement } from './economy.js?v=0.81.0';
+import { renderEconomy, economyText } from './economy-view.js?v=0.81.0';
+import { renderValues } from './action-view.js?v=0.81.0';
 import { handHistory, recentHands, retainedHands, settlement } from './move-history.js?v=0.65.1';
-import { mountMoveHistory } from './history-view.js?v=0.65.1';
-import { mountResults, playerWallet } from './results-view.js?v=0.76.0';
-import { mergeResults, restoreRecords, validResults } from './results.js?v=0.76.0';
-import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.51.4-226af67659e6';
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.51.4-226af67659e6';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.51.4-226af67659e6';
-import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.51.4-226af67659e6';
+import { mountMoveHistory } from './history-view.js?v=0.81.0';
+import { mountResults, playerWallet } from './results-view.js?v=0.81.0';
+import { mergeResults, restoreRecords, validResults } from './results.js?v=0.81.0';
+import { createGameAnalytics, mountAnalyticsDialog } from './vendor/games-chest-ui/game-analytics.js?v=1.52.0-7e6d2d2fe073';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.52.0-7e6d2d2fe073';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.52.0-7e6d2d2fe073';
+import { createPlayerSeat } from './vendor/games-chest-ui/player-seat.js?v=1.52.0-7e6d2d2fe073';
 import { copy, languageNames, quickGuide } from './strings.js?v=0.70.1';
-import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.51.4-226af67659e6';
-import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.51.4-226af67659e6';
-import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.76.0';
-import { betScale, betSizes } from './bet-sizes.js?v=0.76.0';
-import { chooseMove } from './bot.js?v=0.76.0';
+import { createAvatarEditor } from './vendor/games-chest-ui/shared-player-editor.js?v=1.52.0-7e6d2d2fe073';
+import { bindSettingsInfo, mountSettingsDialog, mountSettingsRadio } from './vendor/games-chest-ui/shared-settings.js?v=1.52.0-7e6d2d2fe073';
+import { act, actions, botView, handStarted, pot, ranks, stakes, suits, tableBlind, tableStyles } from './engine.js?v=0.81.0';
+import { betScale, betSizes } from './bet-sizes.js?v=0.81.0';
+import { chooseMove } from './bot.js?v=0.81.0';
 import { lesson as message } from './lessons.js?v=0.76.0';
 import { tutorView, positionCode } from './tutor-view.js?v=0.76.0';
-import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.76.0';
-import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.76.0';
+import { calculateChart, chartCode, chartDecision, compareOpening, hands } from './preflop-chart.js?v=0.81.0';
+import { advise, compareAdvice, recommendBlind } from './advisor.js?v=0.81.0';
 
-import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom } from './room.js?v=0.76.0';
+import { bankroll, entry, minBuyIn, fullBuyIn, nextBuyIn, regular, capacity, place, speeds, tableOptions, nextRoomHand, openRoom, practiceTable } from './room.js?v=0.81.0';
 
 const $ = id => document.getElementById(id);
 const key = 'games-chest-texas-holdem-preview-v1';
@@ -61,7 +63,7 @@ const refreshHeader = mountGameHeader($('game-header'), {
 });
 const refreshProgress = GamesChestProgressOverview.mount({
   trigger: $('my-progress'), dialog: $('progress'), metricsList: $('progress-metrics'),
-  beforeOpen: () => clearTimeout(timer), onClose: () => render(),
+  beforeOpen: () => {clearTimeout(timer); refreshProgressView();}, onClose: () => render(),
 });
 
 const strategies = ['off', 'gto', 'exploit', 'small'];
@@ -86,6 +88,10 @@ const tableSeats = [
 ];
 const seatPosition = (table, seat) => tableSeats[capacity(table)-2][place(table,seat)-1];
 let game = openRoom();
+let pausedTable, persisted;
+const competitive = () => pausedTable ?? game;
+const moneyText = id => economyText(language,id);
+const streetName = street => game.practice ? moneyText('practice')+' · '+t(street) : t(street);
 let pendingDeal = true;
 let welcomeReady = false;
 const playerId = seat => game.players[seat]?.id ?? seat;
@@ -124,6 +130,10 @@ function renderProfile() {
   avatarEditor.renderSettings($('profile-editor'), [0]);
 }
 const number = value => value.toLocaleString(language);
+// Preserve the full accounting amount in statistics, action controls and
+// accessible names. Only abbreviate the compact table labels.
+const tableAmount = value => value<10000 ? number(value) :
+  new Intl.NumberFormat(language,{notation:'compact',maximumSignificantDigits:3}).format(value);
 const signed = value => (value>0 ? '+' : '') + number(value);
 const blindLabel = bb => number(bb / 2) + '/' + number(bb);
 
@@ -198,7 +208,8 @@ function openGallery() {
   });
 }
 try {
-  const saved = JSON.parse(localStorage.getItem(key));
+  persisted=localStorage.getItem(key);
+  const saved = JSON.parse(persisted);
   if (saved?.players?.length >= 2 && saved.players.length <= 9 && ['preflop', 'flop', 'turn', 'river', 'done'].includes(saved.street)
     && Array.isArray(saved.payouts) && Array.isArray(saved.board)) {
     if (saved.recentHands !== undefined) saved.recentHands = retainedHands(saved.recentHands);
@@ -265,14 +276,14 @@ function renderBoard(count = game.board.length) {
 
 function actionLabel(player, street) {
   if (player.folded) return t('fold');
-  if (player.stack === 0) return 'All-in' + (player.bet ? ' ' + number(player.bet) : '');
+  if (player.stack === 0) return 'All-in' + (player.bet ? ' ' + tableAmount(player.bet) : '');
   switch (player.action?.type) {
     case 'check': return t('check');
-    case 'call': return t('call') + ' ' + number(player.action.amount);
+    case 'call': return t('call') + ' ' + tableAmount(player.action.amount);
     case 'raise': return street === 'preflop' || player.action.increase
-      ? l('raiseTo', number(player.action.amount)) : t('bet') + ' ' + number(player.action.amount);
+      ? l('raiseTo', tableAmount(player.action.amount)) : t('bet') + ' ' + tableAmount(player.action.amount);
     default: return player.bet && player.entryBlind && street==='preflop'
-      ? t('entryBlind')+' '+number(player.entryBlind) : player.bet ? t('bet') + ' ' + number(player.bet) : '';
+      ? t('entryBlind')+' '+tableAmount(player.entryBlind) : player.bet ? t('bet') + ' ' + tableAmount(player.bet) : '';
   }
 }
 
@@ -309,7 +320,10 @@ const resultsWindow = mountResults(resultsDialog,{
   revealing:()=>game.street==='done' && !!handTransition
 });
 function bindResults(button,id=0) {
-  button.onclick = ()=>resultsWindow(button,game,id,playerName,importedResults);
+  button.onclick = ()=>{
+    const source=button.id==='progress-results'?competitive():game;
+    resultsWindow(button,source,id,playerName,source.practice?[]:importedResults);
+  };
 }
 bindResults($('progress-results'));
 bindResults($('wallet-results'));
@@ -378,7 +392,7 @@ function tablePortrait(seat, waiting) {
       if (game.turn>0 || handTransition) render();
       $(portrait.id)?.focus({preventScroll:true});
     },{once:true});
-    resultsWindow(portrait,game,id,playerName,importedResults);
+    resultsWindow(portrait,game,id,playerName,game.practice?[]:importedResults);
   };
   return portrait;
 }
@@ -403,7 +417,7 @@ function waitingPanel({place,id,buy}) {
   const portrait = tablePortrait(null,guest);
   const status = t('waitBB');
   portrait.setAttribute('aria-label',portrait.getAttribute('aria-label')+' · '+status);
-  node.append(createPlayerSeat({avatar:portrait, name:playerName(id), value:number(buy),
+  node.append(createPlayerSeat({avatar:portrait, name:playerName(id), value:tableAmount(buy),
     valueLabel:number(buy)+' · '+status, layout:'grid'}), make('span','stake',status));
   node.onclick = event => { if (!event.target.closest('button')) portrait.click(); };
   return node;
@@ -423,7 +437,7 @@ function seatPanel(seat, table, outcome) {
   }
   const status = won ? (outcome.net > 0 ? l('win') : signed(outcome.net)) : actionLabel(player, table.street);
   const playerSeat = createPlayerSeat({
-    avatar: tablePortrait(seat), name: name(seat), value: number(player.stack),
+    avatar: tablePortrait(seat), name: name(seat), value: tableAmount(player.stack),
     shortName: seat && !game.room ? 'B' + seat : undefined,
     valueLabel: [number(player.stack), status].filter(Boolean).join(' · '),
     active: table.turn === seat, layout: 'grid', winner: won,
@@ -447,7 +461,7 @@ function seatPanel(seat, table, outcome) {
     const badge = make('span', 'stake', status);
     // Keep multi-digit bets on one line so they never cover the remaining stack.
     if (!seat && player.bet && !won && !player.folded) {
-      const amount = number(player.action?.amount || player.bet);
+      const amount = tableAmount(player.action?.amount || player.bet);
       if (status.endsWith(amount)) {
         const label = status.slice(0, -amount.length).trim();
         badge.replaceChildren(make('span', 'wager-label', label), make('bdi', '', amount));
@@ -800,7 +814,7 @@ $('coach-off').onclick = () => {
 
 
 // The exact total is printed below a compact sample of the chip stacks.
-const chipValues = [1000, 500, 100, 25, 5, 1];
+const chipValues = [100000,10000,1000, 500, 100, 25, 5, 1];
 function chipStacks(amount, mixed = false) {
   const stacks = make('span', 'chip-stacks');
   stacks.setAttribute('aria-hidden', 'true');
@@ -832,7 +846,8 @@ roundSize.observe(felt.querySelector('.round'));
 
 function renderPot(table) {
   const amount = pot(table);
-  $('pot-value').textContent = t('pot') + ' ' + number(amount);
+  $('pot-value').textContent = t('pot') + ' ' + tableAmount(amount);
+  $('pot-value').title=number(amount);
   const visible = table.street === 'done' ? 0 : amount;
   if (potChips.dataset.amount === String(visible)) return;
   potChips.dataset.amount = visible;
@@ -893,7 +908,8 @@ function renderWagers(table, showBets) {
     // Keep an unchanged stack in place while other players act.
     if (wager.dataset.amount !== String(bet)) {
       wager.dataset.amount = bet;
-      wager.replaceChildren(chipStacks(bet), make('bdi', 'chip-amount', number(bet)));
+      wager.title=number(bet);
+      wager.replaceChildren(chipStacks(bet), make('bdi', 'chip-amount', tableAmount(bet)));
     } else {
       wager.lastElementChild.textContent = number(bet);
     }
@@ -979,7 +995,7 @@ function renderHandTransition() {
   const status = name(latestSeat) + ' · ' + actionLabel(table.players[latestSeat], table.street);
   const count = counts[0];
   const street = count === 0 ? 'preflop' : count === 3 ? 'flop' : count === 4 ? 'turn' : 'river';
-  $('street').textContent = t(street);
+  $('street').textContent = streetName(street);
   $('street-help').textContent = l(street);
   renderBoard(count);
   $('status').textContent = status;
@@ -1047,7 +1063,7 @@ function paintTable(delay) {
   }
   const outcomes = game.street === 'done' ? settlement(game) : [];
   renderSeats(game,game.street !== 'done',outcomes);
-  $('street').textContent = t(game.street);
+  $('street').textContent = streetName(game.street);
   $('street-help').textContent = l(game.street);
   $('position-help').textContent = positionHelp(game);
   renderBoard();
@@ -1088,8 +1104,14 @@ function scheduleBot(delay = botPace * 1000) {
 }
 
 function save(state = game) {
+  if (state.practice) return true;
   try {
-    const write = data => localStorage.setItem(key, JSON.stringify({ ...data, galleryHands: appearance.hands }));
+    const write = data => {
+      if (localStorage.getItem(key)!==persisted) throw Error('Newer table in another tab');
+      const raw=JSON.stringify({ ...data, galleryHands: appearance.hands });
+      if (raw!==persisted) localStorage.setItem(key, raw);
+      persisted=raw;
+    };
     try {
       write(state);
     } catch (error) {
@@ -1124,20 +1146,20 @@ function submit(type, amount) {
     adviceCache.key===JSON.stringify([language,tutorView(game,name)]) ? adviceCache : null;
   if (!act(game, type, amount, snapshot => { players = snapshot; },coach)) return;
   if (seat===0) game.coinDecision=true;
-  if (previousStreet!=='done' && game.street==='done' && game.coinDecision) {
-    window.GamesChestCoins?.submit(game.coinHand,{settled:true,decided:true});
+  if (!game.practice && previousStreet!=='done' && game.street==='done') {
+    game.coinSettlement=pokerSettlement(game);
   }
   latestSeat = seat;
-  if (seat === 0) game.analyticsMarker = analytics.move(game.analyticsMarker, analyticsRound());
-  if (previousStreet !== 'done' && game.street === 'done') appearance.hands++;
+  if (!game.practice && seat === 0) game.analyticsMarker = analytics.move(game.analyticsMarker, analyticsRound());
+  if (game.coinSettlement) appearance.hands++;
   if (game.street !== previousStreet) {
     const counts = [previousCount];
     if (game.showdown) counts.push(...[3, 4, 5].filter(count => count > previousCount));
     handTransition = { counts, previousCount, table: { players, capacity:capacity(game), street: previousStreet, turn: null,
       dealer: game.dealer, small: game.small, big: game.big } };
   }
-  save();
-  if (game.street === 'done') analytics.finish(game.analyticsMarker, analyticsRound());
+  if (save() && game.coinSettlement) window.GamesChestCoins?.submit(game.coinHand,game.coinSettlement);
+  if (!game.practice && game.street === 'done') analytics.finish(game.analyticsMarker, analyticsRound());
   render();
 }
 
@@ -1236,6 +1258,7 @@ $('raise-open').onclick = () => {
   amount.max = legal.max;
   const suggested = $('coach-result').hidden ? undefined : adviceCache?.result.amount;
   const sizes = betSizes(game, suggested, number);
+  betPanel.classList.toggle("large-bets",legal.max>=100000);
   betPresets.replaceChildren(...sizes.map(({ total, label, recommended }) => {
     const button = make('button', total === legal.max ? 'all-in' : '');
     button.type = 'button';
@@ -1598,7 +1621,7 @@ backup.exportButton.onclick = () => {
   try {
     syncPace();
     const current = profile();
-    const local = game.results && structuredClone(game.results);
+    const local = competitive().results && structuredClone(competitive().results);
     if (local?.players[0]) local.players[0].name=heroName;
     const results = mergeResults(importedResults,local);
     const text = GamesChestBackup.stringify(current,
@@ -1645,7 +1668,7 @@ confirmSettingsImport.addEventListener('close', () => {
     const { preferences, progress } = pendingImport;
     const hands = Math.max(progress.hands, appearance.hands);
     // Keep imported rooms separate. Numeric player IDs are local to each room.
-    const results = mergeResults(importedResults,progress.results??[]).filter(r=>r.id!==game.results?.id);
+    const results = mergeResults(importedResults,progress.results??[]).filter(r=>r.id!==competitive().results?.id);
     const canUseTheme = Object.hasOwn(skins, preferences.theme) &&
       hands >= (skins[preferences.theme].goal ?? 0);
     const next = {
@@ -1724,14 +1747,15 @@ const stakeNames = { 10: 'lowStakes', 20: 'standardStakes', 50: 'highStakes', 10
 function stakeLevel(bb) {
   const name = stakeNames[bb];
   const blinds = isolated(blindLabel(bb));
-  return { value: bb, label: name ? l(name) + ' · ' + blinds : blinds };
+  const title=name ? l(name) : ({200:'Elite',500:'Masters',1000:'High Roller',10000:'Millionaire'})[bb];
+  return { value: bb, label: title+' · '+blinds };
 }
 function isolated(text) {
   return language === 'ar' ? '\u2066' + text + '\u2069' : text;
 }
 bindSettingsInfo(newTableDialog);
 function confirmNewTable() {
-  return handStarted(game) || bankroll(game).stack < minBuyIn(game.bigBlind);
+  return !!game.practice || handStarted(game) || bankroll(game).stack < minBuyIn(game.bigBlind);
 }
 // Keep the exact carry-over amount available alongside the round BB
 // amounts. When changing stakes, keep the chosen chip amount if legal.
@@ -1739,13 +1763,20 @@ const chipSlider = GamesChestLevelSlider.mount($('chip-choices'), {id:'chip-slid
 chipSlider.input.setAttribute('aria-labelledby','chip-label');
 const startTable = newTableDialog.querySelector('[value="restart"]');
 let preferredBuyIn;
+const practice=$('practice');
+const previewGame=()=>practice.checked ? {...game,practice:true} : competitive();
+practice.onchange=()=>{
+  preferredBuyIn=true;
+  previewStakes();
+};
+
 function previewStakes() {
   const selected = stakeSlider.value;
   const target = fullBuyIn(selected);
   $('top-up-label').textContent = t('autoTopUp').replace('{0}', isolated(number(100)+' BB ('+number(target)+')'));
-  const {minimum,maximum,allowed} = entry(game,selected,false);
-  const choice = entry(game,selected,preferredBuyIn).chips;
-  const levels = new Set([choice,maximum,entry(game,selected,false).chips]);
+  const {minimum,maximum,allowed} = entry(previewGame(),selected,false);
+  const choice = entry(previewGame(),selected,preferredBuyIn).chips;
+  const levels = new Set([choice,maximum,entry(previewGame(),selected,false).chips]);
   for (let value=minimum;value<maximum;value+=10*selected) levels.add(value);
   $('chip-choices').hidden = !allowed || levels.size<2;
   if (!$('chip-choices').hidden) {
@@ -1756,19 +1787,27 @@ function previewStakes() {
 }
 function previewWallet() {
   const selected = stakeSlider.value;
-  const {total} = bankroll(game);
-  const {chips,left,minimum,allowed,restart} = entry(game,selected,preferredBuyIn);
-  startTable.disabled = !allowed;
+  const {total} = bankroll(previewGame());
+  const {chips,left,minimum,allowed,restart} = entry(previewGame(),selected,preferredBuyIn);
+  const resume=!!game.practice && !practice.checked;
+  startTable.disabled = !resume && !allowed;
+  startTable.textContent=resume ? moneyText('resume') : practice.checked ? moneyText('practice') : t('newTable');
+  $('reset-warning').hidden=practice.checked || resume || !handStarted(game);
+  for (const section of newTableDialog.querySelector('.gc-new-game-dialog__body').children) {
+    if (section.contains(practice) || section.id==='reset-warning') continue;
+    section.toggleAttribute('data-resuming',resume);
+  }
   $('starting-amount').textContent = allowed ? number(chips) : '—';
+  $('wallet-preview').hidden=practice.checked;
   $('wallet-preview').textContent = t('bankroll')+' '+number(total)+
     (allowed ? ' · '+t('reserveAfter')+' '+number(left) : '');
-  $('bank-reset').hidden = !restart;
-  $('stake-warning').hidden = allowed;
+  $('bank-reset').hidden = practice.checked || !restart;
+  $('stake-warning').hidden = allowed || resume;
   const limits = isolated(number(minimum)+'–'+number(fullBuyIn(selected)));
   $('stake-depth').textContent = allowed ? l('stakeDepth',isolated(number(chips/selected)+' BB'))+' '+t('entryRange')+' '+limits
     : t('minimumBuyIn')+' '+number(minimum);
   const suggested = recommendBlind(allowed ? chips : total);
-  const other = entry(game,suggested,allowed ? chips : total);
+  const other = entry(previewGame(),suggested,allowed ? chips : total);
   const reason = other.chips === fullBuyIn(suggested) ? 'stakeEqual'
     : other.chips < fullBuyIn(stakes[0]) ? 'stakeLowest' : 'stakeReason';
   $('stake-suggestion').textContent = other.allowed ? l('stakeSuggestion', isolated(blindLabel(suggested))) +
@@ -1827,10 +1866,22 @@ function commitDeal(next) {
   next.coinHand = handReceipt();
   next.coinDecision = false;
   next.coinApplied = game.coinApplied ?? 0;
-  next.recentHands = recentHands(game, name);
-  if (!save(next)) { render(); return; }
+  if (!!game.practice===!!next.practice) next.recentHands = recentHands(game, name);
+  if (!next.practice && handStarted(game)) next.forfeited={id:game.coinHand,facts:forfeit(game)};
+  // Two very short stacks can settle on the blind posts alone.
+  if (!next.practice && next.street==='done') {
+    next.coinSettlement=pokerSettlement(next);
+    appearance.hands++;
+  }
+  if (!save(next)) {
+    if (next.coinSettlement) appearance.hands--;
+    render();
+    return;
+  }
+  if (next.coinSettlement) window.GamesChestCoins?.submit(next.coinHand,next.coinSettlement);
+  if (next.forfeited) window.GamesChestCoins?.submit(next.forfeited.id,next.forfeited.facts);
   clearTimeout(timer);
-  analytics.abandon();
+  if (!next.practice) analytics.abandon();
   handTransition = null;
   latestSeat = null;
   game = next;
@@ -1878,6 +1929,9 @@ function showNewTable(opener) {
   const committed = game.players[0].total;
   $('reset-warning').hidden = !handStarted(game);
   $('reset-warning').textContent = t('warning') + (committed ? ' ' + l('leavePot', number(committed)) : '');
+  practice.checked=!!game.practice;
+  $('practice-label').textContent=moneyText('practice');
+  $('practice-note').textContent=moneyText('free');
   preferredBuyIn = initialBuyIn();
   stakeSlider.set({
     value: game.bigBlind, label: make('strong', '', l('stakes')), levels: stakes.map(stakeLevel),
@@ -1905,9 +1959,21 @@ const refreshToolbar = GamesChestToolbar.mount(toolbar);
 newTableDialog.addEventListener('close', () => {
   if (newTableDialog.returnValue !== 'restart' || startTable.disabled) return render();
   const blind = stakeSlider.value;
-  replaceTable(seatSlider.value, entry(game,blind,preferredBuyIn).chips, blind, {
-    rotation:rotationMode(), speed:rotationSlider.value, entryMode:entryMode(), autoTopUp:$('auto-top-up').checked
-  });
+  if (pausedTable && !practice.checked) {
+    game=pausedTable;
+    pausedTable=null;
+    latestSeat=null;
+    handTransition=null;
+    refreshLessons();
+    window.GamesChestCoins?.sync();
+    return render();
+  }
+  const options={rotation:rotationMode(), speed:rotationSlider.value, entryMode:entryMode(), autoTopUp:$('auto-top-up').checked};
+  const chips=entry(previewGame(),blind,preferredBuyIn).chips;
+  if (practice.checked) {
+    pausedTable??=game;
+    commitDeal(practiceTable(seatSlider.value,blind,options,chips));
+  } else replaceTable(seatSlider.value,chips,blind,options);
 });
 const coachDialog = $('coach-dialog');
 const coach = document.querySelector('.coach');
@@ -2019,8 +2085,8 @@ function refreshProgressView() {
   refreshProgress({
     language, primary: { kind: 'completed', count: appearance.hands },
     metrics: () => [[t('completed'), appearance.hands],
-      [t('bankroll'),game.players[0].stack+bankroll(game).reserve],
-      [t('net'),game.results?.players[0]?.profit ?? '—']],
+      [t('bankroll'),competitive().players[0].stack+bankroll(competitive()).reserve],
+      [t('net'),competitive().results?.players[0]?.profit ?? '—']],
     rewards: { total: entries.length, unlocked: entries.filter(([id]) => availableTheme(id)).length,
       next: next && { name: GamesChestThemeGallery.catalogue.name(next[0], language), count: appearance.hands, goal: next[1] } },
   });
@@ -2112,7 +2178,7 @@ for (const [kind, url] of Object.entries($('game-entry').dataset)) {
 // Store the cumulative number of issued chips with the reserve. Resume a
 // conversion after a closed page without adding it to the table or net result.
 function reconcileChips(issued) {
-  if (!game.room || issued <= (game.coinApplied ?? 0)) return;
+  if (game.practice || !game.room || issued <= (game.coinApplied ?? 0)) return;
   // Another tab can already have advanced the table. Do not write its
   // predecessor back when a delayed wallet notification arrives.
   let saved;
@@ -2133,6 +2199,7 @@ function reconcileChips(issued) {
   render();
 }
 window.GamesChestCoins?.configure({
+  poker, rules:()=>[],
   sky:()=>({available:availableTheme('starry-sky'),reward:{goal:rewards['starry-sky'],count:appearance.hands,description:t('completed')}}),
   saved:()=>JSON.parse(localStorage.getItem(key))?.galleryHands>=rewards['starry-sky'],
   grant() {
@@ -2146,9 +2213,33 @@ window.GamesChestCoins?.configure({
   chips() {
     let current;
     try { current=JSON.parse(localStorage.getItem(key)); } catch {}
-    return { label:t('reserve'), reserve:bankroll(game).reserve, enabled:Boolean(game.room &&
-      game.street==='done' && current?.street==='done' && current.coinHand===game.coinHand &&
-      current.room?.reserve===game.room.reserve && $('storage-warning').hidden) };
+    const real=competitive();
+    const reserve=bankroll(real).reserve;
+    const bank=real.players[0].stack+reserve;
+    const enabled=Boolean(!game.practice && game.room && game.street==='done' &&
+      current?.street==='done' && current.coinHand===game.coinHand &&
+      current.room?.reserve===reserve && $('storage-warning').hidden);
+    return {today:new Date().toDateString(),label:t('reserve'),title:t('bankroll'),reserve,bankroll:bank,token:game.coinHand,
+      enabled,rate:poker.rate,render:(...args)=>renderEconomy(...args,{language,make,number,t,l,cardData,bank,enabled})};
   },
   reconcile:reconcileChips
+});
+
+// A crash between saving the settled table and queueing its receipt is safe.
+// The wallet also checks the receipt inside the write transaction.
+if (game.forfeited) window.GamesChestCoins?.submit(game.forfeited.id,game.forfeited.facts);
+if (game.coinSettlement) window.GamesChestCoins?.submit(game.coinHand,game.coinSettlement);
+window.addEventListener('storage',event=>{
+  if (event.key!==key || !event.newValue || event.newValue===persisted || event.newValue!==localStorage.getItem(key)) return;
+  const latest=JSON.parse(event.newValue);
+  if (!latest?.coinHand || !latest.players?.length) return;
+  persisted=event.newValue;
+  appearance.hands=Math.max(appearance.hands,latest.galleryHands??0);
+  if (pausedTable) { pausedTable=latest; refreshProgressView(); return; }
+  game=latest;
+  latestSeat=null;
+  handTransition=null;
+  pendingDeal=false;
+  refreshLessons();
+  render();
 });

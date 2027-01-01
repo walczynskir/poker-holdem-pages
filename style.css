@@ -1200,3 +1200,20 @@ html[data-large-text] #controls #raise-panel {font-size:clamp(14px,2.1cqw,23px)}
   .log-move {grid-template-columns:2ch minmax(0,1fr) minmax(0,1.15fr);align-items:baseline}
   .log-pot {grid-column:2/-1;color:var(--muted)}
 }
+
+.poker-conversion { display:flex; flex-wrap:wrap; align-items:center; gap:.5em }
+.poker-conversion input { box-sizing:border-box; font:inherit; color:inherit; background:transparent; min-height:44px; inline-size:9ch; border:1px solid currentColor; padding:.25em }
+.poker-conversion button { flex:1 1 13em; white-space:normal }
+.trophy-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr)); gap:.8em }
+.trophy .record-cards { inline-size:min(100%,16em); margin-block:.25em }
+.practice-option { display:flex; align-items:center; min-height:44px; gap:.5em }
+#practice-note { margin:0; font-size:.9em }
+.chip-stack[data-value="10000"] {--face:#186d95}
+.chip-stack[data-value="100000"] {--face:#a43062}
+.gc-new-game-dialog__body [data-resuming] { display:none }
+@container (width < 255px) {
+  .large-bets #bet-presets button.all-in { flex-direction:column; gap:0 }
+  .large-bets #bet-presets strong { font-size:clamp(10px,5.9cqw,14px); white-space:nowrap }
+  .large-bets #bet-presets .all-in strong { font-size:clamp(11px,7cqw,16px) }
+  #raise-panel.large-bets #amount { font-size:16px; font-variant-numeric:tabular-nums }
+}

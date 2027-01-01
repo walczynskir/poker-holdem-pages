@@ -67,14 +67,15 @@ function open(game) {
 
 // Receipts are kept separately from the five visible entries. A write transaction
 // serializes both tabs, including the final ownership and funds checks.
-export function createCoinWallet(game) {
+export function createCoinWallet(game, poker) {
   if (!games.has(game)) throw Error('Invalid game');
-  async function commit({awards = [], buy, frame, freeSky = () => false, expected, exchange, canExchange, revision} = {}) {
+  async function commit({awards = [], hands = [], buy, frame, freeSky = () => false, expected, exchange, canExchange, revision} = {}) {
     const db = await open(game);
     try {
       return await new Promise((resolve,reject) => {
         let failure, account, outcome = 'unchanged';
         const credited = [];
+        let updated = false;
         const tx = db.transaction('wallet','readwrite');
         tx.oncomplete = () => resolve({account, credited, outcome});
         tx.onabort = () => reject(failure || tx.error || Error('Aborted'));
@@ -97,12 +98,16 @@ export function createCoinWallet(game) {
           // applies the difference from its saved watermark, including after a crash.
           if (exchange) {
             if (game !== 'poker' || buy || frame !== undefined || awards.length) throw Error('Invalid conversion');
+            const cost = poker ? exchange.gc : 200;
+            const chips = poker ? cost * poker.rate : 200;
+            if (!Number.isSafeInteger(cost) || cost <= 0 || !Number.isSafeInteger(chips) || chips <= 0)
+              throw Error('Invalid conversion amount');
             if (account.revision !== revision || account.balance !== expected ||
-                account.balance < 200 || !canExchange?.()) outcome = 'stale';
+                account.balance < cost || !canExchange?.()) outcome = 'stale';
             else {
-              account.issued = (account.issued ?? 0) + 200;
+              account.issued = (account.issued ?? 0) + chips;
               if (!Number.isSafeInteger(account.issued)) throw Error('Invalid reserve');
-              change('chips', -200);
+              change('chips', -cost);
               outcome = 'exchanged';
             }
           }
@@ -122,10 +127,31 @@ export function createCoinWallet(game) {
             account.frame = frame;
             outcome = 'equipped';
           }
-          if (credited.length || outcome === 'exchanged' || outcome === 'purchased' || outcome === 'equipped') {
+          if (updated || credited.length || outcome === 'exchanged' || outcome === 'purchased' || outcome === 'equipped') {
             account.revision++;
             store.put(account, 'account');
           }
+        }
+        // Keep hand receipts, counters, trophies and the resulting GC credits
+        // in one serialized write, even for a hand with no new achievements.
+        function record(index) {
+          if (!poker || game !== 'poker' || exchange || buy || frame !== undefined) return next(0);
+          if (index === hands.length) {
+            if (poker.closeWeek?.(account.poker, awards)) updated = true;
+            return next(0);
+          }
+          const {id,facts} = hands[index];
+          if (typeof id !== 'string' || !id || !facts?.settled || facts.imported || facts.practice || facts.abandoned)
+            throw Error('Invalid hand');
+          const key = [id,'hand'];
+          get(key, seen => {
+            if (!seen) {
+              account.poker = poker.record(account.poker, facts, awards);
+              updated = true;
+              store.add(true,key);
+            }
+            record(index+1);
+          });
         }
         function next(index) {
           if (index === awards.length) return settle();
@@ -149,7 +175,7 @@ export function createCoinWallet(game) {
           account = value ?? {balance:0, revision:0, owned:[], frame:'plain', recent:[]};
           if (!Number.isSafeInteger(account.balance) || account.balance < 0 || !Array.isArray(account.owned) ||
               !Array.isArray(account.recent) || !Number.isSafeInteger(account.revision)) throw Error('Invalid wallet');
-          next(0);
+          record(0);
         });
       });
     } finally { db.close(); }

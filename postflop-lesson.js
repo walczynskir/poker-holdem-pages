@@ -1,6 +1,6 @@
-import { postflopPlan } from './postflop.js?v=0.76.0';
-import { suggestedTotal } from './preflop.js?v=0.76.0';
-import { ranks, suits } from './engine.js?v=0.76.0';
+import { postflopPlan } from './postflop.js?v=0.81.0';
+import { suggestedTotal } from './preflop.js?v=0.81.0';
+import { ranks, suits } from './engine.js?v=0.81.0';
 import { sevenScore } from './seven-score.js?v=0.62.0';
 import { copy } from './strings.js?v=0.70.1';
 import { lesson } from './lessons.js?v=0.76.0';

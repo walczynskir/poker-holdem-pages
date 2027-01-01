@@ -1,4 +1,4 @@
-import { actionValues, shortReply } from './action-values.js?v=0.76.0';
+import { actionValues, shortReply } from './action-values.js?v=0.81.0';
 
 // Confidence describes the stability of a decision, not showdown equity.
 // The three strategies share priors, so agreement is not extra evidence.

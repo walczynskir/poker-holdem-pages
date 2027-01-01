@@ -1,5 +1,5 @@
 import { bestFive, bestHand, compare } from './hand-rank.js?v=0.65.0';
-import { recordStyle, validStudy } from './playing-style.js?v=0.76.0';
+import { recordStyle, validStudy } from './playing-style.js?v=0.81.0';
 
 // One series per persistent player. Only the current hand needs seat numbers.
 // Keep totals exact and cap the number of evenly spaced graph samples.

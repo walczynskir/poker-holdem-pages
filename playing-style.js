@@ -4,7 +4,7 @@ import { bestHand } from './hand-rank.js?v=0.65.0';
 const streets = ['preflop','flop','turn','river'];
 const actions = ['fold','check','call','bet','raise'];
 const modes = ['off','gto','exploit','small'];
-const limits = [10,20,50,100];
+import { stakes as limits } from './limits.js?v=0.81.0';
 const positions = ['D / SB','D','SB','BB','UTG','UTG+1','UTG+2','LJ','HJ','CO'];
 const opportunities = ['threeBet','vsThreeBet','defend','steal','cbet','vsCbet','barrel'];
 export const studyLimit = 500;
@@ -66,13 +66,17 @@ function totals() {
   return {hands:0,net100:0,decisions:0,riverCalls:0,riverCost100:0,riverReturn100:0,rates:{}};
 }
 
-// Use hundredths of a BB so all four stakes sum exactly, even for odd chips.
+// Keep the v1 hundredths-of-BB fields, doing arithmetic in integer
+// 1/10000 BB units so odd chips at 5000/10000 survive backup validation.
+const units=value=>Math.round(value*100);
+const validAmount=value=>Number.isSafeInteger(units(value)) && units(value)/100===value;
 // A river call is valued from the decision onwards. Only include heads-up
 // calls closing the action with equal contributions and no side pot.
 function accumulate(group,hand) {
   const {decisions,blind,net,showdown,sawFlop,won,riverReturn}=hand;
   group.hands++;
-  group.net100+=net*(100/blind);
+  const add=(old,chips)=>(units(old)+chips*(10000/blind))/100;
+  group.net100=add(group.net100,net);
   group.decisions+=decisions.length;
   function count(key,yes) {
     const pair=group.rates[key] ??= [0,0];
@@ -88,8 +92,8 @@ function accumulate(group,hand) {
   if (showdown) count('won',won);
   if (riverReturn!==null) {
     group.riverCalls++;
-    group.riverCost100+=decisions.at(-1).paid*(100/blind);
-    group.riverReturn100+=riverReturn*(100/blind);
+    group.riverCost100=add(group.riverCost100,decisions.at(-1).paid);
+    group.riverReturn100=add(group.riverReturn100,riverReturn);
   }
   for (const d of decisions) {
     const bet=d.move==='bet', fold=d.move==='fold';
@@ -147,8 +151,8 @@ const exact=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every
 const bool=v=>typeof v==='boolean';
 const optional=n=>n===null||natural(n);
 function validGroup(g) {
-  return exact(g,Object.keys(totals())) && natural(g.hands) && g.hands>0 && Number.isSafeInteger(g.net100) &&
-    natural(g.decisions) && natural(g.riverCalls) && natural(g.riverCost100) && natural(g.riverReturn100) &&
+  return exact(g,Object.keys(totals())) && natural(g.hands) && g.hands>0 && validAmount(g.net100) &&
+    natural(g.decisions) && natural(g.riverCalls) && [g.riverCost100,g.riverReturn100].every(v=>validAmount(v)&&v>=0) &&
     g.riverCalls<=g.hands && object(g.rates) && Object.entries(g.rates).every(([key,pair])=>
       rates.includes(key) && Array.isArray(pair) && pair.length===2 && pair.every(natural) &&
       pair[0]<=pair[1] && pair[1]<= (['showdown','won','vpip','pfr'].includes(key)?g.hands:g.decisions));
@@ -179,7 +183,8 @@ export function validStudy(s,hands) {
   return [[s.byPosition,positions],[s.byBlind,limits.map(String)],[s.bySeats,['2','3','4','5','6','7','8','9']]].every(([groups,keys])=>{
     if (!object(groups) || !Object.entries(groups).every(([k,g])=>keys.includes(k)&&validGroup(g))) return false;
     const values=Object.values(groups);
-    return Object.keys(totals()).every(k=>k==='rates'||values.reduce((n,g)=>n+g[k],0)===s.total[k]) &&
+    return Object.keys(totals()).every(k=>k==='rates'||(k.endsWith('100') ?
+      values.reduce((n,g)=>n+units(g[k]),0)===units(s.total[k]) : values.reduce((n,g)=>n+g[k],0)===s.total[k])) &&
       rates.every(key=>[0,1].every(i=>values.reduce((n,g)=>n+(g.rates[key]?.[i]??0),0)===(s.total.rates[key]?.[i]??0)));
   });
 }

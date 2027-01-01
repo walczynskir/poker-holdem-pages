@@ -1,5 +1,5 @@
-import { bankroll } from './room.js?v=0.76.0';
-import { bettingRounds, moves, points, recordsFor } from './results.js?v=0.76.0';
+import { bankroll } from './room.js?v=0.81.0';
+import { bettingRounds, moves, points, recordsFor } from './results.js?v=0.81.0';
 import { bestHand } from './hand-rank.js?v=0.65.0';
 
 function svgNode(tag, attrs) {

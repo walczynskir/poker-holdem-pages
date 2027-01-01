@@ -1,5 +1,5 @@
-import { handShape, openingHand } from './opening-ranges.js?v=0.76.0';
-import { actionValues, suggestedTotal, comparisonSize } from './action-values.js?v=0.76.0';
+import { handShape, openingHand } from './opening-ranges.js?v=0.81.0';
+import { actionValues, suggestedTotal, comparisonSize } from './action-values.js?v=0.81.0';
 
 // Express both stacks as street totals. Credit earlier bets exactly once.
 // With several rivals use the largest live stack that can contest the bet.

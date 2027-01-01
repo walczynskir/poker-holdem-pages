@@ -2,15 +2,16 @@ import { actions, canAct, canRaise, inHand, preflopContext, preflopPosition } fr
 import { bestHand, compare } from './hand-rank.js?v=0.65.0';
 export { bestHand, compare, actions, canRaise, preflopContext, preflopPosition };
 import { decisionView, deepHeadsUp } from './tutor-view.js?v=0.76.0';
-import { beginResults, finishResults, recordMove } from './results.js?v=0.76.0';
-import { decisionSample } from './playing-style.js?v=0.76.0';
+import { beginResults, finishResults, recordMove } from './results.js?v=0.81.0';
+import { decisionSample } from './playing-style.js?v=0.81.0';
 import { recordHand } from './preflop-reads.js?v=0.60.0';
 import { recordDecision, recordShoves } from './tendencies.js?v=0.73.0';
 
 export const ranks = '23456789TJQKA';
 export const suits = ['♣', '♦', '♥', '♠'];
 const streets = ['preflop', 'flop', 'turn', 'river'];
-export const stakes = Object.freeze([10, 20, 50, 100]);
+import { stakes } from './limits.js?v=0.81.0';
+export { stakes };
 export const bigBlind = 20; // Default for first play and saves from before the stake selector.
 export const tableBlind = game => stakes.includes(game?.bigBlind) ? game.bigBlind : bigBlind;
 export const buyIn = 2000;
@@ -72,12 +73,12 @@ export function chipsForNewTable(game) {
 
 export function newTable(seats, previous, random = Math.random, blind = tableBlind(previous)) {
   if (!stakes.includes(blind)) throw new RangeError('Unsupported table stakes');
-  return createHand(seats, null, random, chipsForNewTable(previous), blind);
+  return createHand(seats, null, random, previous ? chipsForNewTable(previous) : Math.max(buyIn,20*blind), blind);
 }
 
 export function deal(seats, previous, random = Math.random) {
   if (previous?.players.length !== seats) return newTable(seats, previous, random);
-  return createHand(seats, previous, random, previous.players[0].stack || buyIn, tableBlind(previous));
+  return createHand(seats, previous, random, previous.players[0].stack || Math.max(buyIn,20*tableBlind(previous)), tableBlind(previous));
 }
 
 function createHand(seats, previous, random, heroChips, blind) {

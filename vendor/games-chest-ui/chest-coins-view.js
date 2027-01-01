@@ -92,7 +92,11 @@ export function mountCoinView({progress, wallet, read, refresh, freeSky, applySk
     busy = true;
     accept.disabled = true;
     try {
-      const result = await wallet.commit({...change,freeSky,canExchange:()=>read().chips?.enabled});
+      const result = await wallet.commit({...change,freeSky,canExchange:()=>{
+        const live=read().chips;
+        return live?.enabled && (!change.exchange?.gc ||
+          (change.exchange.token===live.token && change.exchange.before===live.bankroll));
+      }});
       refresh(result.account);
       notice.textContent = result.outcome === 'stale' ? copy()[16] :
         change.exchange ? names().chips + ' ✓' : change.buy ? names()[change.buy] + ' ✓' : '';
@@ -168,7 +172,21 @@ export function mountCoinView({progress, wallet, read, refresh, freeSky, applySk
     conversion.replaceChildren();
     const chips = read().chips;
     conversion.hidden = !account || !chips;
-    if (chips && account) {
+    if (chips?.render && account) {
+      chips.render(conversion,account,(opener,cost)=>{
+        if (busy || confirm.open || !chips.enabled || !Number.isSafeInteger(cost) ||
+            cost<1 || cost>account.balance) return;
+        const issued=cost*chips.rate;
+        pending={exchange:{gc:cost,token:chips.token,before:chips.bankroll},
+          expected:account.balance,revision:account.revision};
+        description.replaceChildren(element('bdi','',gc(account.balance)+' → '+gc(account.balance-cost)),
+          element('bdi','',chips.title+' · '+number(chips.bankroll)+' → '+number(chips.bankroll+issued)),
+          element('bdi','',chips.label+' · '+number(chips.reserve)+' → '+number(chips.reserve+issued)));
+        cancel.textContent=t[6];
+        accept.textContent=chips.label+' +'+number(issued);
+        ask({opener, heading:'Chest Coins · '+read().gameName, closeLabel:t[7]});
+      });
+    } else if (chips && account) {
       const offer = button(gc(200)+' → '+number(200)+' '+chips.label, opener=>{
         if (busy || confirm.open) return;
         pending = {exchange:true, expected:account.balance, revision:account.revision};
@@ -214,9 +232,9 @@ export function mountCoinView({progress, wallet, read, refresh, freeSky, applySk
 
 // The game owns a durable pending queue. Acknowledgements remove only the
 // submitted events. A page closed before its next save safely retries the batch.
-export function connectCoins({game, progress, trigger, read, pending, acknowledge,
+export function connectCoins({game, poker, hands, progress, trigger, read, pending, acknowledge,
   repaint, freeSky, grantSky, applySky, settingsAnchor, storageOK, reconcile}) {
-  const wallet = createCoinWallet(game);
+  const wallet = createCoinWallet(game,poker);
   let account = null, running = false, rerun = false, channel;
   try { channel = new BroadcastChannel('games-chest.coins.' + game); } catch {}
   function update(next, notify = false) {
@@ -238,9 +256,10 @@ export function connectCoins({game, progress, trigger, read, pending, acknowledg
     try {
       if (!storageOK()) return update(null);
       const awards = [...pending()];
-      const result = await wallet.commit({awards});
-      if (awards.length) acknowledge(awards,result.credited);
-      update(result.account, result.credited.length > 0);
+      const deals = poker ? hands() : [];
+      const result = await wallet.commit({awards,hands:deals});
+      if (awards.length || deals.length) acknowledge(awards,result.credited);
+      update(result.account, result.credited.length > 0 || deals.length > 0);
     } catch { update(null); }
     finally {
       running=false;
